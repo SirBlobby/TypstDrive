@@ -34,6 +34,7 @@ pub fn scopes_from_text(text: &str) -> Vec<ApiScope> {
 }
 
 pub struct ApiCaller {
+    pub key_id: String,
     pub user_id: String,
     pub account_id: String,
 }
@@ -137,5 +138,5 @@ pub async fn authenticate(state: &AppState, headers: &HeaderMap, scope: ApiScope
 
     let account_id = acting_account(state, headers, &user_id).await?;
     crate::api::usage_buffer::note(&key_id, &user_id);
-    Ok(ApiCaller { user_id, account_id })
+    Ok(ApiCaller { key_id, user_id, account_id })
 }
