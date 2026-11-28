@@ -39,6 +39,15 @@ theme:
   icon:
     repo: fontawesome/brands/github
 
+extra:
+  social:
+    - icon: fontawesome/brands/discord
+      link: https://discord.gg/gRsKdTYj7A
+      name: TypstDrive on Discord
+    - icon: fontawesome/brands/github
+      link: https://github.com/SirBlobby/TypstDrive
+      name: TypstDrive on GitHub
+
 extra_css:
   - stylesheets/learn.css
 

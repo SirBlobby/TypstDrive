@@ -2,7 +2,7 @@
 
 ## Contributing
 
-Contributions are welcome, whether that is a bug fix, a new feature or an improvement to the documentation.
+Contributions are welcome, whether that is a bug fix, a new feature or an improvement to the documentation. Questions are welcome on the [TypstDrive Discord](https://discord.gg/gRsKdTYj7A).
 
 ### Workflow
 

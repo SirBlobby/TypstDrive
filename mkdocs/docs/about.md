@@ -6,7 +6,7 @@ TypstDrive is a community project. It is **not affiliated with, endorsed by, or 
 
 TypstDrive uses the open-source [Typst compiler](https://github.com/typst/typst) to turn documents into PDFs and images. Links to the Typst documentation and Typst Universe open the official Typst website.
 
-If something goes wrong in TypstDrive, please report it on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues), not to the Typst team.
+If something goes wrong in TypstDrive, please report it on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues), not to the Typst team. For questions and ideas, join the [TypstDrive Discord](https://discord.gg/gRsKdTYj7A).
 
 ## Who makes it
 

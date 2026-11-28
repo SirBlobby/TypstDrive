@@ -63,5 +63,8 @@
 ??? question "Is TypstDrive made by the Typst team?"
     No. TypstDrive is a community project and is not affiliated with, endorsed by, or supported by the official Typst project. Please report problems on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues). See [About and disclaimer](about.md).
 
+??? question "Where can I ask questions or talk to other users?"
+    Join the [TypstDrive Discord](https://discord.gg/gRsKdTYj7A). Report bugs on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
+
 ??? question "Is it free?"
     Yes. TypstDrive is open source under the Apache License 2.0.
