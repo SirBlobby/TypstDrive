@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, untrack } from 'svelte';
-    import Icon from '@iconify/svelte';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import ConfirmModal from '../ConfirmModal.svelte';
     import {
         deleteGitLink,
@@ -11,7 +11,7 @@
         type GitAccount,
         type GitLink,
         type GitLinkUpdate
-    } from '#lib/ts/git';
+    } from '#lib/ts/integrations/git';
 
     let { projectId, link, onupdated, onunlinked }: {
         projectId: string;

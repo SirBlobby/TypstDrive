@@ -22,6 +22,7 @@ mod git;
 mod hashing;
 mod metrics;
 mod models;
+mod origin_guard;
 mod packages;
 mod realtime;
 mod remote_hosts;
@@ -29,13 +30,18 @@ mod request_context;
 mod routes;
 mod sealed_secrets;
 mod security_headers;
+mod server_errors;
 mod sharing;
 mod site_url;
 mod teams;
 mod templates;
 mod themes;
 mod trash;
+mod upload_limits;
 mod user_content;
+
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 pub type RateLimiterMap = Arc<Mutex<HashMap<String, (u32, std::time::Instant)>>>;
 
@@ -77,6 +83,8 @@ async fn main() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     let db = db::init_db().await;
+    compile::compiler::spawn_cache_eviction();
+    tokio::task::spawn_blocking(compile::preview::store::init);
 
     let key = match std::env::var("COOKIE_SECRET") {
         Ok(secret) => {
@@ -111,13 +119,18 @@ async fn main() {
         themes: Arc::new(RwLock::new(themes::cache::ThemeCache::default())),
     };
 
+    accounts::two_factor::reset_from_environment(&state).await;
+
     themes::cache::load(&state).await;
     cluster::start(state.clone());
     file_storage::maintenance::spawn(state.clone());
     trash::purge::spawn(state.clone());
     metrics::start();
-    compile::latex_policy::reload(&state).await;
-    if compile::latex_policy::is_enabled() {
+    api::usage_buffer::spawn(state.clone());
+    compile::warm_up::spawn_start_up_warm_up(state.clone());
+    compile::latex::policy::reload(&state).await;
+    compile::lsp::policy::reload(&state).await;
+    if compile::latex::policy::is_enabled() {
         compile::tectonic::warm_up();
     }
 

@@ -2,7 +2,8 @@ import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
-import wasm from 'vite-plugin-wasm';
+import { fileURLToPath } from 'node:url';
+import { usedIcons } from './build-tools/used-icons.ts';
 
 function useRunesOutsideLibraries({ filename }: { filename: string }) {
 	const pathSegments = filename.toLowerCase().split(/[\\/]/);
@@ -16,11 +17,11 @@ const contentSecurityPolicy: SvelteKitPluginConfig['csp'] = {
 	mode: 'hash',
 	directives: {
 		'default-src': ['self'],
-		'script-src': ['self', 'wasm-unsafe-eval'],
+		'script-src': ['self'],
 		'style-src': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
 		'font-src': ['self', 'data:', 'https://fonts.gstatic.com'],
 		'img-src': ['self', 'data:', 'blob:', 'https:'],
-		'connect-src': ['self', 'https://api.github.com', 'https://api.iconify.design', 'https://api.simplesvg.com', 'https://api.unisvg.com'],
+		'connect-src': ['self', 'https://api.github.com'],
 		'frame-src': ['self', 'blob:'],
 		'worker-src': ['self', 'blob:'],
 		'object-src': ['none'],
@@ -44,7 +45,7 @@ const svelteKitOptions = {
 };
 
 export default defineConfig({
-	plugins: [tailwindcss(), sveltekit(svelteKitOptions), wasm()],
+	plugins: [tailwindcss(), sveltekit(svelteKitOptions), usedIcons(fileURLToPath(new URL('./src', import.meta.url)))],
 	server: {
 		proxy: {
 			'/api': 'http://127.0.0.1:3000',
@@ -54,9 +55,6 @@ export default defineConfig({
 				ws: true,
 			},
 		},
-	},
-	optimizeDeps: {
-		exclude: ['codemirror-lang-typst']
 	},
 	build: {
 		target: 'esnext'

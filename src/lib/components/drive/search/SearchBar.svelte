@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Icon from '@iconify/svelte';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import SearchChip from './SearchChip.svelte';
     import SearchSuggestionList from './SearchSuggestionList.svelte';
     import {
@@ -10,8 +10,8 @@
         withToken,
         withoutToken,
         type DriveSearch
-    } from '#lib/ts/drive-search';
-    import { searchSuggestions, type SearchSuggestion } from '#lib/ts/search-suggestions';
+    } from '#lib/ts/drive/search';
+    import { searchSuggestions, type SearchSuggestion } from '#lib/ts/drive/search-suggestions';
 
     let { search = $bindable() }: { search: DriveSearch } = $props();
 

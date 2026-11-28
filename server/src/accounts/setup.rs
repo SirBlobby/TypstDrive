@@ -41,7 +41,7 @@ pub async fn run_setup(
     if payload.username.is_empty() || payload.password.is_empty() || payload.email.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "Username, email, and password cannot be empty".to_string()));
     }
-    crate::accounts::passwords::check_new_password(&payload.password)?;
+    crate::accounts::passwords::check_account_password(&state, &payload.password).await?;
 
     let password_hash = crate::accounts::passwords::hash_password(&payload.password)
         .await
@@ -58,13 +58,13 @@ pub async fn run_setup(
     .bind(1i64)
     .execute(&state.db)
     .await
-    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    .map_err(crate::server_errors::hidden)?;
 
     let user = sqlx::query_as::<_, User>(sql("SELECT id, username, email, password_hash, is_admin, email_verified FROM users WHERE id = $1"))
     .bind(&user_id)
     .fetch_one(&state.db)
     .await
-    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    .map_err(crate::server_errors::hidden)?;
 
     let cookie = crate::accounts::sessions::start_session(&state, &user.id, &client).await?;
 

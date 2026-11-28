@@ -65,7 +65,8 @@ async fn apply_event(state: &AppState, event: ClusterEvent) {
         ClusterEvent::ReloadThemes { owner_id } => crate::themes::cache::reload(state, owner_id.as_deref()).await,
         ClusterEvent::ReloadSettings => {
             crate::admin::site_settings::forget_cached();
-            crate::compile::latex_policy::reload(state).await;
+            crate::compile::latex::policy::reload(state).await;
+            crate::compile::lsp::policy::reload(state).await;
         }
     }
 }

@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { brandingStore } from '#lib/ts/branding';
+    import { brandingStore } from '#lib/ts/themes/branding';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte';
-    import { userStore } from '#lib/ts/auth';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import { userStore, signOut } from '#lib/ts/account/auth';
     import SettingsSidebar from '#lib/components/settings/SettingsSidebar.svelte';
     import AccountSection from '#lib/components/settings/sections/AccountSection.svelte';
     import AppearanceSection from '#lib/components/settings/sections/AppearanceSection.svelte';
@@ -12,7 +12,7 @@
     import StorageSection from '#lib/components/settings/sections/StorageSection.svelte';
     import ApiKeysSection from '#lib/components/settings/sections/ApiKeysSection.svelte';
     import DevicesSection from '#lib/components/settings/sections/DevicesSection.svelte';
-    import PdfLinksSection from '#lib/components/settings/sections/PdfLinksSection.svelte';
+    import PublicLinksSection from '#lib/components/settings/sections/PublicLinksSection.svelte';
     import CitationsSection from '#lib/components/settings/sections/CitationsSection.svelte';
     import GitSection from '#lib/components/settings/sections/GitSection.svelte';
     import SecuritySection from '#lib/components/settings/sections/SecuritySection.svelte';
@@ -23,7 +23,7 @@
         { id: 'appearance', label: 'Appearance', icon: 'mdi:palette-outline' },
         { id: 'editor', label: 'Editor', icon: 'mdi:code-braces' },
         { id: 'storage', label: 'Storage', icon: 'mdi:harddisk' },
-        { id: 'pdf-links', label: 'PDF Links', icon: 'mdi:file-pdf-box' },
+        { id: 'public-links', label: 'Public Links', icon: 'mdi:earth' },
         { id: 'citations', label: 'Citations', icon: 'ph:quotes' },
         { id: 'git', label: 'Git', icon: 'mdi:git' },
         { id: 'api-keys', label: 'API Keys', icon: 'mdi:key-outline' },
@@ -34,8 +34,7 @@
     let activeSection = $state(navItems.some((item) => item.id === requestedSection) ? requestedSection! : 'account');
 
     async function logout() {
-        await fetch('/api/auth/logout', { method: 'POST' });
-        userStore.set(null);
+        await signOut();
         goto('/login');
     }
 
@@ -76,8 +75,8 @@
                     <EditorSection />
                 {:else if activeSection === 'storage'}
                     <StorageSection />
-                {:else if activeSection === 'pdf-links'}
-                    <PdfLinksSection />
+                {:else if activeSection === 'public-links'}
+                    <PublicLinksSection />
                 {:else if activeSection === 'citations'}
                     <CitationsSection />
                 {:else if activeSection === 'git'}

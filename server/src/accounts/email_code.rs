@@ -9,9 +9,8 @@ use serde::Deserialize;
 use crate::accounts::client_info::ClientInfo;
 use crate::accounts::email_tokens::{self, TokenPurpose, SIGN_IN_CODE_MINUTES};
 use crate::accounts::login_guard::LockoutRules;
-use crate::accounts::{auth, auth_settings, lookup, sessions};
+use crate::accounts::{auth_settings, lookup, sign_in};
 use crate::db::sql;
-use crate::models::UserProfile;
 use crate::AppState;
 
 type ApiError = (StatusCode, String);
@@ -68,7 +67,7 @@ pub async fn request_code(
 
     let code = email_tokens::issue_code(&state, &user.id, &user.email, TokenPurpose::SignInCode)
         .await
-        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))?;
+        .map_err(crate::server_errors::hidden)?;
     let message = crate::email::messages::sign_in_code(&crate::email::brand::load(&state).await, &user.username, &code, SIGN_IN_CODE_MINUTES);
     if let Err(error) = state.mailer.send(&user.email, message).await {
         tracing::warn!("Sign-in code email to {} failed: {error}", user.email);
@@ -81,7 +80,7 @@ pub async fn sign_in_with_code(
     client: ClientInfo,
     jar: CookieJar,
     Json(payload): Json<CodeSignIn>,
-) -> Result<(CookieJar, Json<UserProfile>), ApiError> {
+) -> Result<(CookieJar, Json<sign_in::SignInResult>), ApiError> {
     ensure_available(&state).await?;
     let email = payload.email.trim();
     state.login_guard.ensure_allowed(VERIFY_SCOPE, email, &client.ip_address)?;
@@ -105,14 +104,10 @@ pub async fn sign_in_with_code(
             .bind(&user.id)
             .execute(&state.db)
             .await
-            .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))?;
+            .map_err(crate::server_errors::hidden)?;
     }
 
     state.login_guard.record_success(VERIFY_SCOPE, email);
     state.login_guard.record_success(REQUEST_SCOPE, email);
-    let cookie = sessions::start_session(&state, &user.id, &client).await?;
-    let user = lookup::user_by_id(&state, &user.id).await?.unwrap_or(user);
-    let profile = auth::profile_for(&state, user).await;
-
-    Ok((jar.add(cookie), Json(profile)))
+    sign_in::complete(&state, jar, &user, sign_in::FirstStep::EmailCode, false, &client).await
 }

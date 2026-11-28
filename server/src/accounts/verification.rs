@@ -7,9 +7,8 @@ use serde::Deserialize;
 use crate::accounts::client_info::ClientInfo;
 use crate::accounts::email_code::CODE_ATTEMPT_RULES;
 use crate::accounts::email_tokens::{self, TokenPurpose, VERIFY_EMAIL_CODE_MINUTES};
-use crate::accounts::{auth, lookup, sessions};
+use crate::accounts::{lookup, sign_in};
 use crate::db::sql;
-use crate::models::UserProfile;
 use crate::AppState;
 
 const VERIFY_CODE_SCOPE: &str = "verify_email_code";
@@ -38,11 +37,11 @@ pub async fn send_verification(state: &AppState, user_id: &str, username: &str, 
     }
     let token = email_tokens::issue(state, user_id, email, TokenPurpose::VerifyEmail)
         .await
-        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))?;
+        .map_err(crate::server_errors::hidden)?;
     let link = crate::site_url::link(&format!("/verify-email?token={token}")).unwrap_or_default();
     let code = email_tokens::issue_code(state, user_id, email, TokenPurpose::VerifyEmailCode)
         .await
-        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))?;
+        .map_err(crate::server_errors::hidden)?;
 
     state
         .mailer
@@ -80,7 +79,7 @@ async fn mark_verified(state: &AppState, user_id: &str, email: &str) -> Result<u
         .execute(&state.db)
         .await
         .map(|result| result.rows_affected())
-        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))
+        .map_err(crate::server_errors::hidden)
 }
 
 pub async fn verify_with_code(
@@ -88,7 +87,7 @@ pub async fn verify_with_code(
     client: ClientInfo,
     jar: CookieJar,
     Json(payload): Json<VerifyCodeRequest>,
-) -> Result<(CookieJar, Json<UserProfile>), ApiError> {
+) -> Result<(CookieJar, Json<sign_in::SignInResult>), ApiError> {
     let email = payload.email.trim();
     state.login_guard.ensure_allowed(VERIFY_CODE_SCOPE, email, &client.ip_address)?;
 
@@ -107,11 +106,7 @@ pub async fn verify_with_code(
     }
 
     state.login_guard.record_success(VERIFY_CODE_SCOPE, email);
-    let cookie = sessions::start_session(&state, &user.id, &client).await?;
-    let user = lookup::user_by_id(&state, &user.id).await?.unwrap_or(user);
-    let profile = auth::profile_for(&state, user).await;
-
-    Ok((jar.add(cookie), Json(profile)))
+    sign_in::complete(&state, jar, &user, sign_in::FirstStep::EmailCode, false, &client).await
 }
 
 pub async fn resend_verification(

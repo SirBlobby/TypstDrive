@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { exportTypst, type ExportFormat } from '../ts/typst-api';
-	import { text } from '../ts/yjs-setup';
+	import { exportTypst, type ExportFormat } from '#lib/ts/preview/typst-api';
+	import { text } from '#lib/ts/collab/yjs-setup';
 	import { editorViewStore, commentsSidebarOpen } from '../ts/store';
-	import { saveVersion } from '../ts/versions';
-	import { themes } from '../ts/themes';
+	import { saveVersion } from '#lib/ts/review/versions';
+	import { SAVE_STATUS_VISIBLE_MS, saveStatusIcons, saveStatusLabels, type SaveStatus } from '#lib/ts/review/save-status';
+	import { themes } from '#lib/ts/themes/colors';
 	import { goto } from '$app/navigation';
 	import ShareModal from './ShareModal.svelte';
 	import DocumentAssetsModal from './DocumentAssetsModal.svelte';
@@ -11,36 +12,37 @@
 	import PageSettingsModal from './PageSettingsModal.svelte';
 	import PresentationMode from "./PresentationMode.svelte";
 	import PresentMenu from "./presentation/PresentMenu.svelte";
-	import type { PresentationLayout } from "#lib/ts/presentation-sync";
-	import { currentKeybind } from '#lib/ts/keybinds/keybinds-store';
-	import { editShortcuts, matchesKeybind, shortcutText } from '#lib/ts/keybinds/key-format';
+	import type { PresentationLayout } from "#lib/ts/preview/presentation-sync";
+	import { currentKeybind } from '#lib/ts/editor/keybinds/keybinds-store';
+	import { editShortcuts, matchesKeybind, shortcutText } from '#lib/ts/editor/keybinds/key-format';
 	import InfoModal from './drive/InfoModal.svelte';
 	import CollaboratorAvatars from './editor/CollaboratorAvatars.svelte';
 	import EditingModeSwitch from './editor/EditingModeSwitch.svelte';
 	import PreviewModeMenu from './editor/PreviewModeMenu.svelte';
+	import { previewWindowOption, previewWindowStore } from '#lib/ts/preview/mode';
 	import HeaderIconButton from './editor/header/HeaderIconButton.svelte';
 	import HeaderTypstLinks from './editor/header/HeaderTypstLinks.svelte';
 	import HeaderExportMenu from './editor/header/HeaderExportMenu.svelte';
 	import FormattingBar from './editor/FormattingBar.svelte';
-	import { userStore } from '#lib/ts/auth';
-	import { duplicateItem, duplicatePath } from '#lib/ts/duplicates';
+	import { userStore } from '#lib/ts/account/auth';
+	import { duplicateItem, duplicatePath } from '#lib/ts/drive/duplicates';
 	import LatexFormattingBar from './editor/LatexFormattingBar.svelte';
-	import { uploadDocumentFile } from '#lib/ts/document-uploads';
+	import { uploadDocumentFile } from '#lib/ts/editor/document-uploads';
 	import InsertDialogs from './editor/insert/InsertDialogs.svelte';
-	import { insertDialogStore, insertOptions } from '../ts/insert-dialog';
-	import { openFind, openReplace } from '../ts/editor-insert';
-	import { formatDocument } from '../ts/editor-format';
+	import { insertDialogStore, insertOptions } from '#lib/ts/editor/insert-dialog';
+	import { openFind, openReplace } from '#lib/ts/editor/insert';
+	import { formatDocument } from '#lib/ts/editor/format';
 	import PromptModal from './PromptModal.svelte';
 	import ConfirmModal from './ConfirmModal.svelte';
-	import Icon from '@iconify/svelte';
+	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import { undo, redo } from '@codemirror/commands';
-	import type { DocumentRole } from '#lib/ts/document-role';
-	import { suggestingModeStore } from '#lib/ts/suggestions';
-	import { deletionNotice, trashRetentionStore } from '#lib/ts/trash';
-	import { sourceExtension, type DocumentLanguage } from '#lib/ts/document-language';
-	import { buildPageActions, registerPageActions } from '#lib/ts/slash/page-actions';
-	import { documentImageLibrary, latexImageFormat, typstImageFormat } from '#lib/ts/image-library';
-	import { latexFileReference } from '#lib/ts/latex-file-reference';
+	import type { DocumentRole } from '#lib/ts/sharing/document-role';
+	import { suggestingModeStore } from '#lib/ts/review/suggestions';
+	import { deletionNotice, trashRetentionStore } from '#lib/ts/drive/trash';
+	import { sourceExtension, type DocumentLanguage } from '#lib/ts/editor/document-language';
+	import { buildPageActions, registerPageActions } from '#lib/ts/editor/slash/page-actions';
+	import { documentImageLibrary, latexImageFormat, typstImageFormat } from '#lib/ts/editor/image-library';
+	import { latexFileReference } from '#lib/ts/editor/latex-file-reference';
 	import { untrack } from 'svelte';
 
 	let isShareModalOpen = $state(false);
@@ -111,7 +113,7 @@
 		});
 	}
 
-	let saveStatus = $state<'idle' | 'saving' | 'saved' | 'unchanged' | 'error'>('idle');
+	let saveStatus = $state<SaveStatus>('idle');
 	let saveStatusTimer: ReturnType<typeof setTimeout> | undefined;
 
 	async function handleSaveVersion() {
@@ -125,24 +127,9 @@
 			saveStatus = 'error';
 		}
 		clearTimeout(saveStatusTimer);
-		saveStatusTimer = setTimeout(() => (saveStatus = 'idle'), 2500);
+		saveStatusTimer = setTimeout(() => (saveStatus = 'idle'), SAVE_STATUS_VISIBLE_MS);
 	}
 
-	const saveStatusLabels = {
-		idle: '',
-		saving: 'Saving...',
-		saved: 'Version saved',
-		unchanged: 'No changes',
-		error: 'Save failed'
-	};
-
-	const saveStatusIcons = {
-		idle: '',
-		saving: 'mdi:loading',
-		saved: 'mdi:check',
-		unchanged: 'mdi:check',
-		error: 'mdi:alert-circle-outline'
-	};
 
 	function handlePrint() {
 		if (!text) return;
@@ -549,10 +536,17 @@
 							View
 						</button>
 						{#if activeMenu === 'view'}
-							<div class="absolute left-0 top-full mt-1 w-48 bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100]">
+							<div class="absolute left-0 top-full mt-1 min-w-48 w-max bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100]">
 								<button onclick={() => { activeMenu = null; goto(`/doc/${docId}/history`); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between">
 									Version History
 								</button>
+								{#if canComment}
+									<div class="h-px bg-[var(--theme-border)] my-1"></div>
+									<button onclick={() => { activeMenu = null; $previewWindowStore = !$previewWindowStore; }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">
+										{previewWindowOption.label}
+										<Icon icon="mdi:check" class="text-sm {$previewWindowStore ? '' : 'invisible'}" />
+									</button>
+								{/if}
 							</div>
 						{/if}
 					</div>

@@ -4,17 +4,20 @@
     import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
     import ToggleSwitch from '#lib/components/settings/ToggleSwitch.svelte';
     import KeybindsCard from '#lib/components/settings/KeybindsCard.svelte';
-    import { inputClass, secondaryButtonClass } from '#lib/ts/settings-ui';
-    import { editorFonts, findEditorFont, loadEditorFont } from '#lib/ts/editor-fonts';
+    import { inputClass, secondaryButtonClass } from '#lib/ts/ui/settings';
+    import { editorFonts, findEditorFont, loadEditorFont } from '#lib/ts/editor/fonts';
     import {
         defaultEditorSettings,
         editorSettingsStore,
+        indentSizeOptions,
         MAX_FONT_SIZE,
+        maxTabOptions,
         MIN_FONT_SIZE,
+        previewDelayOptions,
         spellCheckLanguages,
         updateEditorSettings
-    } from '#lib/ts/editor-settings';
-    import { minimapSizeOptions, type MinimapSize } from '#lib/ts/minimap/minimap-sizes';
+    } from '#lib/ts/editor/settings';
+    import { minimapSizeOptions, type MinimapSize } from '#lib/ts/editor/minimap/minimap-sizes';
 
     const sampleText = '= Introduction\n#let total = 42\nThe quick brown fox jumps over the lazy dog.';
 
@@ -74,6 +77,67 @@
             >
                 {#each spellCheckLanguages as language (language.code)}
                     <option value={language.code}>{language.label}</option>
+                {/each}
+            </select>
+        </SettingsRow>
+    </SettingsCard>
+
+    <SettingsCard title="Editing">
+        <SettingsRow label="Word wrap" description="Wrap long lines to fit the editor instead of scrolling sideways.">
+            <ToggleSwitch label="Word wrap" checked={$editorSettingsStore.wordWrap} onchange={(checked) => updateEditorSettings({ wordWrap: checked })} />
+        </SettingsRow>
+        <SettingsRow label="Indent size" description="Spaces added when you press Tab." forId="indent-size">
+            <select
+                id="indent-size"
+                value={$editorSettingsStore.indentSize}
+                onchange={(event) => updateEditorSettings({ indentSize: Number(event.currentTarget.value) })}
+                class={inputClass}
+            >
+                {#each indentSizeOptions as size (size)}
+                    <option value={size}>{size} spaces</option>
+                {/each}
+            </select>
+        </SettingsRow>
+        <SettingsRow label="Close brackets and quotes" description="Type the closing bracket or quote for you, and wrap selected text when you type one.">
+            <ToggleSwitch label="Close brackets and quotes" checked={$editorSettingsStore.autoCloseBrackets} onchange={(checked) => updateEditorSettings({ autoCloseBrackets: checked })} />
+        </SettingsRow>
+    </SettingsCard>
+
+    <SettingsCard title="Tabs" description="How files open in projects.">
+        <SettingsRow label="Multiple tabs" description="Keep several files open as tabs. When off, opening a file replaces the current one.">
+            <ToggleSwitch label="Multiple tabs" checked={$editorSettingsStore.multipleTabs} onchange={(checked) => updateEditorSettings({ multipleTabs: checked })} />
+        </SettingsRow>
+        <SettingsRow label="Reopen tabs" description="Open the same tabs again when you come back to a project.">
+            <ToggleSwitch label="Reopen tabs" checked={$editorSettingsStore.restoreTabs} onchange={(checked) => updateEditorSettings({ restoreTabs: checked })} />
+        </SettingsRow>
+        <SettingsRow label="Most open tabs" description="When you open one more, the oldest tab closes." forId="max-tabs">
+            <select
+                id="max-tabs"
+                value={$editorSettingsStore.maxTabs}
+                disabled={!$editorSettingsStore.multipleTabs}
+                onchange={(event) => updateEditorSettings({ maxTabs: Number(event.currentTarget.value) })}
+                class={inputClass}
+            >
+                {#each maxTabOptions as option (option.value)}
+                    <option value={option.value}>{option.label}</option>
+                {/each}
+            </select>
+        </SettingsRow>
+    </SettingsCard>
+
+    <SettingsCard title="Preview">
+        <SettingsRow label="Sync editor and preview" description="Clicking in the editor scrolls the preview to that spot, and clicking the preview jumps to its source.">
+            <ToggleSwitch label="Sync editor and preview" checked={$editorSettingsStore.previewSync} onchange={(checked) => updateEditorSettings({ previewSync: checked })} />
+        </SettingsRow>
+        <SettingsRow label="Update delay" description="How long to wait after you stop typing before the preview updates." forId="preview-delay">
+            <select
+                id="preview-delay"
+                value={$editorSettingsStore.previewDelayMs}
+                onchange={(event) => updateEditorSettings({ previewDelayMs: Number(event.currentTarget.value) })}
+                class={inputClass}
+            >
+                {#each previewDelayOptions as option (option.value)}
+                    <option value={option.value}>{option.label}</option>
                 {/each}
             </select>
         </SettingsRow>

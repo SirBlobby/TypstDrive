@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte';
-    import { inputClass, primaryButtonClass, secondaryButtonClass } from '#lib/ts/settings-ui';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import { inputClass, primaryButtonClass, secondaryButtonClass } from '#lib/ts/ui/settings';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
     import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
 
@@ -60,7 +60,7 @@
     onMount(load);
 </script>
 
-<SettingsCard title="Version history" description="Auto saved versions made within 15 minutes of each other are merged into one. Use 0 to keep every version.">
+<SettingsCard title="Document version history" description="Auto saved versions made within 15 minutes of each other are merged into one. Use 0 to keep every version.">
     <SettingsRow label="Maximum versions per document" description="When a document goes over the limit, its oldest versions are deleted." forId="max-versions">
         <input id="max-versions" type="text" inputmode="numeric" bind:value={limitDraft} placeholder="0" class="{inputClass} !w-32 text-right tabular-nums" />
     </SettingsRow>

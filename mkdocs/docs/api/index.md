@@ -9,7 +9,7 @@ The TypstDrive API turns Typst and LaTeX into PDFs and images, and lets your own
 | Rendering | `POST /v1/render`, rendering stored documents and projects | [Typst documents](render.md) |
 | | `POST /v1/typst/math`, `/v1/typst/snippet`, `/v1/typst/check` | [Typst formulas and snippets](typst.md) |
 | | `POST /v1/latex/render`, `/v1/latex/math`, `/v1/latex/snippet`, `/v1/latex/check` | [LaTeX](latex.md) |
-| Reading data | `GET /v1/documents`, `/projects`, `/folders`, `/files`, `/starred`, `/teams` and more | [Read endpoints](read.md) |
+| Reading data | `GET /v1/me`, `/storage`, `/usage`, `/documents`, `/projects`, `/folders`, `/files`, `/starred`, `/teams` and more | [Read endpoints](read.md) |
 | Desktop app | The sync API used by Typst Desktop | [Desktop sync API](desktop.md) |
 
 See [Examples](examples.md) for complete requests in several languages, and [Limits and caching](limits.md) for rate limits and the render cache.
@@ -50,7 +50,7 @@ Each key has one or more scopes:
 | Scope | Allows |
 |---|---|
 | `render` | Every endpoint under [Rendering](#endpoints). |
-| `read` | Listing and downloading your documents, projects, folders, files and more. See [Read endpoints](read.md). |
+| `read` | Your account, storage and API usage, and listing and downloading your documents, projects, folders, files and more. See [Read endpoints](read.md). |
 
 A request with a key that lacks the scope returns `403`. Keys can expire after a set number of days; an expired key returns `401`. Keys can also have their own rate limit, below the account limit.
 

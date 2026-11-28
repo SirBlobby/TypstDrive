@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import BibliographyFilePicker from './BibliographyFilePicker.svelte';
     import { editorViewStore } from '#lib/ts/store';
     import {
@@ -13,7 +13,7 @@
         type AddedEntry,
         type CitationTargetKind,
         type LookupResult
-    } from '#lib/ts/citations';
+    } from '#lib/ts/integrations/citations';
 
     let { kind, itemId, latex, onchanged }: {
         kind: CitationTargetKind;

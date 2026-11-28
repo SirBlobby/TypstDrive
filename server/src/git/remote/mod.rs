@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::repo_settings::RepoUrl;
 use super::ApiError;
-use crate::drive::project_paths::clean_project_path;
+use crate::drive::projects::paths::clean_project_path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Provider {
@@ -119,7 +119,7 @@ pub struct Author {
 async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T, ApiError> + Send + 'static) -> Result<T, ApiError> {
     tokio::task::spawn_blocking(work)
         .await
-        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))?
+        .map_err(crate::server_errors::hidden)?
 }
 
 fn is_object_id(value: &str) -> bool {

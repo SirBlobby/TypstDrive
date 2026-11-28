@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import type { Snippet } from 'svelte';
     import GitImportPreview from './GitImportPreview.svelte';
     import {
@@ -12,7 +12,7 @@
         type GitImportPreview as ImportPreview,
         type GitLinkRequest,
         type GitProvider
-    } from '#lib/ts/git';
+    } from '#lib/ts/integrations/git';
 
     let {
         genericHostsEnabled,

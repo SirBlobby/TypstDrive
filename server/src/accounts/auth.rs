@@ -7,7 +7,7 @@ use axum_extra::extract::cookie::{CookieJar, SignedCookieJar};
 use uuid::Uuid;
 
 use crate::{
-    accounts::{auth_settings, avatars, client_info::ClientInfo, lookup, passwords, sessions, verification},
+    accounts::{auth_settings, avatars, client_info::ClientInfo, lookup, passwords, sessions, sign_in, verification},
     models::{User, UserProfile, RegisterRequest, LoginRequest, ChangePasswordRequest, UpdateProfileRequest},
     AppState,
 };
@@ -50,7 +50,7 @@ pub async fn register(
     }
 
     policy.check_email_domain(&payload.email)?;
-    passwords::check_new_password(&payload.password)?;
+    passwords::check_account_password(&state, &payload.password).await?;
 
     let password_hash = passwords::hash_password(&payload.password)
         .await
@@ -72,7 +72,7 @@ pub async fn register(
         Err(sqlx::Error::Database(err)) if err.is_unique_violation() => {
             return Err((StatusCode::CONFLICT, "Username or email already exists".to_string()));
         }
-        Err(err) => return Err((StatusCode::INTERNAL_SERVER_ERROR, err.to_string())),
+        Err(err) => return Err(crate::server_errors::hidden(err)),
     }
 
     let user = current_user(&state, &user_id).await?;
@@ -85,7 +85,7 @@ pub async fn login(
     client: ClientInfo,
     jar: CookieJar,
     Json(payload): Json<LoginRequest>,
-) -> Result<(CookieJar, Json<UserProfile>), ApiError> {
+) -> Result<(CookieJar, Json<sign_in::SignInResult>), ApiError> {
     let settings = auth_settings::load(&state).await;
     state.login_guard.ensure_allowed(LOGIN_SCOPE, &payload.email, &client.ip_address)?;
 
@@ -110,10 +110,11 @@ pub async fn login(
     }
 
     state.login_guard.record_success(LOGIN_SCOPE, &payload.email);
-    let cookie = sessions::start_session(&state, &user.id, &client).await?;
-    let profile = profile_for(&state, user).await;
-
-    Ok((jar.add(cookie), Json(profile)))
+    let change_password = user.password_change_required != 0;
+    if change_password {
+        passwords::temporary::redeem(&state, &user).await?;
+    }
+    sign_in::complete(&state, jar, &user, sign_in::FirstStep::Password, change_password, &client).await
 }
 
 pub async fn update_profile(
@@ -163,7 +164,7 @@ pub async fn update_profile(
         Err(sqlx::Error::Database(err)) if err.is_unique_violation() => {
             Err((StatusCode::CONFLICT, "Username or email already exists".to_string()))
         }
-        Err(err) => Err((StatusCode::INTERNAL_SERVER_ERROR, err.to_string())),
+        Err(err) => Err(crate::server_errors::hidden(err)),
     }
 }
 
@@ -190,7 +191,7 @@ pub async fn change_password(
     sessions::CurrentSession(session): sessions::CurrentSession,
     Json(payload): Json<ChangePasswordRequest>,
 ) -> Result<StatusCode, ApiError> {
-    passwords::check_new_password(&payload.new_password)?;
+    passwords::check_account_password(&state, &payload.new_password).await?;
 
     let user = current_user(&state, &session.user_id).await?;
     if passwords::has_password(&user.password_hash)
@@ -203,12 +204,14 @@ pub async fn change_password(
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
 
-    sqlx::query(sql("UPDATE users SET password_hash = $1 WHERE id = $2"))
+    sqlx::query(sql(
+        "UPDATE users SET password_hash = $1, password_change_required = 0, temporary_password_expires_at = NULL WHERE id = $2",
+    ))
         .bind(&new_password_hash)
         .bind(&session.user_id)
         .execute(&state.db)
         .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+        .map_err(crate::server_errors::hidden)?;
 
     sessions::end_all_sessions(&state, &session.user_id, Some(&session.session_id)).await?;
     Ok(StatusCode::OK)

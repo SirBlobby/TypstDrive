@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { brandingStore } from '#lib/ts/branding';
+	import { brandingStore } from '#lib/ts/themes/branding';
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import Editor from '#lib/components/Editor.svelte';
@@ -8,32 +8,45 @@
 	import DocFooter from '#lib/components/DocFooter.svelte';
 	import FileTree from '#lib/components/project/FileTree.svelte';
 	import AssetPreview from '#lib/components/project/AssetPreview.svelte';
+	import MarkdownPreview from '#lib/components/project/MarkdownPreview.svelte';
+	import { isMarkdownPath } from '#lib/ts/editor/file-kind';
+	import { resolveRelativePath } from '#lib/ts/editor/markdown-preview';
+	import { projectFileUrl } from '#lib/ts/drive/file-preview';
 	import ProjectToolbar from '#lib/components/project/ProjectToolbar.svelte';
 	import PublishPackageModal from '#lib/components/PublishPackageModal.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
-	import { compileProject, syncClick, syncCursor, type PagePoint } from '#lib/ts/typst-api';
-	import { cursorClickSync, revealOffset } from '#lib/ts/editor-preview-sync';
-	import type { Diagnostic } from '#lib/ts/typst-api';
+	import { compileProject, assemblePages, syncClick, syncCursor, type PagePoint } from '#lib/ts/preview/typst-api';
+	import { cursorClickSync, revealOffset } from '#lib/ts/editor/preview-sync';
+	import type { Diagnostic } from '#lib/ts/preview/typst-api';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
 	import SlashCommandPalette from '#lib/components/editor/SlashCommandPalette.svelte';
-	import { slashSessionStore } from '#lib/ts/slash/slash-session';
+	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
 	import CommentHighlights from '#lib/components/comments/CommentHighlights.svelte';
 	import CommentsPanel from '#lib/components/comments/CommentsPanel.svelte';
 	import SuggestionHighlights from '#lib/components/suggestions/SuggestionHighlights.svelte';
-	import { reviewExtensions } from '#lib/ts/review-extensions';
-	import { suggestingModeStore, suggestionsStore } from '#lib/ts/suggestions';
-	import { liveDraftStore } from '#lib/ts/suggestion-drafts';
-	import { previewText } from '#lib/ts/suggestion-preview';
-	import { remoteDraftsChangedStore, shareEditingMode } from '#lib/ts/live-review';
-	import { endReviewSession, startReviewSession, switchReviewFile } from '#lib/ts/review-session';
+	import { reviewExtensions } from '#lib/ts/review/extensions';
+	import { suggestingModeStore, suggestionsStore } from '#lib/ts/review/suggestions';
+	import { liveDraftStore } from '#lib/ts/review/suggestion-drafts';
+	import { previewText } from '#lib/ts/review/suggestion-preview';
+	import { remoteDraftsChangedStore, shareEditingMode } from '#lib/ts/review/live';
+	import { endReviewSession, startReviewSession, switchReviewFile } from '#lib/ts/review/session';
 	import { editorErrors, documentStatsStore, speakerNotesStore, fileTreeCollapsedStore, commentsSidebarOpen, editorViewStore } from '#lib/ts/store';
-	import { previewModeStore, previewVisibleStore, splitRatioStore } from '#lib/ts/preview-mode';
+	import { layoutModeStore, previewVisibleStore, previewWindowStore, splitRatioStore } from '#lib/ts/preview/mode';
+	import PreviewWindowHost from '#lib/components/editor/PreviewWindowHost.svelte';
 	import SplitDivider from '#lib/components/editor/SplitDivider.svelte';
-	import Icon from '@iconify/svelte';
-	import { isPlaceholder, placeholderPath, type ProjectFile } from '#lib/ts/project-tree';
-	import { setProject, openFile, getOpenFile, closeFile, renameOpenFile, getAllText, openFiles, cleanupProject, presenceSources, setActiveFile } from '#lib/ts/yjs-project';
-	import { createFollowController } from '#lib/ts/follow';
-	import { filePresenceStore } from '#lib/ts/presence';
+	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+	import { isPlaceholder, placeholderPath, type ProjectFile } from '#lib/ts/drive/project-tree';
+	import { setProject, openFile, getOpenFile, closeFile, renameOpenFile, getAllText, openFiles, cleanupProject, presenceSources, setActiveFile, whenSynced } from '#lib/ts/collab/yjs-project';
+	import { createFollowController } from '#lib/ts/collab/follow';
+	import { filePresenceStore } from '#lib/ts/collab/presence';
+	import { userStore } from '#lib/ts/account/auth';
+	import { loadCachedPreview, saveCachedPreview } from '#lib/ts/preview/cache';
+	import { LspSession } from '#lib/ts/editor/lsp/session.svelte';
+	import EditorTabs from '#lib/components/project/EditorTabs.svelte';
+	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
+	import { editorSettingsStore } from '#lib/ts/editor/settings';
+	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
+	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 
 	const projectId = page.params.id as string;
 
@@ -43,12 +56,38 @@
 	let files = $state<ProjectFile[]>([]);
 	let activeFileId = $state('');
 	let previewFileId = $state('');
+	let openTabs = $state<string[]>([]);
 	let svgs = $state<string[]>([]);
+	let pageHashes: string[] = [];
+	let heldSvgs: string[] = [];
 	let errors = $state<Diagnostic[]>([]);
 	let showPublish = $state(false);
 	let ready = $state(false);
 	let timeoutId: number | undefined;
 	let lastCompiledSources: string | null = null;
+	let sourcesReady = false;
+	const SYNC_WAIT_MS = 8000;
+
+	const viewerId = $userStore?.id ?? null;
+	let cacheSaveTimer: number | undefined;
+	const CACHE_SAVE_DELAY_MS = 2000;
+
+	function scheduleCacheSave() {
+		if (!viewerId) return;
+		if (cacheSaveTimer) clearTimeout(cacheSaveTimer);
+		cacheSaveTimer = window.setTimeout(saveCache, CACHE_SAVE_DELAY_MS);
+	}
+
+	function saveCache() {
+		if (cacheSaveTimer) clearTimeout(cacheSaveTimer);
+		cacheSaveTimer = undefined;
+		if (!viewerId || $userStore?.id !== viewerId || pageHashes.length === 0) return;
+		saveCachedPreview(viewerId, projectId, { svgs: heldSvgs, hashes: pageHashes });
+	}
+
+	function saveCacheWhenHidden() {
+		if (document.visibilityState === 'hidden' && cacheSaveTimer) saveCache();
+	}
 
 	let readOnly = $derived(role === 'viewer');
 	let canEdit = $derived(role === 'owner' || role === 'editor');
@@ -57,23 +96,52 @@
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
 	let pendingSelection = $state<{ path: string; offset: number } | null>(null);
 	let showPreview = $derived($previewVisibleStore || readOnly);
+	let previewPoppedOut = $derived($previewWindowStore && !readOnly);
+	let compilePreview = $derived(showPreview || previewPoppedOut);
 	let previewFile = $derived(files.find((f) => f.id === previewFileId));
-	let assetBesidePreview = $derived(!!previewFile && (readOnly || $previewModeStore === 'preview'));
+	let assetBesidePreview = $derived(!!previewFile && (readOnly || $layoutModeStore === 'preview'));
 	let editorWidthClass = $derived(
 		assetBesidePreview
 			? 'w-full min-w-0 md:w-0 md:flex-1 border-r border-[var(--color-line)]'
-			: $previewModeStore === 'split'
+			: $layoutModeStore === 'split'
 				? 'w-full min-w-0 md:w-0 md:flex-[var(--editor-grow)_1_0%]'
-				: $previewModeStore === 'preview'
+				: $layoutModeStore === 'preview'
 					? 'hidden'
 					: 'flex-1 min-w-0'
 	);
 	let activeEntry = $derived(activeFileId ? getOpenFile(activeFileId) : undefined);
 	let activePath = $derived(files.find((f) => f.id === activeFileId)?.path ?? '');
+	let markdownEntry = $derived(!previewFile && ready && activeEntry && isMarkdownPath(activePath) ? activeEntry : null);
+	let lspSession = $state.raw<LspSession | null>(null);
+	let lspTree = $derived(files.map((f) => (f.kind === 'text' ? `${f.id}:${f.path}` : `${f.id}:${f.path}:${f.updated_at ?? ''}`)).join('|'));
+
+	$effect(() => {
+		if (!ready || !canEdit || !entrypoint.endsWith('.typ') || !$lspEnabledStore) return;
+		void lspTree;
+		const session = untrack(
+			() =>
+				new LspSession({
+					path: `/api/projects/${projectId}/lsp`,
+					files: () => openFiles().map((entry) => ({ path: entry.path, text: entry.text })),
+					openPath: (path) => {
+						const file = files.find((f) => f.path === path);
+						if (file) selectFile(file);
+					}
+				})
+		);
+		lspSession = session;
+		return () => session.close();
+	});
+
+	function markdownImageUrl(href: string) {
+		const path = resolveRelativePath(activePath, href);
+		const file = path ? files.find((candidate) => candidate.path === path) : undefined;
+		return file ? projectFileUrl(projectId, file) : null;
+	}
 
 	function scheduleCompile() {
 		if (timeoutId) clearTimeout(timeoutId);
-		timeoutId = window.setTimeout(triggerCompile, 500);
+		timeoutId = window.setTimeout(triggerCompile, $editorSettingsStore.previewDelayMs);
 	}
 
 	function recompileAfterFileChange() {
@@ -84,26 +152,51 @@
 	function previewSources() {
 		const sources: Record<string, string> = {};
 		for (const entry of openFiles()) {
+			if (!entry.provider.synced) continue;
 			const source = { doc: entry.doc, text: entry.text, awareness: entry.provider.awareness };
 			sources[entry.path] = previewText(source, entry.fileId, entry.fileId === activeFileId);
 		}
 		return sources;
 	}
 
-	function triggerCompile() {
-		if (!showPreview) return;
+	let compileInFlight = false;
+	let compileQueued = false;
+	let queuedBeforeSync = false;
+
+	function triggerCompile(beforeSync = false) {
+		if (!compilePreview || (!sourcesReady && !beforeSync)) return;
+		if (compileInFlight) {
+			compileQueued = true;
+			queuedBeforeSync ||= beforeSync;
+			return;
+		}
 		const sources = previewSources();
 		const fingerprint = JSON.stringify(sources);
 		if (fingerprint === lastCompiledSources) return;
 		lastCompiledSources = fingerprint;
 		const matchesEditor = fingerprint === JSON.stringify(getAllText());
-		compileProject(projectId, sources)
+		const held = new Map(pageHashes.map((hash, i) => [hash, heldSvgs[i]]));
+		compileInFlight = true;
+		compileProject(projectId, sources, [...held.keys()])
 			.then((res) => {
 				if (res.stats) $documentStatsStore = res.stats;
 				if (res.svgs) {
-					svgs = res.svgs;
+					pageHashes.forEach((hash, i) => held.set(hash, heldSvgs[i]));
+					const pages = assemblePages(res, held);
+					if (!pages) {
+						pageHashes = [];
+						heldSvgs = [];
+						lastCompiledSources = null;
+						compileQueued = true;
+						queuedBeforeSync = true;
+						return;
+					}
+					svgs = pages.svgs;
+					heldSvgs = pages.svgs;
+					pageHashes = pages.hashes;
 					lastCompiledFiles = sources;
 					$speakerNotesStore = res.notes ?? [];
+					scheduleCacheSave();
 					errors = [];
 					$editorErrors = [];
 				} else if (res.errors) {
@@ -114,6 +207,14 @@
 			.catch(() => {
 				lastCompiledSources = null;
 				errors = [{ message: 'Network or server error compiling project.', severity: 'error' }];
+			})
+			.finally(() => {
+				compileInFlight = false;
+				if (!compileQueued) return;
+				const again = queuedBeforeSync;
+				compileQueued = false;
+				queuedBeforeSync = false;
+				triggerCompile(again);
 			});
 	}
 
@@ -133,12 +234,12 @@
 	});
 
 	$effect(() => {
-		if (showPreview && ready) triggerCompile();
+		if (compilePreview && ready) triggerCompile();
 	});
 
-	async function loadFiles() {
+	async function loadFiles(): Promise<boolean> {
 		const res = await fetch(`/api/projects/${projectId}/files`);
-		if (!res.ok) return;
+		if (!res.ok) return false;
 		files = await res.json();
 
 		for (const f of files) {
@@ -149,13 +250,17 @@
 		}
 
 		if (!activeFileId) {
-			const entry = files.find((f) => f.path === entrypoint) ?? files.find((f) => f.kind === 'text' && !isPlaceholder(f.path));
-			if (entry) activeFileId = entry.id;
+			const editable = new Set(files.filter((f) => f.kind === 'text' && !isPlaceholder(f.path)).map((f) => f.id));
+			const saved = $editorSettingsStore.restoreTabs ? loadTabs(projectId) : null;
+			openTabs = saved?.tabs.filter((id) => editable.has(id)) ?? [];
+			const entry = files.find((f) => f.path === entrypoint) ?? files.find((f) => editable.has(f.id));
+			activeFileId = saved && editable.has(saved.active) ? saved.active : (openTabs[0] ?? entry?.id ?? '');
 		}
+		return true;
 	}
 
 	function syncInput() {
-		if (!showPreview || !lastCompiledFiles) return null;
+		if (!$editorSettingsStore.previewSync || !compilePreview || !lastCompiledFiles) return null;
 		if (JSON.stringify(getAllText()) !== JSON.stringify(lastCompiledFiles)) return null;
 		return { project_id: projectId, files: lastCompiledFiles };
 	}
@@ -246,12 +351,50 @@
 
 	function forgetFiles(removed: ProjectFile[]) {
 		const removedIds = new Set(removed.map((f) => f.id));
-		for (const fileId of removedIds) closeFile(fileId);
+		for (const fileId of removedIds) {
+			closeFile(fileId);
+			forgetPosition(positionKey(fileId));
+		}
 		files = files.filter((f) => !removedIds.has(f.id));
+		const nextTab = removedIds.has(activeFileId) ? tabAfterClosing(openTabs, activeFileId) : activeFileId;
+		openTabs = openTabs.filter((id) => !removedIds.has(id));
 		if (!files.some((f) => f.id === activeFileId)) {
-			activeFileId = files.find((f) => f.kind === 'text' && !isPlaceholder(f.path))?.id ?? '';
+			activeFileId = removedIds.has(nextTab) ? (openTabs[0] ?? '') : nextTab;
 		}
 	}
+
+	function positionKey(fileId: string) {
+		return `${projectId}:${fileId}`;
+	}
+
+	function closeTab(fileId: string) {
+		if (fileId === activeFileId) activeFileId = tabAfterClosing(openTabs, fileId);
+		openTabs = openTabs.filter((id) => id !== fileId);
+	}
+
+	let tabFiles = $derived(openTabs.map((id) => files.find((f) => f.id === id)).filter((f): f is ProjectFile => !!f));
+
+	$effect(() => {
+		if (!activeFileId) return;
+		const currentTabs = untrack(() => openTabs);
+		const nextTabs = tabsAfterOpening(currentTabs, activeFileId, $editorSettingsStore);
+		if (!sameTabs(currentTabs, nextTabs)) openTabs = nextTabs;
+	});
+
+	$effect(() => {
+		if (ready) saveTabs(projectId, openTabs, activeFileId);
+	});
+
+	$effect(() => {
+		const view = $editorViewStore;
+		if (!view) return;
+		untrack(() => {
+			if (pendingSelection?.path === activePath) return;
+			if (view.state.doc.toString() !== activeEntry?.text.toString()) return;
+			const { anchor, head } = view.state.selection.main;
+			if (anchor === 0 && head === 0) restorePosition(positionKey(activeFileId), view);
+		});
+	});
 
 	async function applyEntrypoint(res: Response) {
 		const result: { entrypoint: string } = await res.json();
@@ -348,9 +491,12 @@
 	}
 
 	onMount(() => {
+		loadLspPolicy();
 		setProject(projectId);
 		startProjectReview();
 		const stopFollowController = createFollowController({ sources: presenceSources, activeFileId: () => activeFileId, openFile: followIntoFile });
+		const cachedPreview = viewerId ? loadCachedPreview(viewerId, projectId) : Promise.resolve(null);
+		document.addEventListener('visibilitychange', saveCacheWhenHidden);
 		fetch(`/api/projects/${projectId}`)
 			.then((r) => r.json())
 			.then((p) => {
@@ -360,14 +506,26 @@
 				suggestingModeStore.set(role === 'suggester');
 			})
 			.then(loadFiles)
-			.then(() => {
+			.then(async (granted) => {
+				const cached = await cachedPreview;
+				const shown = granted && cached !== null && pageHashes.length === 0 ? cached : null;
+				if (shown) {
+					heldSvgs = shown.svgs;
+					pageHashes = shown.hashes;
+				}
 				ready = true;
+				triggerCompile(true);
+				if (shown) setTimeout(() => { if (svgs.length === 0) svgs = shown.svgs; }, 0);
+				await Promise.all(openFiles().map((entry) => whenSynced(entry, SYNC_WAIT_MS)));
+				sourcesReady = true;
 				triggerCompile();
 			})
 			.catch((e) => console.error('Failed to load project', e));
 
 		return () => {
 			if (timeoutId) clearTimeout(timeoutId);
+			document.removeEventListener('visibilitychange', saveCacheWhenHidden);
+			if (cacheSaveTimer) saveCache();
 			stopFollowController();
 			endReviewSession();
 			cleanupProject();
@@ -423,27 +581,42 @@
 
 		{#if !readOnly || previewFile}
 			<div class="flex flex-col min-h-0 {editorWidthClass}">
+				{#if !readOnly}
+					<EditorTabs tabs={tabFiles} activeId={previewFile ? '' : activeFileId} onSelect={selectFile} onClose={closeTab} />
+				{/if}
 				{#if previewFile}
 					<AssetPreview {projectId} file={previewFile} onClose={() => (previewFileId = '')} />
 				{:else if ready && activeEntry}
 					{#key activeFileId}
-						<Editor ytext={activeEntry.text} awarenessProvider={activeEntry.provider} filePath={activePath} enableLsp={false} extensions={editorExtensions} slash={{ insertDialogs: canEdit, embedDocuments: false, canComment: !readOnly }} />
+						<Editor ytext={activeEntry.text} awarenessProvider={activeEntry.provider} filePath={activePath} lsp={lspSession} lspPath={activePath} extensions={[...editorExtensions, rememberPosition(positionKey(activeFileId))]} slash={{ insertDialogs: canEdit, embedDocuments: false, canComment: !readOnly }} />
 						<CommentHighlights />
 						<SuggestionHighlights />
 					{/key}
+				{:else if ready && !readOnly}
+					<p class="flex flex-1 items-center justify-center p-6 text-sm text-[var(--color-ink-muted)]">Open a file from the file tree to edit it.</p>
 				{/if}
 			</div>
 		{/if}
 
-		{#if !readOnly && showPreview && $previewModeStore === 'split'}
+		{#if !readOnly && showPreview && $layoutModeStore === 'split'}
 			<SplitDivider />
 		{/if}
 
 		{#if showPreview}
-			<div class="{readOnly || $previewModeStore === 'preview' ? 'flex-1' : 'w-full md:w-0 md:flex-[var(--preview-grow)_1_0%]'} min-w-0 relative bg-[var(--color-surface)] flex flex-col">
-				<Preview {svgs} {jumpTo} onPageClick={syncCursorToPreview} />
-				<ErrorBanner {errors} />
+			<div class="{readOnly || $layoutModeStore === 'preview' ? 'flex-1' : 'w-full md:w-0 md:flex-[var(--preview-grow)_1_0%]'} min-w-0 relative bg-[var(--color-surface)] flex flex-col">
+				{#if markdownEntry}
+					{#key activeFileId}
+						<MarkdownPreview text={markdownEntry.text} path={activePath} resolveImage={markdownImageUrl} />
+					{/key}
+				{:else}
+					<Preview {svgs} {jumpTo} onPageClick={syncCursorToPreview} />
+					<ErrorBanner {errors} />
+				{/if}
 			</div>
+		{/if}
+
+		{#if previewPoppedOut}
+			<PreviewWindowHost {svgs} {errors} {jumpTo} title={projectName} onPageClick={syncCursorToPreview} />
 		{/if}
 
 		{#if $commentsSidebarOpen}

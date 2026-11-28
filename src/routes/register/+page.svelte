@@ -1,16 +1,16 @@
 <script lang="ts">
-    import { brandingStore } from '#lib/ts/branding';
+    import { brandingStore } from '#lib/ts/themes/branding';
     import { goto } from '$app/navigation';
     import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte';
-    import { userStore } from '#lib/ts/auth';
-    import { fetchAuthOptions, postJson, readError, type AuthOptions } from '#lib/ts/auth-options';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import { userStore } from '#lib/ts/account/auth';
+    import { fetchAuthOptions, postJson, readError, type AuthOptions } from '#lib/ts/account/auth-options';
     import AuthShell from '#lib/components/auth/AuthShell.svelte';
     import AuthField from '#lib/components/auth/AuthField.svelte';
     import FormNotice from '#lib/components/auth/FormNotice.svelte';
     import SsoButtons from '#lib/components/auth/SsoButtons.svelte';
     import VerifyEmailCodeForm from '#lib/components/auth/VerifyEmailCodeForm.svelte';
-    import type { User } from '#lib/ts/auth';
+    import { continueSignInUrl, isPendingStep, type SignInResult } from '#lib/ts/account/sign-in';
 
     const EMAIL_NOT_VERIFIED = 428;
 
@@ -56,8 +56,12 @@
         }
     }
 
-    function finishSignIn(user: User) {
-        userStore.set(user);
+    function finishSignIn(result: SignInResult) {
+        if (isPendingStep(result)) {
+            goto(continueSignInUrl('/drive'));
+            return;
+        }
+        userStore.set(result);
         goto('/drive');
     }
 

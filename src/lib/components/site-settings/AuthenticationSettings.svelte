@@ -1,13 +1,15 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte';
-    import { inputClass, primaryButtonClass, secondaryButtonClass } from '#lib/ts/settings-ui';
-    import { fetchAuthentication, saveAuthentication, type AuthenticationOverview, type AuthSettings } from '#lib/ts/admin-auth';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import { inputClass, primaryButtonClass, secondaryButtonClass } from '#lib/ts/ui/settings';
+    import { fetchAuthentication, saveAuthentication, type AuthenticationOverview, type AuthSettings } from '#lib/ts/account/admin-auth';
     import SettingsHeader from '#lib/components/settings/SettingsHeader.svelte';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
     import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
     import ToggleSwitch from '#lib/components/settings/ToggleSwitch.svelte';
     import ProviderList from './auth/ProviderList.svelte';
+    import PasswordPolicyCard from './auth/PasswordPolicyCard.svelte';
+    import TwoFactorPolicyCard from './auth/TwoFactorPolicyCard.svelte';
 
     let overview = $state<AuthenticationOverview | null>(null);
     let settings = $state<AuthSettings | null>(null);
@@ -89,6 +91,10 @@
         </SettingsCard>
 
         <ProviderList providers={overview.providers} problems={overview.provider_problems} bind:disabledProviders={settings.disabled_providers} />
+
+        <PasswordPolicyCard bind:settings />
+
+        <TwoFactorPolicyCard bind:settings emailConfigured={overview.email.configured} />
 
         <SettingsCard title="Sessions and lockout" description="Lockout counts failed sign-ins per account and per address on each server instance.">
             <SettingsRow label="Failed sign-ins before lockout" description="0 turns lockout off." forId="max-failed">

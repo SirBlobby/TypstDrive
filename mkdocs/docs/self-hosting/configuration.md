@@ -1,10 +1,10 @@
 # Settings reference
 
-TypstDrive is configured with environment variables, either in a `.env` file next to `docker-compose.yml` or in the `environment:` section of `docker-compose.yml`. Restart the container after changing them with `docker compose up -d`.
+TypstDrive is configured with environment variables kept in a `.env` file next to `docker-compose.yml`. Restart the container after changing them with `docker compose up -d`.
 
 ## Using a .env file
 
-Keep passwords and keys in `.env` so they stay out of `docker-compose.yml`:
+Keep every setting, including passwords and keys, in `.env`:
 
 1. Copy `example.env` from the repository to `.env`.
 2. Remove the `#` in front of each setting you want and fill in its value.
@@ -18,7 +18,7 @@ Keep passwords and keys in `.env` so they stay out of `docker-compose.yml`:
             required: false
     ```
 
-The repository's `docker-compose.yml` already does this, and `.env` is ignored by git, so it is never committed. When a setting appears in both places, the value in `environment:` wins. `required: false` needs Docker Compose 2.24 or newer; on older versions write `env_file: .env` and make sure the file exists.
+The repository's `docker-compose.yml` already does this and has no `environment:` section, so `.env` is the only place settings come from. `.env` is ignored by git, so it is never committed. If you add an `environment:` section yourself, its values win over `.env`. `required: false` needs Docker Compose 2.24 or newer; on older versions write `env_file: .env` and make sure the file exists.
 
 Only `COOKIE_SECRET` and `PUBLIC_URL` matter for most installs. Everything else is optional, and features that need a setting stay hidden until it is set.
 
@@ -28,9 +28,10 @@ Only `COOKIE_SECRET` and `PUBLIC_URL` matter for most installs. Everything else 
 
 | Setting | Default | What it does |
 |---|---|---|
-| `COOKIE_SECRET` | random on every start | Keeps people signed in across restarts, and encrypts saved Zotero keys and Git tokens. Use 64 or more random bytes, from `openssl rand -hex 64`. |
-| `PUBLIC_URL` | not set | The address people use, such as `https://typst.example.com`, without a slash at the end. Needed for sign-in providers and links in emails. When it starts with `https://`, cookies are marked secure and browsers are told to always use HTTPS. |
+| `COOKIE_SECRET` | random on every start | Keeps people signed in across restarts, and encrypts saved Zotero keys, Git tokens and authenticator app secrets. Use 64 or more random bytes, from `openssl rand -hex 64`. Authenticator apps cannot be set up without it. Changing it later means people with an authenticator app must sign in with a backup code and set it up again. |
+| `PUBLIC_URL` | not set | The address people use, such as `https://typst.example.com`, without a slash at the end. Needed for sign-in providers and links in emails. When it starts with `https://`, cookies are marked secure and browsers are told to always use HTTPS. Live editing and the language server accept connections only from this address or from the address in the request's `Host` header. |
 | `TRUST_PROXY_HEADERS` | `false` | Set to `true` behind a [reverse proxy](reverse-proxy.md) so TypstDrive sees visitors' real addresses. |
+| `TWO_FACTOR_RESET_EMAIL` | not set | Turns off two-factor authentication for the account with this email address when TypstDrive starts. For an administrator who lost their authenticator app and backup codes. Remove it after signing in. |
 | `PORT` | `3000` | The port TypstDrive listens on inside the container. |
 | `RUST_LOG` | `server=debug,tower_http=debug` | How much is written to the logs. `info` is quieter. |
 | `STATIC_DIR` | `/app/build` | Where the web app files are. Only change this outside Docker. |
@@ -92,19 +93,62 @@ See [Bigger installs](scaling.md).
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | not set | Keys for the bucket. |
 | `S3_PREFIX` | `typstdrive` | Folder inside the bucket. |
 | `S3_VIRTUAL_HOSTED_STYLE` | `false` | Use `bucket.host` addresses instead of `host/bucket`. |
-| `OBJECT_CACHE_MB` | `256` | Memory used to cache files from the bucket. |
+| `OBJECT_CACHE_MB` | `256` | Memory used to cache files from the bucket, and images and other binary project files between compiles. |
+| `UPLOAD_MAX_MB` | `25` | The largest file people can upload, in MB. Storage quotas still apply. |
 
 ## Security
 
 | Setting | Default | What it does |
 |---|---|---|
 | `REMOTE_URLS_ALLOW_PRIVATE` | `false` | Documents can load images and data from web addresses. By default addresses on private networks, such as `localhost`, `192.168.x.x` or cloud metadata services, are blocked. Set to `true` only if documents need to reach servers on your own network. |
+| `REMOTE_CACHE_MB` | `256` | Memory for files loaded from web addresses. Each one is kept for 10 minutes, so edits do not download it again. A document can load at most 50 web addresses and 150 MB in total. |
 
 ## Git
 
 | Setting | Default | What it does |
 |---|---|---|
 | `GIT_CACHE_DIR` | system temp folder | Where partial clones of repositories on servers other than GitHub and GitLab are kept. It is a disposable cache of a few MB per linked project. The Docker image uses `/data/git-cache`. |
+
+## Typst compiles
+
+Typst keeps in memory what it learnt from earlier compiles, so an edit recompiles only what changed. TypstDrive drops what no document has used for a while, and trims it when the server uses too much memory.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `TYPST_CACHE_MAX_IDLE_MINUTES` | `60` | How long Typst keeps in memory what it learnt from compiling a document nobody edits. |
+| `TYPST_CACHE_MAX_MEMORY_MB` | `2560`, or 70 % of the container memory limit when that is lower | Above this memory use, Typst keeps only what was used in the last minute. |
+| `TYPST_MAX_COMPILES` | number of CPU cores | How many Typst compiles run at the same time. Others wait up to 30 seconds for a free slot. |
+| `TYPST_MAX_COMPILES_PER_USER` | `3` | How many of them one account, or one address when signed out, can run at the same time. |
+| `TYPST_COMPILE_TIMEOUT_SECONDS` | `120` | How long a compile may take before the request gets an error. Typst cannot be interrupted, so a compile that never ends keeps its slots until the server restarts. |
+
+## Typst previews
+
+TypstDrive keeps the last preview of each document and project on disk. After a restart, a document that has not changed shows its preview at once instead of waiting for a full compile, and is compiled again in the background so the next edit is quick. A preview is reused only when everything it was made from is unchanged: every file of the project, its fonts and packages, and the TypstDrive version. Documents that load web addresses are not kept.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `PREVIEW_CACHE_DIR` | `preview-cache` in the working folder | Where the previews are kept. The Docker image uses `/data/preview-cache`. A page shared by several previews is stored once. |
+| `PREVIEW_CACHE_MB` | `2000` | Disk space for the previews. The least recently used go first when it is full. `0` turns the store off. |
+
+After a start, TypstDrive also compiles the most recently edited projects and documents in the background, at low priority, so their first edit is quick too.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `TYPST_WARMUP_COUNT` | `4` | How many recently edited projects and documents to compile after a start. `0` turns this off. |
+| `TYPST_WARMUP_MAX_AGE_DAYS` | `7` | Only those edited in the last days. |
+| `TYPST_WARMUP_PARALLEL` | `1` | How many of these compiles run at the same time. |
+| `TYPST_WARMUP_DELAY_SECONDS` | `10` | How long to wait after the start. |
+
+The warm-up stops early once TypstDrive uses 70 % of `TYPST_CACHE_MAX_MEMORY_MB`. Previews of documents and projects deleted from the trash are removed from the store.
+
+## Language server
+
+Owners and editors get completions, go to definition and diagnostics from [tinymist](https://github.com/Myriad-Dreamin/tinymist). Each open document or project runs its own tinymist process.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `LSP_MAX_SESSIONS` | `64` | How many tinymist processes the server runs at once. Used until an administrator sets it in [Editor Suggestions](../admin/language-server.md). |
+| `LSP_MAX_SESSIONS_PER_USER` | `4` | How many of them one account can use at once. Used until an administrator sets it in [Editor Suggestions](../admin/language-server.md). |
 
 ## LaTeX
 

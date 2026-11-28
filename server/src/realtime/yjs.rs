@@ -12,7 +12,6 @@ use tokio::sync::{Mutex, RwLock};
 use yrs::sync::protocol::{Message, MessageReader, SyncMessage};
 use yrs::sync::Awareness;
 use yrs::updates::decoder::{Decode, DecoderV1};
-use yrs::updates::encoder::Encode;
 use yrs::{Doc, ReadTxn, StateVector, Transact, Update};
 use yrs_axum::broadcast::BroadcastGroup;
 use yrs_axum::ws::AxumSink;
@@ -101,6 +100,10 @@ struct YjsRoom {
 
 const AUTOSAVE_INTERVAL_SECONDS: u64 = 5;
 
+fn project_of_room(room_id: &str) -> Option<&str> {
+    room_id.strip_prefix("project:")?.split_once(':').map(|(project_id, _)| project_id)
+}
+
 async fn resolve_room(state: &AppState, room_id: &str, user_id: &Option<String>) -> Option<YjsRoom> {
     if let Some(rest) = room_id.strip_prefix("project:") {
         let (project_id, file_id) = rest.split_once(':')?;
@@ -177,31 +180,25 @@ async fn save_content(state: &AppState, target: &YjsSaveTarget, content: &[u8]) 
     true
 }
 
-async fn encoded_state_vector(awareness: &RwLock<Awareness>) -> Vec<u8> {
-    awareness.read().await.doc().transact().state_vector().encode_v1()
+async fn encoded_content(awareness: &RwLock<Awareness>) -> Vec<u8> {
+    awareness.read().await.doc().transact().encode_state_as_update_v1(&StateVector::default())
 }
 
-async fn changed_content(awareness: &RwLock<Awareness>, saved_state: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
-    let awareness = awareness.read().await;
-    let transaction = awareness.doc().transact();
-    let current_state = transaction.state_vector().encode_v1();
-    if current_state == saved_state {
-        return None;
-    }
-    let content = transaction.encode_state_as_update_v1(&StateVector::default());
-    Some((current_state, content))
+async fn changed_content(awareness: &RwLock<Awareness>, saved_content: &[u8]) -> Option<Vec<u8>> {
+    let content = encoded_content(awareness).await;
+    (content != saved_content).then_some(content)
 }
 
 fn spawn_autosave(state: AppState, awareness: Arc<RwLock<Awareness>>, target: YjsSaveTarget) {
     tokio::spawn(async move {
         let mut interval = tokio::time::interval(std::time::Duration::from_secs(AUTOSAVE_INTERVAL_SECONDS));
-        let mut saved_state = encoded_state_vector(&awareness).await;
+        let mut saved_content = encoded_content(&awareness).await;
         loop {
             interval.tick().await;
-            match changed_content(&awareness, &saved_state).await {
-                Some((current_state, content)) => {
+            match changed_content(&awareness, &saved_content).await {
+                Some(content) => {
                     if save_content(&state, &target, &content).await {
-                        saved_state = current_state;
+                        saved_content = content;
                     }
                 }
                 None => {
@@ -293,9 +290,11 @@ pub async fn yjs_handler(
 
         access::unregister_session(&state, &session.resource, session.session_id).await;
 
-        let edited_document = edited_flag.load(Ordering::SeqCst) && !room_id.starts_with("project:");
-        if let Some(editor_id) = user_id.as_deref().filter(|_| edited_document) {
-            crate::drive::versions::save_when_leaving(&state, &room_id, editor_id).await;
+        if let Some(editor_id) = user_id.as_deref().filter(|_| edited_flag.load(Ordering::SeqCst)) {
+            match project_of_room(&room_id) {
+                Some(project_id) => crate::drive::projects::versions::save_when_leaving(&state, project_id, editor_id).await,
+                None => crate::drive::documents::versions::save_when_leaving(&state, &room_id, editor_id).await,
+            }
         }
         rooms::leave(&state, &room_id).await;
     })

@@ -1,34 +1,36 @@
 <script lang="ts">
-	import { downloadProject } from '#lib/ts/downloads';
-	import { duplicateItem, duplicatePath } from '#lib/ts/duplicates';
-	import { userStore } from '#lib/ts/auth';
+	import { downloadProject } from '#lib/ts/drive/downloads';
+	import { saveProjectVersion } from '#lib/ts/review/project-versions';
+	import { SAVE_STATUS_VISIBLE_MS, saveStatusIcons, saveStatusLabels, type SaveStatus } from '#lib/ts/review/save-status';
+	import { duplicateItem, duplicatePath } from '#lib/ts/drive/duplicates';
+	import { userStore } from '#lib/ts/account/auth';
 	import { goto } from '$app/navigation';
-	import Icon from '@iconify/svelte';
+	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import { undo, redo } from '@codemirror/commands';
 	import { editorViewStore, commentsSidebarOpen } from '../../ts/store';
-	import { suggestingModeStore } from '../../ts/suggestions';
-	import { startCommentOnSelection } from '../../ts/comments';
-	import { formatDocument } from '../../ts/editor-format';
-	import { currentKeybind } from '../../ts/keybinds/keybinds-store';
-	import { editShortcuts, shortcutText } from '../../ts/keybinds/key-format';
-	import { buildPageActions, registerPageActions } from '../../ts/slash/page-actions';
-	import { latexImageFormat, projectImageLibrary, typstImageFormat } from '../../ts/image-library';
-	import { latexFileReference } from '../../ts/latex-file-reference';
-	import { insertDialogStore } from '../../ts/insert-dialog';
+	import { suggestingModeStore } from '#lib/ts/review/suggestions';
+	import { startCommentOnSelection } from '#lib/ts/review/comments';
+	import { formatDocument } from '#lib/ts/editor/format';
+	import { currentKeybind } from '#lib/ts/editor/keybinds/keybinds-store';
+	import { editShortcuts, matchesKeybind, shortcutText } from '#lib/ts/editor/keybinds/key-format';
+	import { buildPageActions, registerPageActions } from '#lib/ts/editor/slash/page-actions';
+	import { latexImageFormat, projectImageLibrary, typstImageFormat } from '#lib/ts/editor/image-library';
+	import { latexFileReference } from '#lib/ts/editor/latex-file-reference';
+	import { insertDialogStore } from '#lib/ts/editor/insert-dialog';
 	import InsertDialogs from '../editor/insert/InsertDialogs.svelte';
 	import { untrack } from 'svelte';
 	import EditingModeSwitch from '../editor/EditingModeSwitch.svelte';
-	import { previewModeOptions, previewModeStore } from '../../ts/preview-mode';
+	import { choosePreviewMode, previewModeOptions, previewModeStore, previewWindowOption, previewWindowStore } from '#lib/ts/preview/mode';
 	import PreviewModeMenu from '../editor/PreviewModeMenu.svelte';
-	import { deletionNotice, trashRetentionStore } from '#lib/ts/trash';
+	import { deletionNotice, trashRetentionStore } from '#lib/ts/drive/trash';
 	import HeaderIconButton from '../editor/header/HeaderIconButton.svelte';
 	import HeaderTypstLinks from '../editor/header/HeaderTypstLinks.svelte';
 	import HeaderExportMenu from '../editor/header/HeaderExportMenu.svelte';
-	import { exportProject, type ExportFormat } from '../../ts/typst-api';
+	import { exportProject, type ExportFormat } from '#lib/ts/preview/typst-api';
 	import PageSettingsModal from '../PageSettingsModal.svelte';
 	import PresentationMode from '../PresentationMode.svelte';
 	import PresentMenu from '../presentation/PresentMenu.svelte';
-	import type { PresentationLayout } from '#lib/ts/presentation-sync';
+	import type { PresentationLayout } from '#lib/ts/preview/presentation-sync';
 	import Modal from '../Modal.svelte';
 	import InfoModal from '../drive/InfoModal.svelte';
 	import CollaboratorAvatars from '../editor/CollaboratorAvatars.svelte';
@@ -38,6 +40,9 @@
 	import CitationsModal from '../citations/CitationsModal.svelte';
 	import GitModal from '../git/GitModal.svelte';
 	import LatexFormattingBar from '../editor/LatexFormattingBar.svelte';
+	import MarkdownFormattingBar from '../editor/MarkdownFormattingBar.svelte';
+	import PlainFileBar from '../editor/PlainFileBar.svelte';
+	import { editorFileKind } from '#lib/ts/editor/file-kind';
 	import ZoomControl from '../editor/ZoomControl.svelte';
 
 	let {
@@ -68,6 +73,8 @@
 	let imageLibrary = $derived(projectImageLibrary(projectId, onFilesChanged));
 	let isLatexFile = $derived(activePath.toLowerCase().endsWith('.tex'));
 	let isTypstFile = $derived(activePath.toLowerCase().endsWith('.typ'));
+	let activeFileKind = $derived(activePath ? editorFileKind(activePath) : 'typst');
+	const plainFileLabels: Record<string, string> = { bibtex: 'Bibliography', yaml: 'YAML', toml: 'TOML', plain: 'Text' };
 	let isLatexProject = $derived(entrypoint.toLowerCase().endsWith('.tex'));
 	let canPublish = $derived(role === 'owner' && !isLatexProject);
 
@@ -343,7 +350,9 @@
 			openGit: canEdit && $userStore ? () => (showGit = true) : undefined,
 			makeCopy: $userStore ? makeCopy : undefined,
 			rename: canEdit ? () => { renameName = projectName; showRenameModal = true; } : undefined,
-			downloadArchive: () => downloadProject(projectId)
+			downloadArchive: () => downloadProject(projectId),
+			openHistory: canEdit ? openHistory : undefined,
+			saveVersion: canEdit ? handleSaveVersion : undefined
 		});
 		return untrack(() => registerPageActions(actions));
 	});
@@ -353,11 +362,39 @@
 		if (!target.closest('.action-menu-container')) activeMenu = null;
 	}
 
+	let saveStatus = $state<SaveStatus>('idle');
+	let saveStatusTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => () => clearTimeout(saveStatusTimer));
+
+	async function handleSaveVersion() {
+		if (!canEdit || saveStatus === 'saving') return;
+		saveStatus = 'saving';
+		try {
+			const result = await saveProjectVersion(projectId);
+			saveStatus = result.created ? 'saved' : 'unchanged';
+		} catch (err) {
+			console.error(err);
+			saveStatus = 'error';
+		}
+		clearTimeout(saveStatusTimer);
+		saveStatusTimer = setTimeout(() => (saveStatus = 'idle'), SAVE_STATUS_VISIBLE_MS);
+	}
+
+	function openHistory() {
+		goto(`/project/${projectId}/history`);
+	}
+
+	function handleShortcut(event: KeyboardEvent) {
+		if (!matchesKeybind(currentKeybind('saveVersion'), event)) return;
+		event.preventDefault();
+		handleSaveVersion();
+	}
+
 	function handleUndo() { activeMenu = null; if ($editorViewStore) undo($editorViewStore); }
 	function handleRedo() { activeMenu = null; if ($editorViewStore) redo($editorViewStore); }
 </script>
 
-<svelte:window onclick={handleWindowClick} />
+<svelte:window onclick={handleWindowClick} onkeydown={handleShortcut} />
 
 <header class="flex flex-col border-b border-[var(--theme-border)] bg-[var(--theme-bg)] text-[var(--theme-text)] select-none w-full relative z-[70]">
 	<div class="flex items-center justify-between px-4 py-2.5">
@@ -370,6 +407,12 @@
 				<div class="flex items-center gap-2">
 					<Icon icon="mdi:folder-multiple-outline" class="text-blue-500 text-base" />
 					<h1 class="text-[16px] font-semibold text-[var(--color-ink)] tracking-tight truncate max-w-[200px] md:max-w-xs" title={projectName}>{projectName}</h1>
+					{#if saveStatus !== 'idle'}
+						<span class="flex items-center gap-1 text-xs {saveStatus === 'error' ? 'text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]'}">
+							<Icon icon={saveStatusIcons[saveStatus]} class="text-sm {saveStatus === 'saving' ? 'animate-spin' : ''}" />
+							{saveStatusLabels[saveStatus]}
+						</span>
+					{/if}
 				</div>
 
 				<div class="flex items-center gap-0.5 text-[13px] font-medium text-[var(--color-ink-muted)] -ml-1 action-menu-container">
@@ -388,6 +431,9 @@
 									<button onclick={() => { activeMenu = null; showGit = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="mdi:git" class="text-base" /> Git Sync</button>
 								{/if}
 								{#if canEdit}
+									<div class="h-px bg-[var(--theme-border)] my-1"></div>
+									<button onclick={() => { activeMenu = null; handleSaveVersion(); }} disabled={saveStatus === 'saving'} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between">Save Version <span class="text-xs opacity-60">{shortcutText(currentKeybind('saveVersion'))}</span></button>
+									<button onclick={() => { activeMenu = null; openHistory(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="mdi:history" class="text-base" /> Version History</button>
 									<div class="h-px bg-[var(--theme-border)] my-1"></div>
 									<button onclick={() => { activeMenu = null; renameName = projectName; showRenameModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Rename</button>
 									{#if !isLatexFile}
@@ -439,10 +485,14 @@
 					<div class="relative">
 						<button onclick={(e) => { e.stopPropagation(); activeMenu = activeMenu === 'view' ? null : 'view'; }} class="px-2 py-0.5 rounded transition-colors {activeMenu === 'view' ? 'bg-[var(--theme-border)]' : 'hover:bg-[var(--theme-border)]'}">View</button>
 						{#if activeMenu === 'view'}
-							<div class="absolute left-0 top-full mt-1 w-48 bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100]">
+							<div class="absolute left-0 top-full mt-1 min-w-48 w-max bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100]">
 								{#each previewModeOptions as option (option.value)}
-									<button onclick={() => { activeMenu = null; $previewModeStore = option.value; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between">{option.label}<Icon icon={$previewModeStore === option.value ? 'mdi:check' : ''} class="text-sm" /></button>
+									<button onclick={() => { activeMenu = null; choosePreviewMode(option.value); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">{option.label}<Icon icon="mdi:check" class="text-sm {!$previewWindowStore && $previewModeStore === option.value ? '' : 'invisible'}" /></button>
 								{/each}
+								{#if !isViewer}
+									<div class="h-px bg-[var(--theme-border)] my-1"></div>
+									<button onclick={() => { activeMenu = null; $previewWindowStore = !$previewWindowStore; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">{previewWindowOption.label}<Icon icon="mdi:check" class="text-sm {$previewWindowStore ? '' : 'invisible'}" /></button>
+								{/if}
 							</div>
 						{/if}
 					</div>
@@ -481,6 +531,10 @@
 
 	{#if isLatexFile}
 		<LatexFormattingBar readOnly={!directEditing} uploadImage={uploadProjectImage} canComment={!isViewer} />
+	{:else if activeFileKind === 'markdown'}
+		<MarkdownFormattingBar readOnly={!directEditing} canComment={!isViewer} />
+	{:else if plainFileLabels[activeFileKind]}
+		<PlainFileBar readOnly={!directEditing} canComment={!isViewer} label={plainFileLabels[activeFileKind]} />
 	{:else}
 	<div class="flex items-center px-4 py-1.5 bg-[var(--color-surface-muted)] border-t border-[var(--color-line)] gap-4 overflow-x-auto no-scrollbar">
 		<div class="flex items-center gap-1">

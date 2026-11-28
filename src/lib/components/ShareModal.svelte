@@ -1,13 +1,13 @@
 <script lang="ts">
-    import { modalPrimaryClass } from '#lib/ts/modal-ui';
+    import { modalPrimaryClass } from '#lib/ts/ui/modal';
     import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import Modal from './Modal.svelte';
     import UnsharedFilesWarning from './UnsharedFilesWarning.svelte';
     import LinkSharing from './sharing/LinkSharing.svelte';
-    import PdfLinkSharing from './sharing/PdfLinkSharing.svelte';
+    import PublicLinkSharing from './sharing/PublicLinkSharing.svelte';
     import TeamMembersAccess from './sharing/TeamMembersAccess.svelte';
-    import { cancelTransfer, fetchShareInfo, requestTransfer, type OwnershipTransfer, type ShareKind, type TeamAccess } from '#lib/ts/ownership';
+    import { cancelTransfer, fetchShareInfo, requestTransfer, type OwnershipTransfer, type ShareKind, type TeamAccess } from '#lib/ts/sharing/ownership';
 
     let { onClose, itemId = undefined, kind = 'document' }: { onClose: () => void, itemId?: string, kind?: ShareKind } = $props();
 
@@ -156,7 +156,7 @@
     }
 </script>
 
-<Modal title="Share {kind}" icon="ph:share-network" width="max-w-[500px]" onclose={onClose}>
+<Modal title="Share {kind}" icon="ph:share-network" width="max-w-2xl" onclose={onClose}>
     <div class="flex flex-col gap-5">
         <p class="text-xs text-[var(--color-ink-muted)]">{shareDescriptions[kind as ShareKind]}</p>
         {#if kind === 'document' && itemId}
@@ -279,7 +279,7 @@
         {#if itemPage && itemId && kind !== 'folder'}
             <div class="h-px bg-[var(--color-line)]"></div>
             <LinkSharing kind={kind === 'project' ? 'project' : 'document'} {itemId} canManage={isOwner} />
-            <PdfLinkSharing kind={kind === 'project' ? 'project' : 'document'} {itemId} />
+            <PublicLinkSharing kind={kind === 'project' ? 'project' : 'document'} {itemId} />
         {/if}
     </div>
 

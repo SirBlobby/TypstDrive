@@ -15,12 +15,17 @@ Changing your password signs you out of your other browsers.
 
 ## Security
 
+- **Two-factor authentication** asks for a second code after your password, an email sign-in code or single sign-on. Choose one:
+    - **Authenticator app**: scan the QR code with an app such as Google Authenticator, Microsoft Authenticator, 1Password or Bitwarden, then enter the code it shows.
+    - **Email codes**: a 6-digit code is emailed each time you sign in. This needs a verified email address and email set up on the server. A sign-in with an email code does not ask for a second email code.
+
+    When you turn it on you get 10 **backup codes**. Each one works once in place of a code, so keep them somewhere safe. **New backup codes** replaces them, and **Turn off** removes two-factor. Both need a current code or a backup code. The desktop app cannot sign in with a password while two-factor is on; sign it in through the browser instead.
 - **Active sessions** lists every browser signed in to your account. Sign out of one, or **Sign out everywhere else**.
 - **Connected accounts** lets you link or unlink Google, GitHub or your organization's sign-in. You always need at least one way left to sign in.
 
 ## Appearance
 
-Choose a color theme and switch between light and dark. The picker lists the built-in themes (Cerberus, Catppuccin and Arch Linux), any **Site themes** your administrator added, and **Your themes**. New browsers start with Cerberus in dark mode. For easier reading, change the text size or turn on high contrast.
+Choose a color theme and switch between light and dark. The picker lists the built-in themes (Cerberus, Catppuccin, Arch Linux and Sandstone), any **Site themes** your administrator added, and **Your themes**. New browsers start with Cerberus in dark mode. For easier reading, change the text size or turn on high contrast.
 
 These choices are saved in your browser, so each computer can look different.
 
@@ -37,6 +42,9 @@ Also saved in your browser:
 - **Font** and **font size** for the text you type, with a preview.
 - **Spell checker** and its language.
 - **Line numbers**, and a **minimap** that shows the whole file on the right, in three sizes.
+- **Editing**: **word wrap**, the **indent size** used when you press ++tab++ (2 or 4 spaces), and **close brackets and quotes**, which types the closing bracket or quote for you and wraps selected text.
+- **Tabs** in projects: turn **multiple tabs** off so opening a file replaces the current one, choose whether your tabs **reopen** when you come back to a project, and set the **most open tabs**. When you open one more, the oldest tab closes.
+- **Preview**: **sync editor and preview** (clicking in the editor scrolls the preview there, and clicking the preview jumps to the source), and the **update delay** after you stop typing, from 0.25 to 2 seconds.
 
 ### Keybinds
 
@@ -54,9 +62,9 @@ How much space your documents and files use, and your limit if there is one.
 
 The **Trash** card shows how many items are in your trash and how long they are kept. **Open trash** goes to the [trash](drive.md#trash), and **Empty trash** deletes everything in it for good.
 
-## PDF links
+## Public links
 
-Every [public PDF link](sharing.md#public-pdf-links) you own, with the document or project it serves and how often it was opened. Copy, rename or remove links here. Create new ones from the **Share** dialog.
+Every [public link](sharing.md#public-links) you own, with the document or project it serves, its formats and how often each was opened. Open, rename or remove links here. Create new ones and change formats from the **Share** dialog.
 
 ## Citations
 

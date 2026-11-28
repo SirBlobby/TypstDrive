@@ -1,18 +1,19 @@
 <script lang="ts">
-    import { brandingStore } from '#lib/ts/branding';
+    import { brandingStore } from '#lib/ts/themes/branding';
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import Icon from '@iconify/svelte';
-    import { userStore } from '#lib/ts/auth';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import { userStore, signOut } from '#lib/ts/account/auth';
     import SettingsSidebar from '#lib/components/settings/SettingsSidebar.svelte';
     import UserManagement from '#lib/components/site-settings/UserManagement.svelte';
     import ApiAccessSettings from '#lib/components/site-settings/ApiAccessSettings.svelte';
     import RegistrationSettings from '#lib/components/site-settings/RegistrationSettings.svelte';
     import StorageSettings from '#lib/components/site-settings/StorageSettings.svelte';
     import PackageSettings from '#lib/components/site-settings/PackageSettings.svelte';
-    import PdfLinkSettings from '#lib/components/site-settings/PdfLinkSettings.svelte';
+    import PublicLinkSettings from '#lib/components/site-settings/PublicLinkSettings.svelte';
     import CitationSettings from '#lib/components/site-settings/CitationSettings.svelte';
     import LatexSettings from '#lib/components/site-settings/LatexSettings.svelte';
+    import LanguageServerSettings from '#lib/components/site-settings/LanguageServerSettings.svelte';
     import GitSettings from '#lib/components/site-settings/GitSettings.svelte';
     import ServerSettings from '#lib/components/site-settings/ServerSettings.svelte';
     import AuthenticationSettings from '#lib/components/site-settings/AuthenticationSettings.svelte';
@@ -52,9 +53,10 @@
             children: [
                 { id: 'storage', label: 'Storage', icon: 'mdi:harddisk' },
                 { id: 'packages', label: 'Packages', icon: 'mdi:package-variant-closed' },
-                { id: 'pdf-links', label: 'PDF Links', icon: 'mdi:file-pdf-box' },
+                { id: 'public-links', label: 'Public Links', icon: 'mdi:earth' },
                 { id: 'citations', label: 'Citations', icon: 'ph:quotes' },
                 { id: 'latex', label: 'LaTeX', icon: 'mdi:sigma' },
+                { id: 'language-server', label: 'Editor Suggestions', icon: 'mdi:lightbulb-on-outline' },
                 { id: 'git', label: 'Git', icon: 'mdi:git' }
             ]
         },
@@ -83,8 +85,7 @@
     let activeSection = $state('users');
 
     async function logout() {
-        await fetch('/api/auth/logout', { method: 'POST' });
-        userStore.set(null);
+        await signOut();
         goto('/login');
     }
 
@@ -137,12 +138,14 @@
                     <StorageSettings />
                 {:else if activeSection === 'packages'}
                     <PackageSettings />
-                {:else if activeSection === 'pdf-links'}
-                    <PdfLinkSettings />
+                {:else if activeSection === 'public-links'}
+                    <PublicLinkSettings />
                 {:else if activeSection === 'citations'}
                     <CitationSettings />
                 {:else if activeSection === 'latex'}
                     <LatexSettings />
+                {:else if activeSection === 'language-server'}
+                    <LanguageServerSettings />
                 {:else if activeSection === 'git'}
                     <GitSettings />
                 {:else if activeSection === 'api-access'}

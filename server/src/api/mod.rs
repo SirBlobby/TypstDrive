@@ -6,7 +6,5 @@ pub mod limits;
 pub mod options;
 pub mod read;
 pub mod render;
-pub mod render_cache;
-pub mod source_render;
 pub mod typst;
-pub mod stored_render;
+pub mod usage_buffer;

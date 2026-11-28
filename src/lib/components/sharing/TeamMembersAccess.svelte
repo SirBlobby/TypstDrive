@@ -1,6 +1,6 @@
 <script lang="ts">
-    import Icon from '@iconify/svelte';
-    import type { TeamAccess } from '#lib/ts/ownership';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import type { TeamAccess } from '#lib/ts/sharing/ownership';
 
     let { team }: { team: TeamAccess } = $props();
 

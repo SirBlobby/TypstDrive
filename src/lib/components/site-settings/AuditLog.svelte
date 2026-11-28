@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte';
-    import { inputClass, secondaryButtonClass } from '#lib/ts/settings-ui';
-    import { fetchAuditLog, formatTimestamp, type AuditEntry } from '#lib/ts/admin-auth';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import { inputClass, secondaryButtonClass } from '#lib/ts/ui/settings';
+    import { fetchAuditLog, formatTimestamp, type AuditEntry } from '#lib/ts/account/admin-auth';
     import SettingsHeader from '#lib/components/settings/SettingsHeader.svelte';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
 
@@ -13,7 +13,7 @@
         { value: 'team.', label: 'Teams' },
         { value: 'storage.', label: 'Storage' },
         { value: 'api.', label: 'API access' },
-        { value: 'pdf_links.', label: 'PDF links' },
+        { value: 'public_links.', label: 'Public links' },
         { value: 'email.', label: 'Email' }
     ];
 

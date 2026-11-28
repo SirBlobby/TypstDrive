@@ -4,38 +4,43 @@
 	import { EditorView, keymap } from '@codemirror/view';
 	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 	import { autocompletion, snippetCompletion, type CompletionContext } from '@codemirror/autocomplete';
-	import { typst, TypstParser, typstHighlight } from 'codemirror-lang-typst';
-	import { Language } from '@codemirror/language';
+	import { typst_lezer, typstTags } from 'codemirror-lang-typst/lezer';
 	import { yCollab } from 'y-codemirror.next';
-	import { text, provider } from '../ts/yjs-setup';
-	import { getThemeExtension } from '../ts/themes';
-	import { customThemesStore } from '../ts/custom-themes';
-	import { themeStore, darkModeStore, editorViewStore, editorErrors, triggerLspReconnect } from '../ts/store';
+	import { text, provider } from '#lib/ts/collab/yjs-setup';
+	import { getThemeExtension, type ExtraTagStyles } from '#lib/ts/themes/editor-theme';
+	import { customThemesStore } from '#lib/ts/themes/custom';
+	import { themeStore, darkModeStore, editorViewStore, editorErrors } from '../ts/store';
 	import { page } from '$app/state';
-	import { LSPClient } from "@codemirror/lsp-client";
-	import { typstLspExtensions } from '../ts/editor-lsp';
+	import { LSPPlugin, serverCompletionSource } from '@codemirror/lsp-client';
+	import type { LspSession } from '#lib/ts/editor/lsp/session.svelte';
 	import { setDiagnostics, lintGutter } from '@codemirror/lint';
-	import { bracketExtensions, typstBracketSettings } from '../ts/editor-brackets';
-	import { editorKeybindExtension } from '../ts/editor-keybinds';
-	import { formatScopeFacet } from '../ts/editor-format';
+	import { typstBracketSettings } from '#lib/ts/editor/brackets';
+	import { editorKeybindExtension } from '#lib/ts/editor/keybind-extension';
+	import { formatScopeFacet } from '#lib/ts/editor/format';
 	import { searchKeymap } from '@codemirror/search';
-	import { searchExtensions } from '../ts/editor-search';
-	import { editorSettingsStore } from '../ts/editor-settings';
-	import { editorPreferenceExtensions } from '../ts/editor-preferences';
-	import { loadEditorFont } from '../ts/editor-fonts';
-	import { latexEditorExtensions } from '../ts/editor-latex';
-	import type { DocumentLanguage } from '../ts/document-language';
-	import { editorFileKind, commentMarkerFor, dataFileLanguage } from '../ts/editor-file-kind';
-	import { isSlashPaletteOpen, slashCommands } from '../ts/slash/slash-extension';
-	import { latexPackageLoader } from '../ts/latex-packages';
-	import { slashSessionStore } from '../ts/slash/slash-session';
+	import { searchExtensions } from '#lib/ts/editor/search';
+	import { editorSettingsStore } from '#lib/ts/editor/settings';
+	import { editorPreferenceExtensions } from '#lib/ts/editor/preferences';
+	import { loadEditorFont } from '#lib/ts/editor/fonts';
+	import { latexEditorExtensions } from '#lib/ts/editor/latex';
+	import type { DocumentLanguage } from '#lib/ts/editor/document-language';
+	import { editorFileKind, commentMarkerFor, dataFileLanguage } from '#lib/ts/editor/file-kind';
+	import { isSlashPaletteOpen, slashCommands } from '#lib/ts/editor/slash/slash-extension';
+	import { latexPackageLoader } from '#lib/ts/editor/latex-packages';
+	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
 	import { get } from 'svelte/store';
+
+	const typstTagStyles: ExtraTagStyles = (colors) => [
+		{ tag: [typstTags.interpolated, typstTags.listMarker], color: colors.keyword },
+		{ tag: typstTags.mathDelimiter, color: colors.string }
+	];
+	const editorTheme = (themeName: string, isDark: boolean) => getThemeExtension(themeName, isDark, typstTagStyles);
 
 	let {
 		ytext = undefined,
 		awarenessProvider = undefined,
-		lspDocId = undefined,
-		enableLsp = true,
+		lsp = null,
+		lspPath = undefined,
 		filePath = undefined,
 		language = 'typst',
 		extensions = [],
@@ -43,8 +48,8 @@
 	}: {
 		ytext?: any;
 		awarenessProvider?: any;
-		lspDocId?: string;
-		enableLsp?: boolean;
+		lsp?: LspSession | null;
+		lspPath?: string;
 		filePath?: string;
 		language?: DocumentLanguage;
 		extensions?: Extension[];
@@ -60,14 +65,11 @@
 	let unsubscribeDark: () => void;
 	let unsubscribeCustomThemes: () => void;
 	let unsubscribeErrors: () => void;
-	let unsubscribeLspReconnect: () => void;
 	let unsubscribePreferences: () => void;
 
 	let currentTheme = 'Cerberus';
 	let isDark = true;
 	let state: EditorState;
-	let client: LSPClient | null = null;
-	let lsSocket: WebSocket | null = null;
 
 	const typstOptions = [
 		snippetCompletion("let ${name} = ${value}", { label: "let", type: "keyword", info: "Variable declaration" }),
@@ -165,15 +167,18 @@
 		return view.state.doc.lineAt(Math.min(session.from, view.state.doc.length)).number - 1;
 	}
 
+	function skipSlashLine(diagnostic: { range?: { start?: { line?: number } } }) {
+		return diagnostic.range?.start?.line === openSlashLine();
+	}
+
+	function lspCompletions(context: CompletionContext) {
+		return isSlashPaletteOpen(context.state) ? null : serverCompletionSource(context);
+	}
+
 	function typstCompletions(context: CompletionContext) {
-		if (isSlashPaletteOpen(context.state)) return null;
+		if (isSlashPaletteOpen(context.state) || (context.view && LSPPlugin.get(context.view))) return null;
 		let word = context.matchBefore(/[\w#]*/);
 		if (!word || (word.from == word.to && !context.explicit)) return null;
-		
-		let textBefore = word.text;
-		if (textBefore.startsWith('#')) {
-			textBefore = textBefore.substring(1); 
-		}
 
 		return {
 			from: word.text.startsWith('#') ? word.from + 1 : word.from,
@@ -190,24 +195,17 @@
 		themeStore.subscribe(t => { currentTheme = t; })();
 		darkModeStore.subscribe(d => { isDark = d; })();
 
-		const typstSupport = typst();
-		const typstParser = new (TypstParser as any)(typstHighlight);
-		const typstLanguage = new Language(
-			typstSupport.language.data,
-			typstParser,
-			[typstParser.updateListener()],
-			'typst'
-		);
+		const typstLanguage = typst_lezer().language;
 
 		const fileKind = editorFileKind(filePath, language);
 		const isLatex = fileKind === 'latex';
 		const isTypst = fileKind === 'typst';
 		const commentMarker = commentMarkerFor(fileKind);
-		const formatScope = filePath ? { project_id: page.params.id } : { document_id: lspDocId ?? page.params.id };
+		const formatScope = filePath ? { project_id: page.params.id } : { document_id: page.params.id };
 		let languageExtension: Extension = dataFileLanguage(fileKind);
 		if (isTypst) languageExtension = [typstLanguage, typstBracketSettings(typstLanguage)];
 		if (isLatex) languageExtension = [latexEditorExtensions(), latexPackageLoader()];
-		const completionExtensions = isTypst ? [autocompletion({ override: [typstCompletions] })] : [];
+		const completionExtensions = isTypst ? [autocompletion({ override: [typstCompletions, lspCompletions] })] : [];
 		const slashExtensions = slash ? slashCommands({ fileKind, context: { ...slash, commentMarker } }) : [];
 
 		state = EditorState.create({
@@ -216,7 +214,6 @@
 				preferencesCompartment.of(editorPreferenceExtensions($editorSettingsStore)),
 				lintGutter(),
 				history(),
-				...bracketExtensions,
 				...searchExtensions(),
 				editorKeybindExtension(commentMarker, isTypst, isLatex),
 				isTypst ? formatScopeFacet.of(formatScope) : [],
@@ -225,9 +222,8 @@
 				yCollab(activeText, activeProvider.awareness),
 				...completionExtensions,
 				slashExtensions,
-				themeCompartment.of(getThemeExtension(currentTheme as any, isDark)),
+				themeCompartment.of(editorTheme(currentTheme as any, isDark)),
 				lspCompartment.of([]),
-				EditorView.lineWrapping,
 				...extensions,
 				EditorView.theme({
 					'&': { height: '100%' },
@@ -277,7 +273,7 @@
 		unsubscribeTheme = themeStore.subscribe((themeName) => {
 			if (view) {
 				view.dispatch({
-					effects: themeCompartment.reconfigure(getThemeExtension(themeName as any, isDark))
+					effects: themeCompartment.reconfigure(editorTheme(themeName as any, isDark))
 				});
 				currentTheme = themeName;
 			}
@@ -286,7 +282,7 @@
 		unsubscribeCustomThemes = customThemesStore.subscribe(() => {
 			if (view) {
 				view.dispatch({
-					effects: themeCompartment.reconfigure(getThemeExtension(currentTheme, isDark))
+					effects: themeCompartment.reconfigure(editorTheme(currentTheme, isDark))
 				});
 			}
 		});
@@ -294,101 +290,26 @@
 		unsubscribeDark = darkModeStore.subscribe((dark) => {
 			if (view) {
 				view.dispatch({
-					effects: themeCompartment.reconfigure(getThemeExtension(currentTheme as any, dark))
+					effects: themeCompartment.reconfigure(editorTheme(currentTheme as any, dark))
 				});
 				isDark = dark;
 			}
 		});
 
-		const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-		const host = window.location.host;
-		const docId = lspDocId ?? page.params.id;
+		if (isTypst && lsp) lsp.skipDiagnostic = skipSlashLine;
+	});
 
-		let lsHandlers: ((value: string) => void)[] = [];
-		let lspInitialized = false;
-		let lastServerDiagnostics = '';
-
-		const transport = {
-			send(message: string) { if (lsSocket?.readyState === WebSocket.OPEN) lsSocket.send(message); },
-			subscribe(handler: (value: string) => void) { lsHandlers.push(handler); },
-			unsubscribe(handler: (value: string) => void) { lsHandlers = lsHandlers.filter(h => h != handler); }
-		};
-
-		function connectLsp() {
-			if (lsSocket) {
-				lsSocket.close();
-				lsSocket = null;
-			}
-			
-			lspInitialized = false;
-			lsHandlers = [];
-			lastServerDiagnostics = '';
-			
-			lsSocket = new WebSocket(`${protocol}//${host}/api/lsp/${docId}`);
-
-			lsSocket.onmessage = e => {
-				const data = e.data.toString();
-				if (!lspInitialized) {
-					try {
-						const msg = JSON.parse(data);
-						if (msg.type === 'init') {
-							lspInitialized = true;
-							client = new LSPClient({
-								rootUri: msg.rootUri,
-								timeout: 10000,
-								extensions: typstLspExtensions()
-							}).connect(transport);
-
-							view.dispatch({
-								effects: lspCompartment.reconfigure(client.plugin(`${msg.rootUri}/${docId}.typ`, 'typst'))
-							});
-							return;
-						}
-					} catch (err) {}
-				}
-				
-				let processedData = data;
-				if (lspInitialized) {
-					try {
-						const msg = JSON.parse(data);
-						if (msg.method === 'textDocument/publishDiagnostics' && msg.params && msg.params.diagnostics) {
-							const slashLine = openSlashLine();
-							msg.params.diagnostics = msg.params.diagnostics.filter(
-								(d: any) => !d.message.toLowerCase().includes('unknown font family') && d.range?.start?.line !== slashLine
-							);
-							processedData = JSON.stringify(msg);
-
-							const snapshot = `${msg.params.uri}:${msg.params.version ?? ''}:${JSON.stringify(msg.params.diagnostics)}`;
-							if (snapshot === lastServerDiagnostics) return;
-							lastServerDiagnostics = snapshot;
-						}
-					} catch (err) {}
-				}
-				
-				for (let h of lsHandlers) h(processedData);
-			};
-
-			lsSocket.onopen = () => {};
-		}
-		
-		if (enableLsp && isTypst && docId) {
-			connectLsp();
-
-			unsubscribeLspReconnect = triggerLspReconnect.subscribe((val) => {
-				if (val > 0) {
-					connectLsp();
-				}
-			});
-		}
+	$effect(() => {
+		const extension = lsp && lspPath && editorFileKind(filePath, language) === 'typst' ? lsp.plugin(lspPath) : [];
+		view?.dispatch({ effects: lspCompartment.reconfigure(extension) });
 	});
 
 	onDestroy(() => {
-		if (lsSocket) lsSocket.close();
+		if (lsp?.skipDiagnostic === skipSlashLine) lsp.skipDiagnostic = null;
 		if (unsubscribeTheme) unsubscribeTheme();
 		if (unsubscribeDark) unsubscribeDark();
 		if (unsubscribeCustomThemes) unsubscribeCustomThemes();
 		if (unsubscribeErrors) unsubscribeErrors();
-		if (unsubscribeLspReconnect) unsubscribeLspReconnect();
 		if (unsubscribePreferences) unsubscribePreferences();
 		if (view) {
 			view.destroy();

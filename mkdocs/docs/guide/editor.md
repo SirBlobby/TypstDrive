@@ -13,6 +13,7 @@ This page describes Typst documents. LaTeX documents have their own editor and t
 - Typing an opening bracket or quote adds the closing one for you. With text selected, typing `*`, `_`, `` ` ``, `$`, `(` and similar wraps the selection instead of replacing it.
 - Mistakes are underlined, and the error bar under the toolbar tells you what went wrong and on which line.
 - Smart features such as jumping to where something is defined, renaming and formatting are available to owners and editors.
+- Type `@` to pick a label or a citation key from your bibliography files. In projects this works in every file and includes labels and entries from the whole project.
 
 ## The top bar
 
@@ -21,7 +22,7 @@ The buttons in the top right show only icons. Hover over one to see its name. Do
 | Button | What it does |
 |---|---|
 | Typst Docs, Typst Universe | Open the Typst documentation or package library in a new tab. |
-| Version history | Documents only. See [Version history](collaboration.md#version-history). |
+| Version history | Documents only. In a project, use **File → Version History**. See [Version history](collaboration.md#version-history). |
 | Present | Show the document as slides. See [Presenting](presenting.md). |
 | Share | Choose who can open it. See [Sharing](sharing.md). |
 | Publish as package | Projects only, for the owner. See [Packages](packages.md). |
@@ -45,6 +46,12 @@ In **Editor and preview**, drag the line between the two to give either side mor
 In a Typst file, the editor and preview follow each other. Click in the text and the preview scrolls to that spot, marking it briefly. Click the preview and the cursor moves to the text it came from; in a project, its file opens first. Typing does not move the preview, and while the preview is out of date or the document has an error, clicks do nothing until it catches up.
 
 Your choice and the split are remembered in your browser. Viewers only ever see the preview.
+
+### Preview in a separate window
+
+Choose **Preview in new window** from the **View** button or the **View** menu to move the preview into its own window, for example on a second monitor. The editor gets the full width of its window. The preview window updates as you type, follows the cursor both ways as described above, and has its own zoom control. Close the preview window, or choose it again, to bring the preview back beside the editor. Choosing a view mode also brings it back.
+
+If nothing opens, allow pop-ups for the site. The preview window closes when you leave the document or project.
 
 ## The toolbar
 
@@ -101,7 +108,7 @@ These are the shortcuts out of the box. On a Mac, use ++cmd++ instead of ++ctrl+
 
 | Shortcut | Action |
 |---|---|
-| ++ctrl+s++ | Save a version |
+| ++ctrl+s++ | Save a version (in a project, a snapshot of every file) |
 | ++ctrl+b++ | Bold |
 | ++ctrl+i++ | Italic |
 | ++ctrl+e++ | Inline code |
@@ -115,4 +122,4 @@ These are the shortcuts out of the box. On a Mac, use ++cmd++ instead of ++ctrl+
 
 ## Saving
 
-Everything you type is saved automatically every few seconds. **Versions**, which are snapshots you can go back to, are saved when people leave the document or when you press ++ctrl+s++. See [Version history](collaboration.md#version-history).
+Everything you type is saved automatically every few seconds. **Versions**, which are snapshots you can go back to, are saved when people leave the document or when you press ++ctrl+s++. See [Version history](collaboration.md#version-history). Projects keep versions of the whole project. See [Projects](projects.md#version-history).

@@ -18,6 +18,9 @@ The project editor looks like the document editor, with a file list on the left.
 - Hover over a folder to add a file or folder inside it, **rename** it or **delete** it. Renaming a folder moves everything inside it. Deleting a folder removes every file inside it.
 - Hover over a file to rename or delete it. Renaming accepts a new path, so it can also move the file to another folder.
 - Click an image or PDF to preview it in place of the editor, with zoom, download and open-in-new-tab buttons. Other uploaded files, such as fonts, offer a download instead. Click a text file, or the close button, to go back to editing.
+- The toolbar matches the open file: Typst and LaTeX files get their formatting buttons, Markdown files get headings, bold, italic, strikethrough, links, lists, task lists, quotes, code blocks, tables and images, and bibliography, data and text files get comments, find and replace.
+- While a Markdown file (`.md`) is open, the preview shows it rendered as you type, in place of the compiled project. Images with a path relative to the file, such as `![Figure](figures/plot.png)`, show the project's own files. Switch to a `.typ` or `.tex` file to see the compiled project again.
+- Every text file you open gets a tab above the editor. Click a tab to switch back to that file, with your cursor and scroll position where you left them. Close a tab with its close button or a middle click. Your open tabs are remembered in your browser for each project.
 - Choose which file is the **entry point**, the file that is rendered, with the star next to it. It is `main.typ`, or `main.tex` in a LaTeX project, unless you change it. Any `.typ` or `.tex` file can be the entry point, and the owner and editors can change it. Renaming or moving the entry point, or its folder, keeps it as the entry point. If it is deleted, `main.typ` or `main.tex` takes its place, or else the `.typ` or `.tex` file nearest the top of the project.
 - Files can include each other, for example `#include "chapters/intro.typ"`.
 - Bibliographies (`.bib`), data files and images live right next to your text. **Edit → Citations** adds references by DOI, arXiv, PubMed or Semantic Scholar ID and syncs Zotero into them; see [Citations](citations.md).
@@ -27,6 +30,16 @@ The project editor looks like the document editor, with a file list on the left.
 - Collapse the file list when you want more room.
 
 The project editor has the same formatting tools, page settings, preview, view modes, presentation mode and export options as the document editor. The toolbar follows the open file: `.tex` files get the LaTeX toolbar, and **Page settings** is hidden for them.
+
+## Version history
+
+A project version is a snapshot of every file in the project, including images, and which file is the main file.
+
+- A version is saved when someone who changed a file leaves the project, and when you choose **File → Save Version** or press ++ctrl+s++.
+- Nothing is saved if nothing changed. Automatic saves within 15 minutes of each other are merged into one.
+- Your administrator can turn automatic versions off, limit how many versions a project keeps, and leave very large files out of versions. See [Storage and history](../admin/storage.md#version-history).
+- Open **File → Version History** to see each version. The file list shows which files were added, removed or changed. Select a file to see its changes, or compare the version with the project as it is now.
+- Owners and editors can name a version and restore it. Restoring puts every file back the way it was, removes files added since, and brings back files deleted since. The project is saved as a version first, so you can undo a restore from history.
 
 ## Downloading a project
 

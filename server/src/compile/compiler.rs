@@ -1,6 +1,6 @@
 use crate::compile::speaker_notes::Note;
-use crate::compile::world::{project_file_id, project_path, MemoryWorld, UsedResources};
-use serde::Serialize;
+use crate::compile::world::{project_file_id, project_path, MemoryWorld, TodayAnswer, UsedResources};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use typst::diag::{SourceDiagnostic, Warned};
 use typst::format::Complete;
@@ -21,9 +21,10 @@ pub struct Preview {
     pub thumbnail: String,
     pub stats: DocumentStats,
     pub notes: Option<Vec<Option<Note>>>,
+    pub outside_dependencies: Option<Vec<TodayAnswer>>,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct DocumentStats {
     pub pages: usize,
     pub words: usize,
@@ -70,11 +71,41 @@ pub(crate) fn svg_options(doc: &PagedDocument) -> SvgOptions<Complete> {
     requested.resolve(doc.options().get::<SvgFormat>())
 }
 
+fn export_svg_pages(pages: &[typst_layout::Page], options: &SvgOptions<Complete>) -> Vec<String> {
+    let threads = std::thread::available_parallelism()
+        .map_or(1, |n| n.get())
+        .min(8)
+        .min(pages.len());
+    if threads <= 1 {
+        return pages.iter().map(|page| typst_svg::svg(page, options)).collect();
+    }
+    let mut svgs = vec![String::new(); pages.len()];
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .map(|worker| {
+                scope.spawn(move || {
+                    (worker..pages.len())
+                        .step_by(threads)
+                        .map(|index| (index, typst_svg::svg(&pages[index], options)))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        for worker in workers {
+            for (index, svg) in worker.join().expect("SVG export thread panicked") {
+                svgs[index] = svg;
+            }
+        }
+    });
+    svgs
+}
+
 fn png_options(doc: &PagedDocument) -> RenderOptions<Complete> {
     let requested: RenderOptions = RenderOptions::default();
     requested.resolve(doc.options().get::<PngFormat>())
 }
 
+#[derive(Clone)]
 pub struct ProjectInput {
     pub entrypoint: String,
     pub files: HashMap<String, Vec<u8>>,
@@ -137,7 +168,58 @@ fn page_point(document: &PagedDocument, position: &PagedPosition) -> Option<Page
 
 pub type CompileFailure = Vec<(SourceDiagnostic, Option<std::ops::Range<usize>>)>;
 
-const MEMO_CACHE_MAX_AGE: usize = 10;
+const CACHE_TICK: std::time::Duration = std::time::Duration::from_secs(60);
+
+pub(crate) fn env_usize(name: &str, default: usize) -> usize {
+    std::env::var(name).ok().and_then(|v| v.trim().parse().ok()).unwrap_or(default)
+}
+
+pub(crate) fn resident_bytes() -> Option<usize> {
+    let statm = std::fs::read_to_string("/proc/self/statm").ok()?;
+    let pages: usize = statm.split_whitespace().nth(1)?.parse().ok()?;
+    let page_size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+    (page_size > 0).then(|| pages * page_size as usize)
+}
+
+pub(crate) fn cache_max_idle() -> std::time::Duration {
+    CACHE_TICK * env_usize("TYPST_CACHE_MAX_IDLE_MINUTES", 60).max(1) as u32
+}
+
+const DEFAULT_CACHE_MEMORY_MB: usize = 2560;
+
+fn container_memory_limit() -> Option<usize> {
+    let limit = std::fs::read_to_string("/sys/fs/cgroup/memory.max").ok()?;
+    limit.trim().parse().ok()
+}
+
+pub(crate) fn cache_memory_budget() -> usize {
+    let default_budget = DEFAULT_CACHE_MEMORY_MB * 1_000_000;
+    let default_budget = container_memory_limit().map_or(default_budget, |limit| default_budget.min(limit / 10 * 7));
+    std::env::var("TYPST_CACHE_MAX_MEMORY_MB")
+        .ok()
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .map_or(default_budget, |megabytes| megabytes.saturating_mul(1_000_000))
+}
+
+pub fn spawn_cache_eviction() {
+    let max_idle_ticks = env_usize("TYPST_CACHE_MAX_IDLE_MINUTES", 60).max(1);
+    let max_memory = cache_memory_budget();
+    tracing::info!(
+        "Typst cache: entries dropped after {max_idle_ticks} min unused, or after 1 min above {} MB resident",
+        max_memory / 1_000_000
+    );
+    std::thread::Builder::new()
+        .name("typst-cache-eviction".into())
+        .spawn(move || loop {
+            std::thread::sleep(CACHE_TICK);
+            let over_budget = resident_bytes().is_some_and(|rss| rss > max_memory);
+            if over_budget {
+                tracing::info!("Typst cache: over the memory budget, dropping entries unused for 1 min");
+            }
+            typst::comemo::evict(if over_budget { 1 } else { max_idle_ticks });
+        })
+        .expect("failed to start the Typst cache eviction thread");
+}
 
 pub struct TypstCompiler;
 
@@ -158,22 +240,37 @@ fn paged_document(input: ProjectInput) -> Result<PagedDocument, CompileFailure> 
     })
 }
 
-pub async fn run_blocking<T, F>(job: F) -> Option<T>
+pub enum JobError {
+    Busy,
+    TimedOut,
+    Failed,
+}
+
+pub async fn run_blocking<T, F>(job: F) -> Result<T, JobError>
 where
     F: FnOnce(&TypstCompiler) -> T + Send + 'static,
     T: Send + 'static,
 {
-    let result = tokio::task::spawn_blocking(move || {
+    let permit = crate::compile::limits::acquire().await.map_err(|_| JobError::Busy)?;
+    let started = std::time::Instant::now();
+    let handle = tokio::task::spawn_blocking(move || {
         let output = job(&TypstCompiler);
-        typst::comemo::evict(MEMO_CACHE_MAX_AGE);
+        let elapsed = started.elapsed();
+        if elapsed > crate::compile::limits::time_limit() {
+            tracing::warn!("A Typst compile finished after {} s, past the time limit", elapsed.as_secs());
+        }
+        drop(permit);
         output
-    })
-    .await;
-    match result {
-        Ok(output) => Some(output),
-        Err(error) => {
+    });
+    match tokio::time::timeout(crate::compile::limits::time_limit(), handle).await {
+        Ok(Ok(output)) => Ok(output),
+        Ok(Err(error)) => {
             tracing::error!("Typst compilation task failed: {error}");
-            None
+            Err(JobError::Failed)
+        }
+        Err(_) => {
+            tracing::warn!("A Typst compile passed the {} s time limit and keeps its compile slot until it ends", crate::compile::limits::time_limit().as_secs());
+            Err(JobError::TimedOut)
         }
     }
 }
@@ -197,18 +294,10 @@ impl TypstCompiler {
             } => {
                 let stats = extract_stats(&doc);
                 let options = svg_options(&doc);
-                let svgs = doc
-                    .pages()
-                    .iter()
-                    .map(|page| typst_svg::svg(page, &options))
-                    .collect();
-                let thumbnail = if let Some(page) = doc.pages().first() {
-                    typst_svg::svg(page, &options)
-                } else {
-                    String::new()
-                };
+                let svgs = export_svg_pages(doc.pages(), &options);
+                let thumbnail = svgs.first().cloned().unwrap_or_default();
                 let notes = crate::compile::speaker_notes::page_notes(&world, &doc);
-                Ok(Preview { svgs, thumbnail, stats, notes })
+                Ok(Preview { svgs, thumbnail, stats, notes, outside_dependencies: world.outside_dependencies() })
             }
             Warned {
                 output: Err(errors),
@@ -294,10 +383,13 @@ impl TypstCompiler {
                 warnings: _,
             } => {
                 let opts = PdfOptions::default();
-                match pdf(&doc, &opts).output {
-                    Ok(bytes) => Ok(bytes),
-                    Err(_) => Err(vec![]),
-                }
+                pdf(&doc, &opts).output.map_err(|errors| {
+                    use typst::WorldExt;
+                    errors.into_iter().map(|d| {
+                        let range = world.range(d.span);
+                        (d, range)
+                    }).collect()
+                })
             }
             Warned {
                 output: Err(errors),

@@ -4,6 +4,7 @@ mod appearance;
 mod citations;
 mod content;
 mod git;
+mod project_versions;
 mod sharing;
 mod trash;
 
@@ -48,7 +49,7 @@ pub(super) const fn optional_reference(name: &'static str, parent: &'static str,
     Column { name, definition, copy: CopyRule::OptionalReference(parent) }
 }
 
-const TABLE_GROUPS: &[&[Table]] = &[accounts::TABLES, content::TABLES, sharing::TABLES, api::TABLES, citations::TABLES, appearance::TABLES, trash::TABLES, git::TABLES];
+const TABLE_GROUPS: &[&[Table]] = &[accounts::TABLES, content::TABLES, project_versions::TABLES, sharing::TABLES, api::TABLES, citations::TABLES, appearance::TABLES, trash::TABLES, git::TABLES];
 
 pub fn tables() -> impl Iterator<Item = &'static Table> {
     TABLE_GROUPS.iter().flat_map(|group| group.iter())
@@ -98,11 +99,17 @@ pub const INDEXES: &[&str] = &[
     "CREATE INDEX IF NOT EXISTS idx_document_stars_document ON document_stars (document_id)",
     "CREATE INDEX IF NOT EXISTS idx_project_stars_project ON project_stars (project_id)",
     "CREATE INDEX IF NOT EXISTS idx_desktop_link_codes_user ON desktop_link_codes (user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_two_factor_backup_codes_user ON two_factor_backup_codes (user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_pending_sign_ins_user ON pending_sign_ins (user_id)",
     "CREATE INDEX IF NOT EXISTS idx_package_members_user ON package_members (user_id)",
     "CREATE INDEX IF NOT EXISTS idx_package_teams_team ON package_teams (team_id)",
     "CREATE INDEX IF NOT EXISTS idx_teams_created_by ON teams (created_by)",
     "CREATE INDEX IF NOT EXISTS idx_api_render_cache_created ON api_render_cache (created_at)",
     "CREATE INDEX IF NOT EXISTS idx_api_key_usage_detail_minute ON api_key_usage_detail (minute)",
+    "CREATE INDEX IF NOT EXISTS idx_project_versions_project_created ON project_versions (project_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_project_versions_user ON project_versions (user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_project_version_blobs_project ON project_version_blobs (project_id)",
+    "CREATE INDEX IF NOT EXISTS idx_project_version_files_blob ON project_version_files (blob_id)",
 ];
 
 pub struct Backfill {
@@ -114,7 +121,12 @@ pub const BACKFILLS: &[Backfill] = &[
     Backfill { since_version: 7, statement: "UPDATE files SET size_bytes = LENGTH(data) WHERE storage_key IS NULL" },
     Backfill { since_version: 8, statement: "UPDATE users SET email_verified = 1" },
     Backfill { since_version: 8, statement: "UPDATE api_keys SET rate_limit = 0" },
+    Backfill { since_version: 24, statement: "UPDATE site_settings SET setting_key = 'public_links.pdf_enabled' WHERE setting_key = 'pdf_links.enabled'" },
+    Backfill { since_version: 24, statement: "UPDATE site_settings SET setting_key = 'public_links.max_per_user' WHERE setting_key = 'pdf_links.max_per_user'" },
+    Backfill { since_version: 24, statement: "UPDATE audit_log SET action = REPLACE(action, 'pdf_links', 'public_links') WHERE action LIKE '%pdf_links%'" },
 ];
+
+pub const TABLE_RENAMES: &[(&str, &str)] = &[("pdf_links", "public_links")];
 
 pub const RETIRED_TABLES: &[&str] = &["document_history", "invitations"];
 

@@ -1,10 +1,9 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
-use crate::compile::compiler::{run_blocking, ClickTarget, CompileFailure, PageOutput, PagePoint, ProjectInput, TypstCompiler};
-use crate::compile::latex::is_latex_path;
-use crate::compile::latex_policy;
-use crate::compile::latex_preview::{chosen_page_input, pdf_page_count, source_stats, PageChoice};
+use crate::compile::compiler::{run_blocking, JobError, ClickTarget, CompileFailure, PageOutput, PagePoint, ProjectInput, TypstCompiler};
+use crate::compile::latex::{self, is_latex_path};
+use crate::compile::latex::preview::{chosen_page_input, pdf_page_count, source_stats, PageChoice};
 use crate::compile::tectonic::{compile_to_pdf, LatexError};
 use crate::metrics::{self, Metric};
 
@@ -33,6 +32,8 @@ pub enum RenderFailure {
     Unsupported(String),
     LatexTurnedOff,
     Stopped,
+    Busy,
+    TimedOut,
 }
 
 fn line_range(text: &str, line_number: usize) -> Option<(usize, usize)> {
@@ -60,12 +61,12 @@ fn locate(errors: Vec<LatexError>, files: &HashMap<String, Vec<u8>>) -> Vec<Late
         .collect()
 }
 
-fn is_latex(input: &ProjectInput) -> bool {
+pub fn is_latex(input: &ProjectInput) -> bool {
     is_latex_path(&input.entrypoint)
 }
 
 pub async fn latex_pdf(input: &ProjectInput) -> Result<Vec<u8>, RenderFailure> {
-    if !latex_policy::is_enabled() {
+    if !latex::policy::is_enabled() {
         return Err(RenderFailure::LatexTurnedOff);
     }
     compile_to_pdf(&input.entrypoint, input.files.clone()).await.map_err(|errors| RenderFailure::Latex {
@@ -166,8 +167,10 @@ async fn run_typst<T: Send + 'static>(input: ProjectInput, job: TypstWork<T>, ti
     })
     .await;
     match outcome {
-        Some(result) => result.map_err(RenderFailure::Typst),
-        None => Err(RenderFailure::Stopped),
+        Ok(result) => result.map_err(RenderFailure::Typst),
+        Err(JobError::Busy) => Err(RenderFailure::Busy),
+        Err(JobError::TimedOut) => Err(RenderFailure::TimedOut),
+        Err(JobError::Failed) => Err(RenderFailure::Stopped),
     }
 }
 
@@ -192,7 +195,7 @@ pub async fn preview(input: ProjectInput) -> Result<Preview, RenderFailure> {
     let pages = latex_pages(&input).await?;
     let preview = latex_page_job(pages, |compiler, pages| compiler.compile_svg(pages)).await?;
     let stats = source_stats(&input.entrypoint, &input.files, preview.svgs.len());
-    Ok(Preview { stats, notes: None, ..preview })
+    Ok(Preview { stats, notes: None, outside_dependencies: None, ..preview })
 }
 
 pub async fn pdf(input: ProjectInput) -> Result<Vec<u8>, RenderFailure> {
@@ -236,5 +239,5 @@ pub async fn click_target(input: ProjectInput, page: usize, x: f64, y: f64) -> O
     if is_latex(&input) {
         return None;
     }
-    run_blocking(move |compiler| compiler.click_target(input, page, x, y)).await.flatten()
+    run_blocking(move |compiler| compiler.click_target(input, page, x, y)).await.ok().flatten()
 }

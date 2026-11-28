@@ -1,13 +1,13 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import {
         fetchLinkStatus,
         fromLocalInputValue,
         saveLinkSettings,
         toLocalInputValue,
         type LinkKind
-    } from '#lib/ts/share-links';
+    } from '#lib/ts/sharing/share-links';
 
     let { kind, itemId, canManage }: { kind: LinkKind; itemId: string; canManage: boolean } = $props();
 

@@ -6,24 +6,24 @@ use crate::AppState;
 
 pub async fn user_by_email(state: &AppState, email: &str) -> Result<Option<User>, (StatusCode, String)> {
     sqlx::query_as::<_, User>(sql(
-        "SELECT id, username, email, password_hash, is_admin, email_verified FROM users \
+        "SELECT id, username, email, password_hash, is_admin, email_verified, password_change_required, two_factor_method FROM users \
          WHERE LOWER(email) = LOWER($1) AND account_kind = 'user'",
     ))
     .bind(email.trim())
     .fetch_optional(&state.db)
     .await
-    .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))
+    .map_err(crate::server_errors::hidden)
 }
 
 pub async fn user_by_id(state: &AppState, user_id: &str) -> Result<Option<User>, (StatusCode, String)> {
     sqlx::query_as::<_, User>(sql(
-        "SELECT id, username, email, password_hash, is_admin, email_verified FROM users \
+        "SELECT id, username, email, password_hash, is_admin, email_verified, password_change_required, two_factor_method FROM users \
          WHERE id = $1 AND account_kind = 'user'",
     ))
     .bind(user_id)
     .fetch_optional(&state.db)
     .await
-    .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))
+    .map_err(crate::server_errors::hidden)
 }
 
 pub async fn shareable_user_id(state: &AppState, email: &str) -> Result<String, (StatusCode, String)> {

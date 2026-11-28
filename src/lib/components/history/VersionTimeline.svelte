@@ -1,12 +1,12 @@
-<script lang="ts">
-    import Icon from '@iconify/svelte';
+<script lang="ts" generics="Version extends VersionSummary">
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import PersonAvatar from '#lib/components/people/PersonAvatar.svelte';
-    import { groupByDay, versionKindLabels, versionTime, type DocumentVersion } from '#lib/ts/versions';
+    import { groupByDay, versionKindLabels, versionTime, type VersionSummary } from '#lib/ts/review/versions';
 
     let { versions, selectedId, onSelect }: {
-        versions: DocumentVersion[];
+        versions: Version[];
         selectedId: string | null;
-        onSelect: (version: DocumentVersion) => void;
+        onSelect: (version: Version) => void;
     } = $props();
 
     let namedOnly = $state(false);
@@ -32,7 +32,7 @@
 
     const kindIcons = { manual: 'mdi:content-save-outline', auto: 'mdi:clock-outline', restore: 'mdi:restore' };
 
-    function editorNames(version: DocumentVersion) {
+    function editorNames(version: Version) {
         const names = version.editors.map((editor) => editor.name);
         if (names.length <= 2) return names.join(' and ');
         return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;

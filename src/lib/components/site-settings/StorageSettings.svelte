@@ -1,13 +1,14 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte';
-    import { formatBytes, inputClass, primaryButtonClass, secondaryButtonClass } from '#lib/ts/settings-ui';
-    import { draftToQuota, quotaToDraft, usageShare, type QuotaDraft } from '#lib/ts/storage-quota';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import { formatBytes, inputClass, primaryButtonClass, secondaryButtonClass } from '#lib/ts/ui/settings';
+    import { draftToQuota, quotaToDraft, usageShare, type QuotaDraft } from '#lib/ts/account/storage-quota';
     import SettingsHeader from '#lib/components/settings/SettingsHeader.svelte';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
     import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
     import QuotaInput from './QuotaInput.svelte';
     import VersionHistorySettings from './VersionHistorySettings.svelte';
+    import ProjectVersionSettings from './ProjectVersionSettings.svelte';
     import TrashSettings from './TrashSettings.svelte';
 
     type StorageUsage = {
@@ -210,6 +211,7 @@
         </SettingsCard>
 
         <VersionHistorySettings />
+        <ProjectVersionSettings />
         <TrashSettings />
 
         <SettingsCard title="Usage by account" description="Sorted by usage. Set a quota to override the default for one account.">

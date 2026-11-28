@@ -20,6 +20,12 @@ pub fn take_editors_since_version(room_id: &str) -> BTreeSet<String> {
     pending.remove(room_id).unwrap_or_default()
 }
 
+pub fn take_editors_in_rooms_starting_with(room_prefix: &str) -> BTreeSet<String> {
+    let mut pending = EDITORS_SINCE_VERSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let rooms: Vec<String> = pending.keys().filter(|room_id| room_id.starts_with(room_prefix)).cloned().collect();
+    rooms.iter().filter_map(|room_id| pending.remove(room_id)).flatten().collect()
+}
+
 pub fn live_editor(room_id: &str) -> Option<String> {
     let editors = LIVE_EDITORS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     editors.get(room_id).cloned()
