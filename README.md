@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="mkdocs/docs/assets/logo.svg" width="96" alt="TypstDrive logo" />
+</p>
+
 # TypstDrive
 
 [![Version](https://img.shields.io/badge/version-2.3.2-blue.svg)](https://github.com/SirBlobby/TypstDrive/releases)

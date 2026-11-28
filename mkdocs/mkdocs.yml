@@ -36,6 +36,8 @@ theme:
       toggle:
         icon: material/weather-sunny
         name: Switch to light mode
+  logo: assets/logo.png
+  favicon: assets/logo.svg
   icon:
     repo: fontawesome/brands/github
 
