@@ -16,7 +16,7 @@ Contributions are welcome, whether that is a bug fix, a new feature or an improv
 ### Code style
 
 - Use clear, descriptive names for variables and functions. Avoid abbreviations.
-- Let names and small functions explain what the code does. Add a short comment only when the code cannot show why it is written that way, such as a workaround, a limit set by another tool or a non-obvious order of steps. Rust `///` doc comments and `TODO` notes are welcome. Do not add comments that repeat what the code says.
+- Let names and small functions explain what the code does, and use comments for what the code cannot say. See [Comments](#comments).
 - Do not use emojis in code or documentation.
 - Write each commit message as one short subject line, with no description.
 - Keep files short and grouped by feature. Split a file when it grows past a few hundred lines.
@@ -26,6 +26,43 @@ Contributions are welcome, whether that is a bug fix, a new feature or an improv
     - `#lib/components/Name.svelte` points to the component file, so keep the `.svelte`.
     - TypeScript does not add file extensions to `imports` targets on its own, which is why the `ts` folder has its own entry with `.ts` at the end. A new folder under `src/lib` needs its own entry in the same way.
 - On the server, return errors instead of panicking. Do not use `unwrap` or `expect` on values that come from requests, the database or the network.
+- On the server, group files that belong together in a module folder instead of giving them a shared prefix, such as `drive/projects/versions/` rather than `drive/project_versions.rs`. Keep a module's shared helpers in its `mod.rs` and its request handlers in their own files.
+
+### Comments
+
+Comments are welcome when they tell the next reader something the code cannot. Before adding one, try a clearer name or a small function first. If the comment is still useful, keep it short and keep it next to the code it is about.
+
+Good reasons for a comment:
+
+- **Why** the code is written this way when it is not obvious, such as the order of two steps that must not be swapped.
+- A **workaround** for a bug or limit in another tool, browser or library, ideally with a link to the issue.
+- A **rule the code relies on** that is enforced somewhere else, such as "callers have already checked access".
+- **Security** reasons, such as why a value is escaped, sanitized or compared in constant time.
+- A **reference** to a specification, protocol or file format the code follows.
+- **Doc comments** on public functions and types: Rust `///` and `//!`, and `/** */` in TypeScript. Describe what the item is for and anything a caller must know, not how it works line by line.
+- **`TODO` notes** that say what is missing and why it is not done yet. Open an issue for anything bigger and link it.
+
+Leave these out:
+
+- Comments that repeat the code, such as `// increment the counter` above `count += 1`, or `// returns the user` above `fn get_user`.
+- Labels for obvious sections, such as `// imports` or `// handlers`.
+- Commented-out code. Delete it; Git keeps the history.
+- Change notes, author names or dates. These belong in commit messages and pull requests.
+- Step-by-step narration of what each line does, which AI tools often add. Remove it before opening a pull request.
+- Emojis.
+
+```rust
+// Bad: says what the code already says.
+// Save the content to the database.
+save_content(&state, &target, &content).await;
+
+// Good: explains a choice the code cannot show.
+// Compare the whole encoded document, not the state vector:
+// deleting text does not change the state vector.
+let content = encoded_content(&awareness).await;
+```
+
+Reviewers may ask you to remove comments that add nothing, or to add one where a reader would be left guessing.
 
 ### Checks
 
