@@ -18,6 +18,7 @@ pub mod project_file_data;
 pub mod project_folders;
 pub mod project_paths;
 pub mod project_reviews;
+pub mod project_versions;
 pub mod projects;
 pub mod review_target;
 pub mod stars;

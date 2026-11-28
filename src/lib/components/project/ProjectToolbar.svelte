@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { downloadProject } from '#lib/ts/drive/downloads';
+	import { saveProjectVersion } from '#lib/ts/review/project-versions';
+	import { SAVE_STATUS_VISIBLE_MS, saveStatusIcons, saveStatusLabels, type SaveStatus } from '#lib/ts/review/save-status';
 	import { duplicateItem, duplicatePath } from '#lib/ts/drive/duplicates';
 	import { userStore } from '#lib/ts/account/auth';
 	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import { undo, redo } from '@codemirror/commands';
-	import { editorViewStore, commentsSidebarOpen, connectionStatus } from '../../ts/store';
+	import { editorViewStore, commentsSidebarOpen } from '../../ts/store';
 	import { suggestingModeStore } from '#lib/ts/review/suggestions';
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
 	import { formatDocument } from '#lib/ts/editor/format';
@@ -348,7 +350,9 @@
 			openGit: canEdit && $userStore ? () => (showGit = true) : undefined,
 			makeCopy: $userStore ? makeCopy : undefined,
 			rename: canEdit ? () => { renameName = projectName; showRenameModal = true; } : undefined,
-			downloadArchive: () => downloadProject(projectId)
+			downloadArchive: () => downloadProject(projectId),
+			openHistory: canEdit ? openHistory : undefined,
+			saveVersion: canEdit ? handleSaveVersion : undefined
 		});
 		return untrack(() => registerPageActions(actions));
 	});
@@ -358,17 +362,32 @@
 		if (!target.closest('.action-menu-container')) activeMenu = null;
 	}
 
-	let saveNotice = $state<'saved' | 'offline' | null>(null);
-	let saveNoticeTimer: ReturnType<typeof setTimeout> | undefined;
-	$effect(() => () => clearTimeout(saveNoticeTimer));
+	let saveStatus = $state<SaveStatus>('idle');
+	let saveStatusTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => () => clearTimeout(saveStatusTimer));
+
+	async function handleSaveVersion() {
+		if (!canEdit || saveStatus === 'saving') return;
+		saveStatus = 'saving';
+		try {
+			const result = await saveProjectVersion(projectId);
+			saveStatus = result.created ? 'saved' : 'unchanged';
+		} catch (err) {
+			console.error(err);
+			saveStatus = 'error';
+		}
+		clearTimeout(saveStatusTimer);
+		saveStatusTimer = setTimeout(() => (saveStatus = 'idle'), SAVE_STATUS_VISIBLE_MS);
+	}
+
+	function openHistory() {
+		goto(`/project/${projectId}/history`);
+	}
 
 	function handleShortcut(event: KeyboardEvent) {
 		if (!matchesKeybind(currentKeybind('saveVersion'), event)) return;
 		event.preventDefault();
-		if (!canEdit) return;
-		saveNotice = $connectionStatus === 'connected' ? 'saved' : 'offline';
-		clearTimeout(saveNoticeTimer);
-		saveNoticeTimer = setTimeout(() => (saveNotice = null), 2500);
+		handleSaveVersion();
 	}
 
 	function handleUndo() { activeMenu = null; if ($editorViewStore) undo($editorViewStore); }
@@ -388,10 +407,10 @@
 				<div class="flex items-center gap-2">
 					<Icon icon="mdi:folder-multiple-outline" class="text-blue-500 text-base" />
 					<h1 class="text-[16px] font-semibold text-[var(--color-ink)] tracking-tight truncate max-w-[200px] md:max-w-xs" title={projectName}>{projectName}</h1>
-					{#if saveNotice}
-						<span class="flex items-center gap-1 text-xs text-[var(--color-ink-muted)]">
-							<Icon icon={saveNotice === 'saved' ? 'mdi:check' : 'mdi:cloud-off-outline'} class="text-sm" />
-							{saveNotice === 'saved' ? 'All changes saved automatically' : 'Offline, changes will sync when you reconnect'}
+					{#if saveStatus !== 'idle'}
+						<span class="flex items-center gap-1 text-xs {saveStatus === 'error' ? 'text-[var(--color-danger)]' : 'text-[var(--color-ink-muted)]'}">
+							<Icon icon={saveStatusIcons[saveStatus]} class="text-sm {saveStatus === 'saving' ? 'animate-spin' : ''}" />
+							{saveStatusLabels[saveStatus]}
 						</span>
 					{/if}
 				</div>
@@ -412,6 +431,9 @@
 									<button onclick={() => { activeMenu = null; showGit = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="mdi:git" class="text-base" /> Git Sync</button>
 								{/if}
 								{#if canEdit}
+									<div class="h-px bg-[var(--theme-border)] my-1"></div>
+									<button onclick={() => { activeMenu = null; handleSaveVersion(); }} disabled={saveStatus === 'saving'} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between">Save Version <span class="text-xs opacity-60">{shortcutText(currentKeybind('saveVersion'))}</span></button>
+									<button onclick={() => { activeMenu = null; openHistory(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="mdi:history" class="text-base" /> Version History</button>
 									<div class="h-px bg-[var(--theme-border)] my-1"></div>
 									<button onclick={() => { activeMenu = null; renameName = projectName; showRenameModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Rename</button>
 									{#if !isLatexFile}

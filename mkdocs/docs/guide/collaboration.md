@@ -58,4 +58,6 @@ Open **History** from the toolbar. Versions are grouped by day and show who save
 
 Owners and editors can give a version a name and restore it. Restoring first saves the current text as a new version, so you can always change your mind.
 
-An administrator may limit how many versions each document keeps.
+Projects have their own history of the whole project. See [Projects](projects.md#version-history).
+
+An administrator may limit how many versions each document and project keeps.

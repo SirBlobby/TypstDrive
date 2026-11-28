@@ -36,7 +36,7 @@ fn parse_timestamp(value: &str) -> Option<NaiveDateTime> {
         .find_map(|format| NaiveDateTime::parse_from_str(value, format).ok())
 }
 
-fn is_plain_auto_save(kind: &str, label: Option<&str>) -> bool {
+pub fn is_plain_auto_save(kind: &str, label: Option<&str>) -> bool {
     kind == KIND_AUTO && label.is_none()
 }
 
@@ -44,8 +44,12 @@ pub fn can_merge(latest: &LatestVersion, version: &NewVersion<'_>) -> bool {
     if !is_plain_auto_save(version.kind, version.label) || !is_plain_auto_save(&latest.kind, latest.label.as_deref()) {
         return false;
     }
+    started_recently(&latest.created_at)
+}
+
+pub fn started_recently(created_at: &str) -> bool {
     let merge_window = Duration::minutes(MERGE_WINDOW_MINUTES);
-    parse_timestamp(&latest.created_at).is_some_and(|started_at| Utc::now().naive_utc() - started_at < merge_window)
+    parse_timestamp(created_at).is_some_and(|started_at| Utc::now().naive_utc() - started_at < merge_window)
 }
 
 pub async fn merge_into(state: &AppState, latest: &LatestVersion, version: &NewVersion<'_>, new_editors: BTreeSet<String>) -> Result<(), sqlx::Error> {

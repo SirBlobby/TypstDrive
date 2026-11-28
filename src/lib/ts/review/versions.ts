@@ -2,16 +2,19 @@ import type { PersonSummary } from '../sharing/people';
 
 export type VersionKind = 'manual' | 'auto' | 'restore';
 
-export interface DocumentVersion {
+export interface VersionSummary {
     id: string;
-    document_id: string;
     author: PersonSummary | null;
     editors: PersonSummary[];
-    content: string;
     created_at: string;
     updated_at: string | null;
     kind: VersionKind;
     label: string | null;
+}
+
+export interface DocumentVersion extends VersionSummary {
+    document_id: string;
+    content: string;
 }
 
 export const versionKindLabels: Record<VersionKind, string> = {
@@ -63,14 +66,14 @@ function clockTime(value: string) {
     return parseTimestamp(value).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
-export function versionTime(version: DocumentVersion) {
+export function versionTime(version: VersionSummary) {
     const startTime = clockTime(version.created_at);
     if (!version.updated_at) return startTime;
     const endTime = clockTime(version.updated_at);
     return endTime === startTime ? startTime : `${startTime} - ${endTime}`;
 }
 
-export function versionDay(version: DocumentVersion) {
+export function versionDay(version: VersionSummary) {
     const date = parseTimestamp(version.updated_at ?? version.created_at);
     const today = new Date();
     const yesterday = new Date();
@@ -80,8 +83,8 @@ export function versionDay(version: DocumentVersion) {
     return date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 }
 
-export function groupByDay(versions: DocumentVersion[]) {
-    const groups: { day: string; versions: DocumentVersion[] }[] = [];
+export function groupByDay<Version extends VersionSummary>(versions: Version[]) {
+    const groups: { day: string; versions: Version[] }[] = [];
     for (const version of versions) {
         const day = versionDay(version);
         const last = groups[groups.length - 1];

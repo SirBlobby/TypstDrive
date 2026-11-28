@@ -100,6 +100,10 @@ struct YjsRoom {
 
 const AUTOSAVE_INTERVAL_SECONDS: u64 = 5;
 
+fn project_of_room(room_id: &str) -> Option<&str> {
+    room_id.strip_prefix("project:")?.split_once(':').map(|(project_id, _)| project_id)
+}
+
 async fn resolve_room(state: &AppState, room_id: &str, user_id: &Option<String>) -> Option<YjsRoom> {
     if let Some(rest) = room_id.strip_prefix("project:") {
         let (project_id, file_id) = rest.split_once(':')?;
@@ -286,9 +290,11 @@ pub async fn yjs_handler(
 
         access::unregister_session(&state, &session.resource, session.session_id).await;
 
-        let edited_document = edited_flag.load(Ordering::SeqCst) && !room_id.starts_with("project:");
-        if let Some(editor_id) = user_id.as_deref().filter(|_| edited_document) {
-            crate::drive::versions::save_when_leaving(&state, &room_id, editor_id).await;
+        if let Some(editor_id) = user_id.as_deref().filter(|_| edited_flag.load(Ordering::SeqCst)) {
+            match project_of_room(&room_id) {
+                Some(project_id) => crate::drive::project_versions::save_when_leaving(&state, project_id, editor_id).await,
+                None => crate::drive::versions::save_when_leaving(&state, &room_id, editor_id).await,
+            }
         }
         rooms::leave(&state, &room_id).await;
     })

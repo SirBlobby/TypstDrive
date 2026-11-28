@@ -3,6 +3,7 @@
 	import { text } from '#lib/ts/collab/yjs-setup';
 	import { editorViewStore, commentsSidebarOpen } from '../ts/store';
 	import { saveVersion } from '#lib/ts/review/versions';
+	import { SAVE_STATUS_VISIBLE_MS, saveStatusIcons, saveStatusLabels, type SaveStatus } from '#lib/ts/review/save-status';
 	import { themes } from '#lib/ts/themes/colors';
 	import { goto } from '$app/navigation';
 	import ShareModal from './ShareModal.svelte';
@@ -112,7 +113,7 @@
 		});
 	}
 
-	let saveStatus = $state<'idle' | 'saving' | 'saved' | 'unchanged' | 'error'>('idle');
+	let saveStatus = $state<SaveStatus>('idle');
 	let saveStatusTimer: ReturnType<typeof setTimeout> | undefined;
 
 	async function handleSaveVersion() {
@@ -126,24 +127,9 @@
 			saveStatus = 'error';
 		}
 		clearTimeout(saveStatusTimer);
-		saveStatusTimer = setTimeout(() => (saveStatus = 'idle'), 2500);
+		saveStatusTimer = setTimeout(() => (saveStatus = 'idle'), SAVE_STATUS_VISIBLE_MS);
 	}
 
-	const saveStatusLabels = {
-		idle: '',
-		saving: 'Saving...',
-		saved: 'Version saved',
-		unchanged: 'No changes',
-		error: 'Save failed'
-	};
-
-	const saveStatusIcons = {
-		idle: '',
-		saving: 'mdi:loading',
-		saved: 'mdi:check',
-		unchanged: 'mdi:check',
-		error: 'mdi:alert-circle-outline'
-	};
 
 	function handlePrint() {
 		if (!text) return;

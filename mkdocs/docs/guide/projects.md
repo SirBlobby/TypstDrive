@@ -31,6 +31,15 @@ The project editor looks like the document editor, with a file list on the left.
 
 The project editor has the same formatting tools, page settings, preview, view modes, presentation mode and export options as the document editor. The toolbar follows the open file: `.tex` files get the LaTeX toolbar, and **Page settings** is hidden for them.
 
+## Version history
+
+A project version is a snapshot of every file in the project, including images, and which file is the main file.
+
+- A version is saved when someone who changed a file leaves the project, and when you choose **File → Save Version** or press ++ctrl+s++.
+- Nothing is saved if nothing changed. Automatic saves within 15 minutes of each other are merged into one.
+- Open **File → Version History** to see each version. The file list shows which files were added, removed or changed. Select a file to see its changes, or compare the version with the project as it is now.
+- Owners and editors can name a version and restore it. Restoring puts every file back the way it was, removes files added since, and brings back files deleted since. The project is saved as a version first, so you can undo a restore from history.
+
 ## Downloading a project
 
 Choose **File → Download Project**, or the download button on the project in your drive. The ZIP file contains every project file. When you own the project, it also includes any of your uploaded images and fonts the project uses, so it works on its own anywhere Typst runs.

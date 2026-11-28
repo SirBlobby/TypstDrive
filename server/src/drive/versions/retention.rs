@@ -103,6 +103,8 @@ pub async fn update_version_limit(
         .map_err(internal_error)?;
     crate::admin::audit::record(&state, &admin_id, &client, "settings.storage_max_versions", "", &value).await;
 
-    let removed_versions = prune_all_documents(&state, payload.max_versions).await.map_err(internal_error)?;
+    let removed_document_versions = prune_all_documents(&state, payload.max_versions).await.map_err(internal_error)?;
+    let removed_project_versions = crate::drive::project_versions::prune_all_projects(&state, payload.max_versions).await.map_err(internal_error)?;
+    let removed_versions = removed_document_versions + removed_project_versions;
     Ok(Json(VersionLimitResponse { max_versions: payload.max_versions, removed_versions }))
 }

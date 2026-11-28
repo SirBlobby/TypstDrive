@@ -11,7 +11,7 @@ When someone is full, new uploads are blocked. Nothing they already have is remo
 
 ## Version history
 
-**Version history** sets how many versions each document keeps. When a document has more, the oldest ones are deleted. Lowering the number tidies every document straight away. Use `0` to keep every version.
+**Version history** sets how many versions each document and each project keeps. When there are more, the oldest ones are deleted. Lowering the number tidies every document and project straight away. A project version stores every file, but a file that did not change between versions is stored only once. Use `0` to keep every version.
 
 Automatic versions saved within 15 minutes of each other are already merged into one, so history does not fill up with tiny saves.
 

@@ -2,7 +2,8 @@ mod history;
 mod merge;
 pub mod retention;
 
-pub use history::{current_text, find_version, list_versions, save_when_leaving, VersionView};
+pub use history::{current_text, find_version, list_versions, save_when_leaving, split_ids, VersionView, KIND_AUTO, KIND_MANUAL, KIND_RESTORE};
+pub use merge::{is_plain_auto_save, started_recently};
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -14,7 +15,7 @@ use crate::db::sql;
 use crate::realtime::live_documents;
 use crate::sharing::access;
 use crate::AppState;
-use history::{save_version, NewVersion, KIND_AUTO, KIND_MANUAL, KIND_RESTORE};
+use history::{save_version, NewVersion};
 
 type ApiError = (StatusCode, String);
 
@@ -38,7 +39,7 @@ fn internal_error(error: sqlx::Error) -> ApiError {
     crate::server_errors::hidden(error)
 }
 
-fn clean_label(label: Option<String>) -> Option<String> {
+pub fn clean_label(label: Option<String>) -> Option<String> {
     label.map(|label| label.trim().chars().take(120).collect::<String>()).filter(|label| !label.is_empty())
 }
 

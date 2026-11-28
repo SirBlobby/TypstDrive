@@ -22,7 +22,7 @@ The buttons in the top right show only icons. Hover over one to see its name. Do
 | Button | What it does |
 |---|---|
 | Typst Docs, Typst Universe | Open the Typst documentation or package library in a new tab. |
-| Version history | Documents only. See [Version history](collaboration.md#version-history). |
+| Version history | Documents only. In a project, use **File → Version History**. See [Version history](collaboration.md#version-history). |
 | Present | Show the document as slides. See [Presenting](presenting.md). |
 | Share | Choose who can open it. See [Sharing](sharing.md). |
 | Publish as package | Projects only, for the owner. See [Packages](packages.md). |
@@ -108,7 +108,7 @@ These are the shortcuts out of the box. On a Mac, use ++cmd++ instead of ++ctrl+
 
 | Shortcut | Action |
 |---|---|
-| ++ctrl+s++ | Save a version (in a project, confirm that your changes are saved) |
+| ++ctrl+s++ | Save a version (in a project, a snapshot of every file) |
 | ++ctrl+b++ | Bold |
 | ++ctrl+i++ | Italic |
 | ++ctrl+e++ | Inline code |
@@ -122,6 +122,4 @@ These are the shortcuts out of the box. On a Mac, use ++cmd++ instead of ++ctrl+
 
 ## Saving
 
-Everything you type is saved automatically every few seconds. **Versions**, which are snapshots you can go back to, are saved when people leave the document or when you press ++ctrl+s++. See [Version history](collaboration.md#version-history).
-
-Projects don't have versions yet. In a project, ++ctrl+s++ just confirms that your changes are saved, or tells you they'll sync once you're back online.
+Everything you type is saved automatically every few seconds. **Versions**, which are snapshots you can go back to, are saved when people leave the document or when you press ++ctrl+s++. See [Version history](collaboration.md#version-history). Projects keep versions of the whole project. See [Projects](projects.md#version-history).

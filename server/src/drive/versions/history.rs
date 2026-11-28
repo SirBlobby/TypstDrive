@@ -28,7 +28,7 @@ type VersionRow = (String, String, String, String, String, Option<String>, Strin
 
 const VERSION_COLUMNS: &str = "SELECT id, document_id, user_id, content, created_at, updated_at, kind, label, editor_ids FROM document_versions";
 
-fn split_ids(editor_ids: &Option<String>) -> Vec<String> {
+pub fn split_ids(editor_ids: &Option<String>) -> Vec<String> {
     editor_ids
         .as_deref()
         .unwrap_or_default()

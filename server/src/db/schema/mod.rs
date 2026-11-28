@@ -4,6 +4,7 @@ mod appearance;
 mod citations;
 mod content;
 mod git;
+mod project_versions;
 mod sharing;
 mod trash;
 
@@ -48,7 +49,7 @@ pub(super) const fn optional_reference(name: &'static str, parent: &'static str,
     Column { name, definition, copy: CopyRule::OptionalReference(parent) }
 }
 
-const TABLE_GROUPS: &[&[Table]] = &[accounts::TABLES, content::TABLES, sharing::TABLES, api::TABLES, citations::TABLES, appearance::TABLES, trash::TABLES, git::TABLES];
+const TABLE_GROUPS: &[&[Table]] = &[accounts::TABLES, content::TABLES, project_versions::TABLES, sharing::TABLES, api::TABLES, citations::TABLES, appearance::TABLES, trash::TABLES, git::TABLES];
 
 pub fn tables() -> impl Iterator<Item = &'static Table> {
     TABLE_GROUPS.iter().flat_map(|group| group.iter())
@@ -105,6 +106,10 @@ pub const INDEXES: &[&str] = &[
     "CREATE INDEX IF NOT EXISTS idx_teams_created_by ON teams (created_by)",
     "CREATE INDEX IF NOT EXISTS idx_api_render_cache_created ON api_render_cache (created_at)",
     "CREATE INDEX IF NOT EXISTS idx_api_key_usage_detail_minute ON api_key_usage_detail (minute)",
+    "CREATE INDEX IF NOT EXISTS idx_project_versions_project_created ON project_versions (project_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_project_versions_user ON project_versions (user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_project_version_blobs_project ON project_version_blobs (project_id)",
+    "CREATE INDEX IF NOT EXISTS idx_project_version_files_blob ON project_version_files (blob_id)",
 ];
 
 pub struct Backfill {
