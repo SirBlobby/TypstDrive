@@ -147,8 +147,8 @@ Owners and editors get completions, go to definition and diagnostics from [tinym
 
 | Setting | Default | What it does |
 |---|---|---|
-| `LSP_MAX_SESSIONS` | `64` | How many tinymist processes the server runs at once. |
-| `LSP_MAX_SESSIONS_PER_USER` | `4` | How many of them one account can use at once. |
+| `LSP_MAX_SESSIONS` | `64` | How many tinymist processes the server runs at once. Used until an administrator sets it in [Editor Suggestions](../admin/language-server.md). |
+| `LSP_MAX_SESSIONS_PER_USER` | `4` | How many of them one account can use at once. Used until an administrator sets it in [Editor Suggestions](../admin/language-server.md). |
 
 ## LaTeX
 

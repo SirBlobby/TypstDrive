@@ -60,8 +60,8 @@
     onMount(load);
 </script>
 
-<SettingsCard title="Version history" description="Auto saved versions made within 15 minutes of each other are merged into one. Use 0 to keep every version.">
-    <SettingsRow label="Maximum versions per document or project" description="When a document or project goes over the limit, its oldest versions are deleted." forId="max-versions">
+<SettingsCard title="Document version history" description="Auto saved versions made within 15 minutes of each other are merged into one. Use 0 to keep every version.">
+    <SettingsRow label="Maximum versions per document" description="When a document goes over the limit, its oldest versions are deleted." forId="max-versions">
         <input id="max-versions" type="text" inputmode="numeric" bind:value={limitDraft} placeholder="0" class="{inputClass} !w-32 text-right tabular-nums" />
     </SettingsRow>
     {#snippet footer()}

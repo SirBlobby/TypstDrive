@@ -137,10 +137,11 @@ pub async fn restore(state: &AppState, project: &Project, version_id: &str, user
         let content = restored_content(state, &project.id, file, existing_file).await;
         writes.push(FileWrite { file, existing_id: existing_file.map(|existing| existing.id.clone()), content });
     }
+    let settings = super::settings::load(state).await;
     let kept_paths: HashSet<&str> = target_files.iter().map(|file| file.path.as_str()).collect();
     let removed_ids: Vec<String> = existing
         .iter()
-        .filter(|(path, _)| !kept_paths.contains(path.as_str()))
+        .filter(|(path, file)| !kept_paths.contains(path.as_str()) && settings.keeps_file(file.content.as_ref().map_or(0, Vec::len)))
         .map(|(_, file)| file.id.clone())
         .collect();
     let entrypoint = restored_entrypoint(&version.entrypoint, &target_files);

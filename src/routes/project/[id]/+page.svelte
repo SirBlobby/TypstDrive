@@ -45,6 +45,7 @@
 	import EditorTabs from '#lib/components/project/EditorTabs.svelte';
 	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
+	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 
 	const projectId = page.params.id as string;
@@ -115,7 +116,7 @@
 	let lspTree = $derived(files.map((f) => (f.kind === 'text' ? `${f.id}:${f.path}` : `${f.id}:${f.path}:${f.updated_at ?? ''}`)).join('|'));
 
 	$effect(() => {
-		if (!ready || !canEdit || !entrypoint.endsWith('.typ')) return;
+		if (!ready || !canEdit || !entrypoint.endsWith('.typ') || !$lspEnabledStore) return;
 		void lspTree;
 		const session = untrack(
 			() =>
@@ -490,6 +491,7 @@
 	}
 
 	onMount(() => {
+		loadLspPolicy();
 		setProject(projectId);
 		startProjectReview();
 		const stopFollowController = createFollowController({ sources: presenceSources, activeFileId: () => activeFileId, openFile: followIntoFile });

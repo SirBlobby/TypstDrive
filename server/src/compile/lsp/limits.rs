@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
-use crate::compile::compiler::env_usize;
+use crate::compile::lsp::policy::{max_sessions, max_sessions_per_user};
 
 #[derive(Default)]
 struct SessionCounts {
@@ -10,14 +10,6 @@ struct SessionCounts {
 }
 
 static SESSIONS: LazyLock<Mutex<SessionCounts>> = LazyLock::new(|| Mutex::new(SessionCounts::default()));
-
-fn max_sessions() -> usize {
-    env_usize("LSP_MAX_SESSIONS", 64)
-}
-
-fn max_sessions_per_user() -> usize {
-    env_usize("LSP_MAX_SESSIONS_PER_USER", 4)
-}
 
 pub struct LspSlot {
     user_id: Option<String>,

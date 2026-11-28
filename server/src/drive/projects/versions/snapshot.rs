@@ -73,9 +73,13 @@ pub async fn capture(state: &AppState, project_id: &str) -> Result<Snapshot, sql
     .fetch_all(&state.db)
     .await?;
 
+    let settings = super::settings::load(state).await;
     let mut files = Vec::with_capacity(rows.len());
     for (file_id, path, kind, mime_type, stored) in rows {
         let stored = stored.unwrap_or_default();
+        if !settings.keeps_file(stored.len()) {
+            continue;
+        }
         let content = if kind == BINARY_KIND {
             stored
         } else {

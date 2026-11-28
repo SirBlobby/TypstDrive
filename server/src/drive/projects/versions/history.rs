@@ -178,6 +178,9 @@ pub async fn save_version(state: &AppState, version: NewProjectVersion<'_>, snap
 }
 
 pub async fn save_when_leaving(state: &AppState, project_id: &str, user_id: &str) {
+    if !super::settings::load(state).await.automatic_versions {
+        return;
+    }
     let result = match snapshot::capture(state, project_id).await {
         Ok(snapshot) => {
             let version = NewProjectVersion { project_id, author_id: user_id, kind: KIND_AUTO, label: None };

@@ -129,6 +129,7 @@ async fn main() {
     api::usage_buffer::spawn(state.clone());
     compile::warm_up::spawn_start_up_warm_up(state.clone());
     compile::latex::policy::reload(&state).await;
+    compile::lsp::policy::reload(&state).await;
     if compile::latex::policy::is_enabled() {
         compile::tectonic::warm_up();
     }

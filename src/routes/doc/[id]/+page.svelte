@@ -34,6 +34,7 @@
 	import { LspSession, activeLspSession } from '#lib/ts/editor/lsp/session.svelte';
 	import { HeldPages } from '#lib/ts/preview/held-pages';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
+	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
 
 	let svgs = $state<string[]>([]);
 	let errors = $state<Diagnostic[]>([]);
@@ -149,7 +150,7 @@
 
 	$effect(() => {
 		const docId = page.params.id;
-		if (!initialized || !roleLoaded || !canEdit || language !== 'typst' || !docId) return;
+		if (!initialized || !roleLoaded || !canEdit || language !== 'typst' || !docId || !$lspEnabledStore) return;
 		const session = untrack(
 			() => new LspSession({ path: `/api/lsp/${docId}`, files: () => (text ? [{ path: `${docId}.typ`, text }] : []) })
 		);
@@ -183,6 +184,7 @@
 	});
 
 	onMount(() => {
+		loadLspPolicy();
 		const docId = page.params.id;
 		if (!docId) return;
 

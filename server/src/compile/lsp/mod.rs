@@ -2,6 +2,7 @@ pub mod documents;
 pub mod guard;
 pub mod limits;
 pub mod packages;
+pub mod policy;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -174,6 +175,10 @@ async fn bridge(state: AppState, socket: WebSocket, user_id: Option<String>, spe
     access::unregister_session(&state, &session.resource, session.session_id).await;
 }
 
+fn turned_off() -> Response {
+    (StatusCode::FORBIDDEN, policy::TURNED_OFF_MESSAGE).into_response()
+}
+
 fn too_many_sessions() -> Response {
     (StatusCode::TOO_MANY_REQUESTS, "Too many language server sessions").into_response()
 }
@@ -184,6 +189,9 @@ pub async fn lsp_handler(
     State(state): State<AppState>,
     jar: SignedCookieJar,
 ) -> Response {
+    if !policy::is_enabled() {
+        return turned_off();
+    }
     let user_id = jar.get("session_user_id").map(|cookie| cookie.value().to_string());
 
     let (document, role) = match access::document_role(&state, &id, &user_id).await {
@@ -209,6 +217,9 @@ pub async fn project_lsp_handler(
     State(state): State<AppState>,
     jar: SignedCookieJar,
 ) -> Response {
+    if !policy::is_enabled() {
+        return turned_off();
+    }
     let user_id = jar.get("session_user_id").map(|cookie| cookie.value().to_string());
 
     let (project, role) = match access::project_access(&state, &id, &user_id).await {

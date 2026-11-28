@@ -11,7 +11,15 @@ When someone is full, new uploads are blocked. Nothing they already have is remo
 
 ## Version history
 
-**Version history** sets how many versions each document and each project keeps. When there are more, the oldest ones are deleted. Lowering the number tidies every document and project straight away. A project version stores every file, but a file that did not change between versions is stored only once. Use `0` to keep every version.
+**Document version history** sets how many versions each document keeps. When a document has more, the oldest ones are deleted. Lowering the number tidies every document straight away. Use `0` to keep every version.
+
+**Project version history** has its own settings:
+
+- **Automatic versions**: save a version when someone who changed a file leaves the project. When off, versions are only saved when people choose **Save Version** or press ++ctrl+s++.
+- **Maximum versions per project**: the oldest versions are deleted when a project has more. Use `0` to keep every version.
+- **Largest file in a version**: files bigger than this many MB, such as large images or PDFs, are left out of versions. Restoring a version leaves them as they are. Use `0` for no limit.
+
+A project version stores every file, but a file that did not change between versions is stored only once. Version history does not count toward anyone's storage quota.
 
 Automatic versions saved within 15 minutes of each other are already merged into one, so history does not fill up with tiny saves.
 

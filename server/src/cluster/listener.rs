@@ -66,6 +66,7 @@ async fn apply_event(state: &AppState, event: ClusterEvent) {
         ClusterEvent::ReloadSettings => {
             crate::admin::site_settings::forget_cached();
             crate::compile::latex::policy::reload(state).await;
+            crate::compile::lsp::policy::reload(state).await;
         }
     }
 }

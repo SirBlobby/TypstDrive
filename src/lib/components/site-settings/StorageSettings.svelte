@@ -8,6 +8,7 @@
     import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
     import QuotaInput from './QuotaInput.svelte';
     import VersionHistorySettings from './VersionHistorySettings.svelte';
+    import ProjectVersionSettings from './ProjectVersionSettings.svelte';
     import TrashSettings from './TrashSettings.svelte';
 
     type StorageUsage = {
@@ -210,6 +211,7 @@
         </SettingsCard>
 
         <VersionHistorySettings />
+        <ProjectVersionSettings />
         <TrashSettings />
 
         <SettingsCard title="Usage by account" description="Sorted by usage. Set a quota to override the default for one account.">

@@ -13,6 +13,7 @@
     import PublicLinkSettings from '#lib/components/site-settings/PublicLinkSettings.svelte';
     import CitationSettings from '#lib/components/site-settings/CitationSettings.svelte';
     import LatexSettings from '#lib/components/site-settings/LatexSettings.svelte';
+    import LanguageServerSettings from '#lib/components/site-settings/LanguageServerSettings.svelte';
     import GitSettings from '#lib/components/site-settings/GitSettings.svelte';
     import ServerSettings from '#lib/components/site-settings/ServerSettings.svelte';
     import AuthenticationSettings from '#lib/components/site-settings/AuthenticationSettings.svelte';
@@ -55,6 +56,7 @@
                 { id: 'public-links', label: 'Public Links', icon: 'mdi:earth' },
                 { id: 'citations', label: 'Citations', icon: 'ph:quotes' },
                 { id: 'latex', label: 'LaTeX', icon: 'mdi:sigma' },
+                { id: 'language-server', label: 'Editor Suggestions', icon: 'mdi:lightbulb-on-outline' },
                 { id: 'git', label: 'Git', icon: 'mdi:git' }
             ]
         },
@@ -142,6 +144,8 @@
                     <CitationSettings />
                 {:else if activeSection === 'latex'}
                     <LatexSettings />
+                {:else if activeSection === 'language-server'}
+                    <LanguageServerSettings />
                 {:else if activeSection === 'git'}
                     <GitSettings />
                 {:else if activeSection === 'api-access'}

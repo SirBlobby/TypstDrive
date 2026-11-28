@@ -40,7 +40,7 @@ pub async fn prune_project(state: &AppState, project_id: &str, limit: i64) -> Re
 }
 
 pub async fn enforce_limit(state: &AppState, project_id: &str) -> Result<u64, sqlx::Error> {
-    let limit = crate::drive::documents::versions::retention::max_versions(state).await;
+    let limit = super::settings::load(state).await.max_versions;
     prune_project(state, project_id, limit).await
 }
 

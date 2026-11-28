@@ -1,10 +1,10 @@
 mod history;
 mod restore;
 mod retention;
+pub mod settings;
 mod snapshot;
 
 pub use history::save_when_leaving;
-pub use retention::prune_all_projects;
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
