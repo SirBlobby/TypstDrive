@@ -17,14 +17,15 @@ use tokio::process::Command;
 
 use crate::compile::lsp_guard::LspGuard;
 use crate::compile::lsp_limits::LspSlot;
-use crate::compile::world::LOCAL_PACKAGE_NAMESPACE;
+use crate::compile::lsp_packages::{write_packages, LspPackages};
+use crate::packages::imports::{reader_account, PackageFiles};
 use crate::sharing::access::{self, Resource};
 use crate::AppState;
 
 const CONTENT_LENGTH_HEADER: &str = "Content-Length: ";
 const INHERITED_VARIABLES: &[&str] = &["PATH", "HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "LANG"];
 
-fn is_safe_name(name: &str) -> bool {
+pub fn is_safe_name(name: &str) -> bool {
     std::path::Path::new(name)
         .components()
         .all(|part| matches!(part, std::path::Component::Normal(_)))
@@ -32,7 +33,8 @@ fn is_safe_name(name: &str) -> bool {
 
 struct LspWorkspace {
     files: HashMap<String, Vec<u8>>,
-    packages: HashMap<String, HashMap<String, Vec<u8>>>,
+    packages: PackageFiles,
+    package_account: String,
     entry: Option<String>,
     resource: Resource,
 }
@@ -43,7 +45,7 @@ struct PreparedWorkspace {
     package_path: PathBuf,
 }
 
-fn write_files(base: &std::path::Path, files: HashMap<String, Vec<u8>>) {
+pub fn write_files(base: &std::path::Path, files: HashMap<String, Vec<u8>>) {
     for (name, data) in files {
         if !is_safe_name(&name) {
             continue;
@@ -56,21 +58,13 @@ fn write_files(base: &std::path::Path, files: HashMap<String, Vec<u8>>) {
     }
 }
 
-fn write_workspace(files: HashMap<String, Vec<u8>>, packages: HashMap<String, HashMap<String, Vec<u8>>>) -> std::io::Result<PreparedWorkspace> {
+fn write_workspace(files: HashMap<String, Vec<u8>>, packages: PackageFiles) -> std::io::Result<PreparedWorkspace> {
     let dir = tempfile::tempdir()?;
     let root = dir.path().join("project");
     let package_path = dir.path().join("packages");
     std::fs::create_dir_all(&root)?;
     write_files(&root, files);
-    for (key, package_files) in packages {
-        let Some((name, version)) = key.split_once(':') else {
-            continue;
-        };
-        if !is_safe_name(name) || !is_safe_name(version) || name.contains('/') || version.contains('/') {
-            continue;
-        }
-        write_files(&package_path.join(LOCAL_PACKAGE_NAMESPACE).join(name).join(version), package_files);
-    }
+    write_packages(&package_path, packages);
     Ok(PreparedWorkspace { _dir: dir, root, package_path })
 }
 
@@ -93,10 +87,12 @@ async fn read_message<R: AsyncReadExt + Unpin>(reader: &mut R) -> Option<String>
 }
 
 async fn bridge(state: AppState, socket: WebSocket, user_id: Option<String>, spec: LspWorkspace, _slot: LspSlot) {
+    let loaded_package_keys: Vec<String> = spec.packages.keys().cloned().collect();
     let Ok(workspace) = write_workspace(spec.files, spec.packages) else {
         tracing::warn!("Could not prepare a language server workspace");
         return;
     };
+    let mut packages = LspPackages::new(state.clone(), spec.package_account, workspace.package_path.clone(), loaded_package_keys);
 
     let inherited: Vec<(String, String)> = INHERITED_VARIABLES
         .iter()
@@ -139,6 +135,7 @@ async fn bridge(state: AppState, socket: WebSocket, user_id: Option<String>, spe
     let mut client_to_server = tokio::spawn(async move {
         while let Some(Ok(Message::Text(message))) = ws_receiver.next().await {
             for message in client_guard.to_server(&message) {
+                packages.load_new_imports(&message).await;
                 let header = format!("{CONTENT_LENGTH_HEADER}{}\r\n\r\n", message.len());
                 if stdin.write_all(header.as_bytes()).await.is_err() || stdin.write_all(message.as_bytes()).await.is_err() {
                     return;
@@ -195,9 +192,9 @@ pub async fn lsp_handler(
 
     let files = crate::drive::document_assets::compile_files(&state, &document, role, &user_id).await;
     let saved_text = crate::drive::documents::saved_text(&state, &document.id).await;
-    let package_account = crate::packages::imports::reader_account(&document.owner_id, role, &user_id);
+    let package_account = reader_account(&document.owner_id, role, &user_id);
     let packages = crate::packages::imports::load_imported(&state, &package_account, &[saved_text.as_str()]).await;
-    let spec = LspWorkspace { files, packages, entry: None, resource: Resource::Document(id) };
+    let spec = LspWorkspace { files, packages, package_account, entry: None, resource: Resource::Document(id) };
     ws.on_upgrade(move |socket| bridge(state, socket, user_id, spec, slot))
 }
 
@@ -226,6 +223,7 @@ pub async fn project_lsp_handler(
     let spec = LspWorkspace {
         files: input.files,
         packages: input.packages,
+        package_account: reader_account(&project.owner_id, role, &user_id),
         entry: Some(input.entrypoint),
         resource: Resource::Project(id),
     };
