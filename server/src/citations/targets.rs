@@ -189,8 +189,9 @@ async fn write_project_file(state: &AppState, project: &Project, path: &str, tex
             let previous_size = content.as_ref().map(Vec::len).unwrap_or(0) as i64;
             let blob = live_documents::store_text(state, &room, content.as_deref(), text).await;
             crate::accounts::storage::ensure_room(state, &project.owner_id, blob.len() as i64 - previous_size).await?;
-            sqlx::query(sql("UPDATE project_files SET content = $1 WHERE id = $2 AND project_id = $3"))
+            sqlx::query(sql("UPDATE project_files SET content = $1, updated_at = $2 WHERE id = $3 AND project_id = $4"))
                 .bind(&blob)
+                .bind(crate::db::timestamp_now())
                 .bind(&file_id)
                 .bind(&project.id)
                 .execute(&state.db)

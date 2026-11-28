@@ -11,7 +11,6 @@ use crate::accounts::signed_in::SignedInUser;
 use serde::{Deserialize, Serialize};
 
 use crate::db::sql;
-use crate::drive::projects::encode_text_blob;
 use crate::realtime::live_documents;
 use crate::sharing::access;
 use crate::AppState;
@@ -121,14 +120,16 @@ pub async fn restore_version(
         save_version(&state, backup).await.map_err(internal_error)?;
     }
 
+    let stored = crate::drive::documents::stored_content(&state, &document_id).await;
+    let room = live_documents::document_room(&document_id);
+    let restored_content = live_documents::store_text(&state, &room, stored.as_deref(), &version.content).await;
     sqlx::query(sql("UPDATE documents SET content = $1, updated_at = $2 WHERE id = $3"))
-        .bind(encode_text_blob(&version.content))
+        .bind(restored_content)
         .bind(crate::db::timestamp_now())
         .bind(&document_id)
         .execute(&state.db)
         .await
         .map_err(internal_error)?;
-    live_documents::replace_text(&state, &live_documents::document_room(&document_id), &version.content).await;
     crate::drive::activity::mark_document_edited(&state, &document_id, Some(&user_id)).await;
 
     let restored_label = format!("Restored from {}", version.created_at.get(..16).unwrap_or(&version.created_at));

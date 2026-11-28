@@ -468,6 +468,23 @@ pub async fn create_project_file(
     Ok(Json(file))
 }
 
+async fn uploaded_text_content(state: &AppState, project_id: &str, path: &str, text: &str) -> Vec<u8> {
+    let existing = sqlx::query_as::<_, (String, String, Option<Vec<u8>>)>(sql("SELECT id, kind, content FROM project_files WHERE project_id = $1 AND path = $2"))
+        .bind(project_id)
+        .bind(path)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten();
+    match existing {
+        Some((file_id, kind, stored)) if kind == "text" => {
+            let room = crate::realtime::live_documents::project_file_room(project_id, &file_id);
+            crate::realtime::live_documents::store_text(state, &room, stored.as_deref(), text).await
+        }
+        _ => encode_text_blob(text),
+    }
+}
+
 pub async fn upload_project_file(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -491,7 +508,7 @@ pub async fn upload_project_file(
 
         let (kind, content) = if is_text_path(&path) {
             let text = String::from_utf8_lossy(&data).to_string();
-            ("text", encode_text_blob(&text))
+            ("text", uploaded_text_content(&state, &id, &path, &text).await)
         } else {
             ("binary", data)
         };
