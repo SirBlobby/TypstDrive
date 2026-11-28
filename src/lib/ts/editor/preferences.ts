@@ -1,5 +1,7 @@
-import type { Extension } from '@codemirror/state';
+import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
+import { indentUnit } from '@codemirror/language';
+import { bracketExtensions } from './brackets';
 import { minimap } from './minimap';
 import { findEditorFont } from './fonts';
 import { spellCheckExtension } from './spellcheck';
@@ -11,6 +13,10 @@ export function editorPreferenceExtensions(settings: EditorSettings): Extension 
         settings.lineNumbers ? lineNumbers() : [],
         settings.minimap ? minimap(settings.minimapSize) : [],
         spellCheckExtension(settings.spellCheck, settings.spellCheckLanguage),
+        settings.wordWrap ? EditorView.lineWrapping : [],
+        settings.autoCloseBrackets ? bracketExtensions : [],
+        indentUnit.of(' '.repeat(settings.indentSize)),
+        EditorState.tabSize.of(settings.indentSize),
         EditorView.theme({
             '&': { fontSize: `${settings.fontSize}px` },
             '.cm-scroller, .cm-content, .cm-gutters': { fontFamily: font.stack }

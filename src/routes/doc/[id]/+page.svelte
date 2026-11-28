@@ -33,6 +33,7 @@
 	import { documentLanguage, type DocumentLanguage } from '#lib/ts/editor/document-language';
 	import { LspSession, activeLspSession } from '#lib/ts/editor/lsp/session.svelte';
 	import { HeldPages } from '#lib/ts/preview/held-pages';
+	import { editorSettingsStore } from '#lib/ts/editor/settings';
 
 	let svgs = $state<string[]>([]);
 	let errors = $state<Diagnostic[]>([]);
@@ -60,7 +61,7 @@
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
 
 	function syncInput() {
-		if (language === 'latex' || !compilePreview || !text || !lastCompiledInput) return null;
+		if (!$editorSettingsStore.previewSync || language === 'latex' || !compilePreview || !text || !lastCompiledInput) return null;
 		return text.toString() === lastCompiledInput.text ? lastCompiledInput : null;
 	}
 
@@ -83,7 +84,7 @@
 
 	function scheduleCompile() {
 		if (timeoutId) clearTimeout(timeoutId);
-		timeoutId = window.setTimeout(triggerCompile, 500);
+		timeoutId = window.setTimeout(triggerCompile, $editorSettingsStore.previewDelayMs);
 	}
 
 	const heldPages = new HeldPages();

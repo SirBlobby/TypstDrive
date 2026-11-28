@@ -43,7 +43,8 @@
 	import { loadCachedPreview, saveCachedPreview } from '#lib/ts/preview/cache';
 	import { LspSession } from '#lib/ts/editor/lsp/session.svelte';
 	import EditorTabs from '#lib/components/project/EditorTabs.svelte';
-	import { loadTabs, saveTabs, tabAfterClosing } from '#lib/ts/editor/tabs';
+	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
+	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 
 	const projectId = page.params.id as string;
@@ -139,7 +140,7 @@
 
 	function scheduleCompile() {
 		if (timeoutId) clearTimeout(timeoutId);
-		timeoutId = window.setTimeout(triggerCompile, 500);
+		timeoutId = window.setTimeout(triggerCompile, $editorSettingsStore.previewDelayMs);
 	}
 
 	function recompileAfterFileChange() {
@@ -249,7 +250,7 @@
 
 		if (!activeFileId) {
 			const editable = new Set(files.filter((f) => f.kind === 'text' && !isPlaceholder(f.path)).map((f) => f.id));
-			const saved = loadTabs(projectId);
+			const saved = $editorSettingsStore.restoreTabs ? loadTabs(projectId) : null;
 			openTabs = saved?.tabs.filter((id) => editable.has(id)) ?? [];
 			const entry = files.find((f) => f.path === entrypoint) ?? files.find((f) => editable.has(f.id));
 			activeFileId = saved && editable.has(saved.active) ? saved.active : (openTabs[0] ?? entry?.id ?? '');
@@ -258,7 +259,7 @@
 	}
 
 	function syncInput() {
-		if (!compilePreview || !lastCompiledFiles) return null;
+		if (!$editorSettingsStore.previewSync || !compilePreview || !lastCompiledFiles) return null;
 		if (JSON.stringify(getAllText()) !== JSON.stringify(lastCompiledFiles)) return null;
 		return { project_id: projectId, files: lastCompiledFiles };
 	}
@@ -373,7 +374,10 @@
 	let tabFiles = $derived(openTabs.map((id) => files.find((f) => f.id === id)).filter((f): f is ProjectFile => !!f));
 
 	$effect(() => {
-		if (activeFileId && !untrack(() => openTabs).includes(activeFileId)) openTabs = [...untrack(() => openTabs), activeFileId];
+		if (!activeFileId) return;
+		const currentTabs = untrack(() => openTabs);
+		const nextTabs = tabsAfterOpening(currentTabs, activeFileId, $editorSettingsStore);
+		if (!sameTabs(currentTabs, nextTabs)) openTabs = nextTabs;
 	});
 
 	$effect(() => {

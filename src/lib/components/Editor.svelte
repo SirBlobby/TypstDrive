@@ -14,7 +14,7 @@
 	import { LSPPlugin, serverCompletionSource } from '@codemirror/lsp-client';
 	import type { LspSession } from '#lib/ts/editor/lsp/session.svelte';
 	import { setDiagnostics, lintGutter } from '@codemirror/lint';
-	import { bracketExtensions, typstBracketSettings } from '#lib/ts/editor/brackets';
+	import { typstBracketSettings } from '#lib/ts/editor/brackets';
 	import { editorKeybindExtension } from '#lib/ts/editor/keybind-extension';
 	import { formatScopeFacet } from '#lib/ts/editor/format';
 	import { searchKeymap } from '@codemirror/search';
@@ -214,7 +214,6 @@
 				preferencesCompartment.of(editorPreferenceExtensions($editorSettingsStore)),
 				lintGutter(),
 				history(),
-				...bracketExtensions,
 				...searchExtensions(),
 				editorKeybindExtension(commentMarker, isTypst, isLatex),
 				isTypst ? formatScopeFacet.of(formatScope) : [],
@@ -225,7 +224,6 @@
 				slashExtensions,
 				themeCompartment.of(editorTheme(currentTheme as any, isDark)),
 				lspCompartment.of([]),
-				EditorView.lineWrapping,
 				...extensions,
 				EditorView.theme({
 					'&': { height: '100%' },
