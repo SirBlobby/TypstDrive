@@ -37,6 +37,7 @@ A project version is a snapshot of every file in the project, including images, 
 
 - A version is saved when someone who changed a file leaves the project, and when you choose **File → Save Version** or press ++ctrl+s++.
 - Nothing is saved if nothing changed. Automatic saves within 15 minutes of each other are merged into one.
+- Your administrator can turn automatic versions off, limit how many versions a project keeps, and leave very large files out of versions. See [Storage and history](../admin/storage.md#version-history).
 - Open **File → Version History** to see each version. The file list shows which files were added, removed or changed. Select a file to see its changes, or compare the version with the project as it is now.
 - Owners and editors can name a version and restore it. Restoring puts every file back the way it was, removes files added since, and brings back files deleted since. The project is saved as a version first, so you can undo a restore from history.
 

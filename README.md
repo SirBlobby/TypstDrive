@@ -1,6 +1,6 @@
 # TypstDrive
 
-[![Version](https://img.shields.io/badge/version-2.3.1-blue.svg)](https://github.com/SirBlobby/TypstDrive/releases)
+[![Version](https://img.shields.io/badge/version-2.3.2-blue.svg)](https://github.com/SirBlobby/TypstDrive/releases)
 [![Typst](https://img.shields.io/badge/Typst-0.15.1-239dad?logo=typst&logoColor=white)](https://typst.app/)
 [![Rust](https://img.shields.io/badge/Rust-1.92+-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![SvelteKit](https://img.shields.io/badge/SvelteKit-5-ff3e00?logo=svelte&logoColor=white)](https://svelte.dev/docs/kit)
@@ -24,7 +24,7 @@ Full documentation, including a user guide, self-hosting, administration and the
 
 ### Writing
 
-- **Live Preview**: Pages update as you type, with zoom, a resizable split, and a view menu to show the editor and preview, the editor only, or the preview only. Click the preview to jump to its source, or click the text to scroll the preview there.
+- **Live Preview**: Pages update as you type, with zoom, a resizable split, and a view menu to show the editor and preview, the editor only, or the preview only. Click the preview to jump to its source, or click the text to scroll the preview there, and choose how quickly the preview updates.
 - **Editor**: Syntax highlighting for Typst, LaTeX, BibTeX, YAML and TOML, autocompletion, inline errors, auto-closing brackets, a Format document shortcut for Typst and smart features from the tinymist language server.
 - **Formatting Toolbar**: Headings, bold, italic, code, quotes, math, lists, a font picker and page settings.
 - **LaTeX Documents**: Write LaTeX documents and projects with a LaTeX editor and toolbar, compiled on the server by [Tectonic](https://tectonic-typesetting.github.io/), which downloads the packages a document uses. Compiles run in a locked-down sandbox, packages a command needs are added to the preamble for you, and administrators can turn LaTeX off.
@@ -33,20 +33,20 @@ Full documentation, including a user guide, self-hosting, administration and the
 - **Learn Typst and LaTeX**: Step-by-step guides for both languages in the documentation, with the rendered result under every example.
 - **Find and Replace**, line comments and a spell checker that skips code and math.
 - **Customizable Keybinds**: Change the editor shortcuts and spot conflicts at a glance.
-- **Editor Settings**: Font, font size, line numbers and a minimap.
+- **Editor Settings**: Font, font size, line numbers, a minimap, word wrap, indent size, auto-closing brackets, editor tabs (on or off, reopened on return, with a limit) and preview sync.
 
 ### Working Together
 
 - **Real-Time Collaboration**: See other people's changes and cursors instantly, follow someone's cursor by clicking their picture, see who is in which file of a project, and whether each person is editing, suggesting or viewing.
 - **Comments**: Comment on text in documents and project files, reply, and resolve or reopen threads.
 - **Suggestions**: Type in suggesting mode to propose edits inline, shown live to others and in the preview, for owners and editors to accept or reject.
-- **Version History**: Automatic and manual versions, a timeline of who edited, side-by-side changes and one-click restore.
+- **Version History**: Automatic and manual versions of documents and of whole projects, a timeline of who edited, side-by-side changes for each file and one-click restore.
 
 ### Organizing and Sharing
 
 - **Drive**: Folders with custom colors, sorting, grid and list views, stars, file previews, duplicating documents and projects, selecting several items to move, star or delete them together, and a trash that keeps deleted items for 30 days.
 - **Search**: A search bar with `type:`, `is:`, `before:` and `after:` filters, and `doc:` to search the text inside documents.
-- **Projects**: Multi-file workspaces for books, theses and templates, with image and PDF previews in the file list, downloadable as a ZIP.
+- **Projects**: Multi-file workspaces for books, theses and templates, with editor tabs, live Markdown previews, image and PDF previews in the file list, downloadable as a ZIP.
 - **Git Sync**: Link a project to a folder in a GitHub, GitLab, Gitea, Forgejo or Codeberg repository, pull changes and push your own as commits, with GitHub and GitLab tokens saved once in your settings and stored encrypted. Only the document files are copied, so large repositories are fine.
 - **Templates**: Start a document or project from any Typst Universe template, with search, type filters and previews, and fill in author names and affiliations from ORCID. Only the templates people use are downloaded.
 - **Packages**: Publish a project as a package everyone on your server can import, with private packages for people and teams.
@@ -62,7 +62,7 @@ Full documentation, including a user guide, self-hosting, administration and the
 
 - **Export**: PDF, HTML, PNG, SVG and Typst or LaTeX source from the editor or straight from the drive's action menu, plus Word, Markdown, LaTeX and HTML through Pandoc.
 - **Presentation Mode**: Full-screen slides with a slide overview, timer, progress bar, laser pointer, pen, highlighter and eraser, plus a speaker view with the next slide and speaker notes from Touying, Polylux or Mosaic.
-- **Render API**: Turn Typst and LaTeX into PDF, PNG, SVG or HTML from your own code, render single formulas and snippets as tightly cropped images, pick a page and size, and check documents for errors, with scoped keys, rate limits and usage charts.
+- **Developer API**: Turn Typst and LaTeX into PDF, PNG, SVG or HTML from your own code, render single formulas and snippets as tightly cropped images, pick a page and size, check documents for errors, and read your documents, projects, files, account, storage and API usage, with scoped keys, rate limits and usage charts.
 - **Typst Desktop**: Keep documents on your computer and in sync with the [Typst Desktop](https://github.com/SirBlobby/typst-desktop) app.
 
 ### Accounts and Administration
@@ -70,9 +70,9 @@ Full documentation, including a user guide, self-hosting, administration and the
 - **Sign-In Options**: Passwords, one-time email codes, Google, GitHub and any OpenID Connect provider such as Keycloak, Authentik or Authelia.
 - **Email**: Branded emails for sign-in codes, password resets, team invitations, sharing and ownership offers.
 - **Account Security**: Email verification, password reset, active sessions, connected accounts and sign-in lockout.
-- **Themes**: Cerberus, Catppuccin and Arch Linux themes in light and dark mode, site themes added by admins, and personal themes made with color pickers or uploaded as YAML, plus text size and high contrast options.
+- **Themes**: Cerberus, Catppuccin, Arch Linux and Sandstone themes in light and dark mode, site themes added by admins, and personal themes made with color pickers or uploaded as YAML, plus text size and high contrast options.
 - **Branding**: Your own site name, logo, accent color, tagline and sign-in message.
-- **Admin Tools**: Users, registration rules, sign-in methods, email testing, team limits, storage quotas, version history limits, package rules, public link rules, citation services, LaTeX support, Git sync, site themes, trash retention, API limits and an audit log.
+- **Admin Tools**: Users, registration rules, sign-in methods, email testing, team limits, storage quotas, document and project version history, editor suggestion limits, package rules, public link rules, citation services, LaTeX support, Git sync, site themes, trash retention, API limits and an audit log.
 - **Performance Page**: Uptime, CPU, memory, disk and live-editing activity, with charts of page load, server response, Typst compile and LaTeX compile times.
 - **Flexible Hosting**: SQLite, PostgreSQL or MySQL/MariaDB with automatic upgrades, plus Redis or Valkey and S3-compatible storage for larger installs.
 

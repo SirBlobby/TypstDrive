@@ -3641,7 +3641,7 @@ dependencies = [
 
 [[package]]
 name = "server"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "argon2",
  "axum",

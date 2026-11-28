@@ -23,7 +23,12 @@
 - Replaced admin-set passwords with one-time temporary passwords that users must change at their first sign-in (1cab466)
 - Required two-factor authentication before administrators can create, change or remove users (1cab466)
 - Read Docker Compose settings only from the `.env` file, with every option listed in `example.env` (f867004)
-- Widened the Share dialog
+- Widened the Share dialog, and tracked `bun.lock` and `Cargo.lock` for repeatable builds (30ccaa3)
+- Re-rendered only the preview pages that changed, lowered the browser preview cache size and skipped preview hashing while a document is warm (1c4acde, 865a902, 30ec5c9)
+- Removed unused WebAssembly setup and overrode a vulnerable selector parser package (fc9af00)
+- Published a `dev` Docker image for every push to the `dev` branch (b576194)
+- Replaced the code comment check in CI with an emoji-only check, and removed Dependabot (1d351c3, 2b9b7ad)
+- Grouped related server modules into folders (9247d55)
 - Grouped the frontend code by feature and updated packages, including patched lettre, cookie and sqlx releases (04cd16f, bbb1cef, cf19130)
 
 ## Additions
@@ -35,7 +40,14 @@
 - Editor tabs in projects that keep each file's cursor and scroll position (83ddb83)
 - tinymist completion and go-to-definition in projects, including labels and citation keys after `@` (c452467)
 - Preview in a separate window (d1b108d)
-- Autosave notice on Ctrl+S or Cmd+S in projects (077dc0e)
+- Version history for projects: whole-project snapshots saved automatically and with Save Version or Ctrl+S / Cmd+S, a History page with the changes in each file, and restore (077dc0e, 568c4d4)
+- Markdown files in projects with highlighting, a toolbar, and a live preview that shows project images, plus a toolbar for plain files (938fc95, 62b67f4)
+- Sandstone theme (075e16e)
+- Admin settings for password length, temporary password lifetime and allowed two-factor methods (ccadd9c)
+- Editor settings for word wrap, indent size, closing brackets and quotes, tabs (on or off, reopen, limit), preview sync and preview update delay (db874b0)
+- Admin settings for project versions (limit, automatic versions, largest file) and editor suggestions (on or off, session limits) (23509e3)
+- API endpoints `GET /v1/me`, `/v1/storage` and `/v1/usage` for the key's account, storage and usage (b133fb8)
+- Discord link in the README and documentation (013d4e8)
 - Settings for compile limits, caches, warm-up and language server sessions, listed in the settings reference (935358c, 9a1a09e, 1ae9558)
 
 ## Fixes
@@ -46,5 +58,9 @@
 - Fixed the saved team workspace staying selected after signing out (3eefc8e)
 - Removed stored previews of deleted documents and projects (3a85688)
 - Checked the origin of WebSocket connections, guarded DOI redirects, grouped IPv6 lockouts and made desktop link codes fully random (5178115)
+- Fixed changes that only delete text not being saved (#40) (4504289)
+- Fixed re-uploads, version restores and citation updates being overwritten by an open editor (60a8328)
+- Fixed "package not found" in the editor for `@typstdrive` packages imported after the editor opened (8291972)
+- Compiled the first preview only once the open files have synced (74a956a)
 
-**Full Changelog**: https://github.com/SirBlobby/TypstDrive/compare/2.3.1...dev
+**Full Changelog**: https://github.com/SirBlobby/TypstDrive/compare/2.3.1...2.3.2
