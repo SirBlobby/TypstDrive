@@ -11,7 +11,6 @@ pub mod sources;
 pub mod sync;
 pub mod targets;
 pub mod zotero;
-pub mod zotero_account;
 
 use axum::http::StatusCode;
 

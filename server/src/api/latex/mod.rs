@@ -8,13 +8,13 @@ use axum::Json;
 
 use crate::api::authentication::{authenticate, ApiCaller, ApiScope};
 use crate::api::options::{bad_request, page_image, RenderFormat, PAGED_FORMATS};
-use crate::api::source_render::{check_job, render_job, Language, SourceJob};
+use crate::api::render::source::{check_job, render_job, Language, SourceJob};
 use crate::AppState;
 use request::{CheckRequest, DocumentRequest, MathRequest, SnippetRequest};
 
 async fn caller(state: &AppState, headers: &HeaderMap) -> Result<ApiCaller, Response> {
     let caller = authenticate(state, headers, ApiScope::Render).await?;
-    crate::compile::latex_policy::check_enabled().map_err(IntoResponse::into_response)?;
+    crate::compile::latex::policy::check_enabled().map_err(IntoResponse::into_response)?;
     Ok(caller)
 }
 

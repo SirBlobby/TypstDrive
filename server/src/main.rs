@@ -84,7 +84,7 @@ async fn main() {
 
     let db = db::init_db().await;
     compile::compiler::spawn_cache_eviction();
-    tokio::task::spawn_blocking(compile::preview_store::init);
+    tokio::task::spawn_blocking(compile::preview::store::init);
 
     let key = match std::env::var("COOKIE_SECRET") {
         Ok(secret) => {
@@ -128,8 +128,8 @@ async fn main() {
     metrics::start();
     api::usage_buffer::spawn(state.clone());
     compile::warm_up::spawn_start_up_warm_up(state.clone());
-    compile::latex_policy::reload(&state).await;
-    if compile::latex_policy::is_enabled() {
+    compile::latex::policy::reload(&state).await;
+    if compile::latex::policy::is_enabled() {
         compile::tectonic::warm_up();
     }
 

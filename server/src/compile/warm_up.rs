@@ -4,7 +4,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::compile::compiler::{cache_max_idle, cache_memory_budget, env_usize, Preview, ProjectInput, TypstCompiler};
-use crate::compile::preview_store;
+use crate::compile::preview;
 use crate::db::sql;
 use crate::AppState;
 
@@ -66,7 +66,7 @@ async fn compile_in_background(input: ProjectInput, key: Option<String>, target:
         let ok = result.is_ok();
         if let Ok(Preview { svgs, stats, notes, outside_dependencies: Some(today), .. }) = result {
             if let Some(key) = key {
-                preview_store::save(&key, &target, &svgs, &stats, &notes, today);
+                preview::store::save(&key, &target, &svgs, &stats, &notes, today);
             }
         }
         tracing::info!("Warm-up: compiled {target} in {} ms{}", started.elapsed().as_millis(), if ok { "" } else { " (with errors)" });
@@ -203,7 +203,7 @@ async fn warm_up_one(state: &AppState, target: &str, owner: String) -> bool {
         return false;
     }
     let (input, key) = match tokio::task::spawn_blocking(move || {
-        let key = preview_store::key(&input);
+        let key = preview::store::key(&input);
         (input, key)
     })
     .await

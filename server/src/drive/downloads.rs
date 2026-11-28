@@ -123,7 +123,7 @@ async fn project_entries(state: &AppState, project: &Project, prefix: &str, read
         .filter(|(_, name)| !project_paths.contains(name) && included.insert(name.clone()))
         .collect();
     let used_ids: Vec<String> = used_files.iter().map(|(id, _)| id.clone()).collect();
-    let mut loaded = crate::drive::file_data::load_many(state, &used_ids).await;
+    let mut loaded = crate::drive::files::data::load_many(state, &used_ids).await;
     for (id, name) in used_files {
         if let Some(data) = loaded.remove(&id) {
             entries.push(ArchiveEntry::File(format!("{prefix}{}", safe_relative_path(&name)), data));

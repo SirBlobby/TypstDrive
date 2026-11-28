@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 
 use super::ApiError;
-use crate::drive::project_paths::clean_project_path;
+use crate::drive::projects::paths::clean_project_path;
 
 const MAX_BRANCH_LENGTH: usize = 200;
 const MAX_EXCLUDED_PATHS: usize = 100;

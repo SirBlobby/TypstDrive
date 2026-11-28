@@ -261,8 +261,8 @@ pub async fn set_folder_color(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(id): Path<String>,
-    Json(payload): Json<crate::drive::folder_colors::FolderColorRequest>,
-) -> Result<Json<crate::drive::folder_colors::FolderColorResponse>, (StatusCode, String)> {
+    Json(payload): Json<crate::drive::folders::colors::FolderColorRequest>,
+) -> Result<Json<crate::drive::folders::colors::FolderColorResponse>, (StatusCode, String)> {
     let account_id = writable_space(&state, &headers).await?;
-    crate::drive::folder_colors::apply_folder_color(&state, id, &account_id, payload.color).await
+    crate::drive::folders::colors::apply_folder_color(&state, id, &account_id, payload.color).await
 }

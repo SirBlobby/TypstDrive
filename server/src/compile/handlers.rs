@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::compile::compiler::{CompileFailure, DocumentStats, ProjectInput};
 use crate::compile::latex;
-use crate::compile::{preview_store, warm_up};
+use crate::compile::{preview, warm_up};
 use crate::compile::render::{self, RenderFailure};
 use crate::compile::speaker_notes::Note;
 use crate::sharing::access;
@@ -127,7 +127,7 @@ fn failure_diagnostics(failure: RenderFailure) -> Vec<Diagnostic> {
             })
             .collect(),
         RenderFailure::Unsupported(message) => single_error(&message),
-        RenderFailure::LatexTurnedOff => single_error(crate::compile::latex_policy::TURNED_OFF_MESSAGE),
+        RenderFailure::LatexTurnedOff => single_error(crate::compile::latex::policy::TURNED_OFF_MESSAGE),
         RenderFailure::Stopped => single_error("Compilation stopped unexpectedly"),
         RenderFailure::Busy => single_error(BUSY_MESSAGE),
         RenderFailure::TimedOut => single_error(TIMED_OUT_MESSAGE),
@@ -159,7 +159,7 @@ pub(crate) async fn resolve_source(state: &AppState, payload: &CompileRequest, u
     };
 
     let (document, role) = access::document_role(state, document_id, user_id).await?;
-    let files = crate::drive::document_assets::compile_files(state, &document, role, user_id).await;
+    let files = crate::drive::documents::assets::compile_files(state, &document, role, user_id).await;
     let cache_target = Some(format!("document:{}", document.id));
     let package_account = crate::packages::imports::reader_account(&document.owner_id, role, user_id);
     let (mut input, thumbnail_target) = match (role.can_edit(), payload.text.clone()) {
@@ -206,7 +206,7 @@ pub async fn compile_handler(
     let warm = cache_target.as_deref().is_some_and(warm_up::is_warm);
     let (input, key) = match &cache_target {
         Some(_) if !warm => match tokio::task::spawn_blocking(move || {
-            let key = preview_store::key(&input);
+            let key = preview::store::key(&input);
             (input, key)
         })
         .await
@@ -219,7 +219,7 @@ pub async fn compile_handler(
 
     if let (Some(target), Some(key)) = (&cache_target, &key) {
         let lookup = key.clone();
-        if let Ok(Some(stored)) = tokio::task::spawn_blocking(move || preview_store::load(&lookup)).await {
+        if let Ok(Some(stored)) = tokio::task::spawn_blocking(move || preview::store::load(&lookup)).await {
             if let (Some(thumbnail_target), Some(first_page)) = (thumbnail_target, stored.svgs.first()) {
                 save_thumbnail(&state, thumbnail_target, first_page).await;
             }
@@ -228,7 +228,7 @@ pub async fn compile_handler(
         }
     }
 
-    let input_to_key = (warm && preview_store::is_enabled()).then(|| input.clone());
+    let input_to_key = (warm && preview::store::is_enabled()).then(|| input.clone());
     match render::preview(input).await {
         Ok(preview) => {
             if let Some(target) = &cache_target {
@@ -257,10 +257,10 @@ struct StoredParts {
 
 fn store_in_background(key: Option<String>, input_to_key: Option<ProjectInput>, parts: StoredParts) {
     tokio::task::spawn_blocking(move || {
-        let Some(key) = key.or_else(|| input_to_key.as_ref().and_then(preview_store::key)) else {
+        let Some(key) = key.or_else(|| input_to_key.as_ref().and_then(preview::store::key)) else {
             return;
         };
-        preview_store::save(&key, &parts.target, &parts.svgs, &parts.stats, &parts.notes, parts.today);
+        preview::store::save(&key, &parts.target, &parts.svgs, &parts.stats, &parts.notes, parts.today);
     });
 }
 

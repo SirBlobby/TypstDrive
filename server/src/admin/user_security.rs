@@ -39,7 +39,7 @@ pub async fn issue_temporary_password(
     let requester_id = require_secure_admin(&state, &jar).await?;
     let username = other_username(&state, &requester_id, &user_id).await?;
 
-    let temporary = crate::accounts::temporary_password::assign(&state, &user_id).await?;
+    let temporary = crate::accounts::passwords::temporary::assign(&state, &user_id).await?;
     crate::accounts::sessions::end_all_sessions(&state, &user_id, None).await?;
     crate::sharing::access::revoke_user_sessions(&state, &user_id).await;
     audit::record(&state, &requester_id, &client, "user.temporary_password", &username, "").await;

@@ -4,7 +4,7 @@ use uuid::Uuid;
 use super::{internal_error, ApiError};
 use crate::db::{sql, timestamp_now};
 use crate::desktop::devices::{notify_devices, DeviceEvent};
-use crate::drive::project_paths::clean_project_path;
+use crate::drive::projects::paths::clean_project_path;
 use crate::drive::projects::{decode_text_blob, encode_text_blob};
 use crate::models::{Document, Project};
 use crate::realtime::live_documents;

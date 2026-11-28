@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use super::format::{render_library, BibliographyFormat};
 use super::targets::{clean_file_name, editable_target, write_text, Target};
-use super::zotero_account::require_credentials;
+use super::zotero::account::require_credentials;
 use super::{internal_error, zotero, ApiError};
 use crate::accounts::signed_in::SignedInUser;
 use crate::db::{sql, timestamp_now};

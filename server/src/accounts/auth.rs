@@ -7,7 +7,7 @@ use axum_extra::extract::cookie::{CookieJar, SignedCookieJar};
 use uuid::Uuid;
 
 use crate::{
-    accounts::{auth_settings, avatars, client_info::ClientInfo, lookup, passwords, sessions, sign_in, temporary_password, verification},
+    accounts::{auth_settings, avatars, client_info::ClientInfo, lookup, passwords, sessions, sign_in, verification},
     models::{User, UserProfile, RegisterRequest, LoginRequest, ChangePasswordRequest, UpdateProfileRequest},
     AppState,
 };
@@ -112,7 +112,7 @@ pub async fn login(
     state.login_guard.record_success(LOGIN_SCOPE, &payload.email);
     let change_password = user.password_change_required != 0;
     if change_password {
-        temporary_password::redeem(&state, &user).await?;
+        passwords::temporary::redeem(&state, &user).await?;
     }
     sign_in::complete(&state, jar, &user, sign_in::FirstStep::Password, change_password, &client).await
 }

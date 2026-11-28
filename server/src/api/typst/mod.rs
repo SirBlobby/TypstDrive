@@ -9,7 +9,7 @@ use axum::Json;
 use crate::api::authentication::{authenticate, ApiCaller, ApiScope};
 use crate::api::options::{bad_request, check_length, page_image, RenderFormat, PAGED_FORMATS};
 use crate::api::render::InlineFile;
-use crate::api::source_render::{check_job, render_job, Language, SourceJob};
+use crate::api::render::source::{check_job, render_job, Language, SourceJob};
 use crate::AppState;
 use request::{CheckRequest, MathRequest, SnippetRequest};
 use wrap::{Layout, Wrapped, WIDTH_UNITS};

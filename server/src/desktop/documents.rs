@@ -1,5 +1,5 @@
 use super::*;
-use super::project_files::{ConflictResponse, PushFileResponse, PushOutcome};
+use super::projects::files::{ConflictResponse, PushFileResponse, PushOutcome};
 use super::projects::ProjectSummary;
 use crate::db::sql;
 

@@ -2,9 +2,8 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use crate::compile::compiler::{run_blocking, JobError, ClickTarget, CompileFailure, PageOutput, PagePoint, ProjectInput, TypstCompiler};
-use crate::compile::latex::is_latex_path;
-use crate::compile::latex_policy;
-use crate::compile::latex_preview::{chosen_page_input, pdf_page_count, source_stats, PageChoice};
+use crate::compile::latex::{self, is_latex_path};
+use crate::compile::latex::preview::{chosen_page_input, pdf_page_count, source_stats, PageChoice};
 use crate::compile::tectonic::{compile_to_pdf, LatexError};
 use crate::metrics::{self, Metric};
 
@@ -67,7 +66,7 @@ pub fn is_latex(input: &ProjectInput) -> bool {
 }
 
 pub async fn latex_pdf(input: &ProjectInput) -> Result<Vec<u8>, RenderFailure> {
-    if !latex_policy::is_enabled() {
+    if !latex::policy::is_enabled() {
         return Err(RenderFailure::LatexTurnedOff);
     }
     compile_to_pdf(&input.entrypoint, input.files.clone()).await.map_err(|errors| RenderFailure::Latex {

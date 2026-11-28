@@ -292,8 +292,8 @@ pub async fn yjs_handler(
 
         if let Some(editor_id) = user_id.as_deref().filter(|_| edited_flag.load(Ordering::SeqCst)) {
             match project_of_room(&room_id) {
-                Some(project_id) => crate::drive::project_versions::save_when_leaving(&state, project_id, editor_id).await,
-                None => crate::drive::versions::save_when_leaving(&state, &room_id, editor_id).await,
+                Some(project_id) => crate::drive::projects::versions::save_when_leaving(&state, project_id, editor_id).await,
+                None => crate::drive::documents::versions::save_when_leaving(&state, &room_id, editor_id).await,
             }
         }
         rooms::leave(&state, &room_id).await;

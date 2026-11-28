@@ -11,7 +11,7 @@ use crate::db::sql;
 use crate::drive::comments::{document_comments, CommentView};
 use crate::drive::people::PersonSummary;
 use crate::drive::suggestions::{document_suggestions, SuggestionView};
-use crate::drive::versions::{current_text, find_version, list_versions, VersionView};
+use crate::drive::documents::versions::{current_text, find_version, list_versions, VersionView};
 use crate::AppState;
 
 #[derive(Serialize, FromRow)]

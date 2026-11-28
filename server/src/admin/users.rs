@@ -97,7 +97,7 @@ pub async fn create_user(
         Err(err) => return Err(crate::server_errors::hidden(err)),
     }
 
-    let temporary = crate::accounts::temporary_password::assign(&state, &user_id).await?;
+    let temporary = crate::accounts::passwords::temporary::assign(&state, &user_id).await?;
     let user = find_user(&state, &user_id)
         .await
         .map_err(crate::server_errors::hidden)?

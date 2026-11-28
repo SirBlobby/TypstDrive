@@ -20,7 +20,6 @@ pub mod devices;
 pub mod session;
 pub mod link_codes;
 pub mod projects;
-pub mod project_files;
 pub mod folders;
 pub mod documents;
 pub mod files;

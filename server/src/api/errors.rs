@@ -130,7 +130,7 @@ pub fn failure_report(source: Option<&str>, failure: RenderFailure) -> FailureRe
         RenderFailure::Latex { entrypoint, problems } => FailureReport::Compile(latex_error_report(&entrypoint, problems)),
         RenderFailure::Unsupported(message) => FailureReport::Compile(CompileErrorResponse { error: message, details: Vec::new() }),
         RenderFailure::LatexTurnedOff => {
-            FailureReport::Other((StatusCode::FORBIDDEN, crate::compile::latex_policy::TURNED_OFF_MESSAGE).into_response())
+            FailureReport::Other((StatusCode::FORBIDDEN, crate::compile::latex::policy::TURNED_OFF_MESSAGE).into_response())
         }
         RenderFailure::Stopped => {
             FailureReport::Other((StatusCode::INTERNAL_SERVER_ERROR, "Compilation stopped unexpectedly").into_response())

@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::repo_settings::RepoUrl;
 use super::ApiError;
-use crate::drive::project_paths::clean_project_path;
+use crate::drive::projects::paths::clean_project_path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Provider {
