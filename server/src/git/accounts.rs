@@ -101,7 +101,7 @@ pub async fn saved_account(state: &AppState, user_id: &str, provider: Provider, 
 }
 
 pub async fn attach_saved_account(state: &AppState, user_id: &str, link: &mut GitLink) -> Result<bool, ApiError> {
-    if link.token.is_some() || link.provider == Provider::Generic {
+    if link.token.is_some() || !matches!(link.provider, Provider::Github | Provider::Gitlab) {
         return Ok(false);
     }
     let Some(account) = saved_account(state, user_id, link.provider, &link.url).await? else {

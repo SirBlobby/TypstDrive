@@ -46,6 +46,9 @@ impl GitPolicy {
         if provider == Provider::Generic && !self.generic_hosts_enabled {
             return Err((StatusCode::FORBIDDEN, "Only GitHub and GitLab repositories can be linked on this server".to_string()));
         }
+        if provider == Provider::Ssh && !self.ssh_enabled {
+            return Err((StatusCode::FORBIDDEN, "SSH is turned off on this server".to_string()));
+        }
         Ok(())
     }
 }
@@ -104,6 +107,13 @@ mod tests {
         assert!(policy(true, true).check_ssh_keys().is_ok());
         assert_eq!(policy(true, false).check_ssh_keys().unwrap_err().0, StatusCode::FORBIDDEN);
         assert_eq!(policy(false, true).check_ssh_keys().unwrap_err().0, StatusCode::FORBIDDEN);
+    }
+
+    #[test]
+    fn ssh_provider_follows_ssh_setting() {
+        let policy = |generic_hosts_enabled, ssh_enabled| GitPolicy { enabled: true, generic_hosts_enabled, ssh_enabled };
+        assert_eq!(policy(true, false).check_provider(Provider::Ssh).unwrap_err().0, StatusCode::FORBIDDEN);
+        assert!(policy(false, true).check_provider(Provider::Ssh).is_ok());
     }
 
     #[test]

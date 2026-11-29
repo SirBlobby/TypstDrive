@@ -165,7 +165,7 @@ fn link_from_row(state: &AppState, row: LinkRow) -> Result<GitLink, ApiError> {
     };
     Ok(GitLink {
         provider: Provider::parse(&provider).ok_or_else(broken)?,
-        url: RepoUrl::parse(&repo_url).map_err(|_| broken())?,
+        url: RepoUrl::parse_any(&repo_url).map_err(|_| broken())?,
         token,
         account_username: account_id.as_ref().and(account_username),
         account_id,
@@ -200,11 +200,12 @@ pub async fn require_link(state: &AppState, project_id: &str) -> Result<GitLink,
 }
 
 fn link_from_request(project_id: &str, payload: &LinkRequest) -> Result<GitLink, ApiError> {
-    let url = RepoUrl::parse(&payload.repo_url)?;
+    let url = RepoUrl::parse_any(&payload.repo_url)?;
     let provider = match payload.provider.as_deref().filter(|provider| !provider.is_empty() && *provider != "auto") {
         Some(provider) => Provider::parse(provider).ok_or((StatusCode::BAD_REQUEST, "Unknown Git host type".to_string()))?,
         None => Provider::detect(&url),
     };
+    remote::check_address(provider, &url)?;
     Ok(GitLink {
         project_id: project_id.to_string(),
         provider,
