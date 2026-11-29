@@ -14,6 +14,7 @@ export type GitLink = {
     folder: string;
     username: string | null;
     has_token: boolean;
+    can_push: boolean;
     account_username: string | null;
     excluded_paths: string[];
     base_commit: string | null;

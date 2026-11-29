@@ -78,6 +78,7 @@ pub struct LinkView {
     pub folder: String,
     pub username: Option<String>,
     pub has_token: bool,
+    pub can_push: bool,
     pub account_username: Option<String>,
     pub excluded_paths: Vec<String>,
     pub base_commit: Option<String>,
@@ -141,6 +142,7 @@ impl GitLink {
 
     pub fn view(&self, can_manage: bool, viewer_id: &str) -> LinkView {
         let is_ssh = self.url.is_ssh();
+        let ssh_key_missing = is_ssh && (self.ssh_key_user_id.is_none() || self.ssh_private_key.is_none());
         LinkView {
             provider: self.provider.as_str(),
             repo_url: self.url.text.clone(),
@@ -148,6 +150,7 @@ impl GitLink {
             folder: self.folder.clone(),
             username: self.username.clone(),
             has_token: self.token.is_some(),
+            can_push: self.token.is_some() || (is_ssh && !ssh_key_missing),
             account_username: self.account_username.clone(),
             excluded_paths: self.excluded_paths.clone(),
             base_commit: self.base_commit.clone(),
@@ -157,7 +160,7 @@ impl GitLink {
             host_key_fingerprint: self.host_key.as_deref().and_then(host_key_fingerprint),
             ssh_key_user_name: self.ssh_key_user_name.clone(),
             ssh_key_is_mine: is_ssh && self.ssh_key_user_id.as_deref() == Some(viewer_id),
-            ssh_key_missing: is_ssh && (self.ssh_key_user_id.is_none() || self.ssh_private_key.is_none()),
+            ssh_key_missing,
         }
     }
 }
@@ -594,5 +597,16 @@ mod tests {
         assert!(view.ssh_key_is_mine && !view.ssh_key_missing);
         assert!(view.host_key_fingerprint.is_some());
         assert!(!ssh_link().view(true, "bob").ssh_key_is_mine);
+    }
+
+    #[test]
+    fn views_tell_whether_pushing_works() {
+        assert!(ssh_link().view(true, "bob").can_push);
+        let mut missing = ssh_link();
+        missing.ssh_private_key = None;
+        assert!(!missing.view(true, "alice").can_push);
+        assert!(!https_link().view(true, "alice").can_push);
+        let with_token = GitLink { token: Some("token".to_string()), ..https_link() };
+        assert!(with_token.view(true, "alice").can_push);
     }
 }

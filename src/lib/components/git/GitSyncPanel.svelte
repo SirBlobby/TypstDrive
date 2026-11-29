@@ -96,7 +96,9 @@
                 {#if link.last_synced_at}· Synced {formatDate(link.last_synced_at)}{/if}
                 {#if link.account_username}· As {link.account_username}{/if}
             </p>
-            {#if !link.has_token}
+            {#if link.ssh_key_missing}
+                <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">This repository was linked with an SSH key that no longer exists. A project owner can switch the link to their own key in the link settings.</p>
+            {:else if !link.can_push}
                 <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">No access token is saved, so changes cannot be pushed.</p>
             {/if}
         </div>
@@ -144,7 +146,7 @@
                     <p class="text-xs text-amber-600 dark:text-amber-400">Pull the new commits before pushing.</p>
                 {/if}
                 <div class="flex justify-end">
-                    <button onclick={push} disabled={busy !== null || changes.behind || selected.length === 0 || !commitMessage.trim() || !link.has_token} class="flex items-center gap-1.5 rounded-md bg-[var(--color-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60">
+                    <button onclick={push} disabled={busy !== null || changes.behind || selected.length === 0 || !commitMessage.trim() || !link.can_push} class="flex items-center gap-1.5 rounded-md bg-[var(--color-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60">
                         <Icon icon={busy === 'push' ? 'mdi:loading' : 'mdi:upload'} class="text-base {busy === 'push' ? 'animate-spin' : ''}" />
                         Commit and push {selected.length} {selected.length === 1 ? 'file' : 'files'}
                     </button>
