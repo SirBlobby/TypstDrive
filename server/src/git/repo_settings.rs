@@ -18,7 +18,6 @@ pub struct RepoUrl {
     pub authority: String,
     pub path: String,
     pub text: String,
-    pub user: Option<String>,
 }
 
 fn is_safe_segment(segment: &str) -> bool {
@@ -64,7 +63,6 @@ impl RepoUrl {
             authority: authority.to_ascii_lowercase(),
             path: path.to_string(),
             text: format!("{scheme}://{}/{full_path}", authority.to_ascii_lowercase()),
-            user: None,
         })
     }
 
@@ -80,7 +78,7 @@ impl RepoUrl {
             return Err(invalid("Enter only the server address, like gitlab.example.com"));
         }
         let authority = authority.to_ascii_lowercase();
-        Ok(Self { scheme: scheme.to_string(), text: format!("{scheme}://{authority}"), authority, path: String::new(), user: None })
+        Ok(Self { scheme: scheme.to_string(), text: format!("{scheme}://{authority}"), authority, path: String::new() })
     }
 
     pub fn is_ssh(&self) -> bool {
@@ -155,7 +153,7 @@ impl RepoUrl {
 
         let authority = authority.to_ascii_lowercase();
         let text = if is_url { format!("ssh://{user}@{authority}/{typed_path}") } else { format!("{user}@{authority}:{typed_path}") };
-        Ok(Self { scheme: "ssh".to_string(), authority, path: path.to_string(), text, user: Some(user.to_string()) })
+        Ok(Self { scheme: "ssh".to_string(), authority, path: path.to_string(), text })
     }
 
     pub fn host_name(&self) -> &str {
@@ -264,7 +262,7 @@ mod tests {
     fn parses_ssh_addresses() {
         let scp = RepoUrl::parse_any("git@GitHub.com:owner/repo.git").unwrap();
         assert!(scp.is_ssh());
-        assert_eq!((scp.user.as_deref(), scp.authority.as_str(), scp.path.as_str()), (Some("git"), "github.com", "owner/repo"));
+        assert_eq!((scp.authority.as_str(), scp.path.as_str()), ("github.com", "owner/repo"));
         assert_eq!(scp.text, "git@github.com:owner/repo.git");
         assert_eq!(scp.host_and_port(), "github.com:22");
 
@@ -272,7 +270,7 @@ mod tests {
         assert_eq!(full.host_and_port(), "git.example.com:2222");
         assert_eq!(full.text, "ssh://deploy@git.example.com:2222/srv/paper");
 
-        assert_eq!(RepoUrl::parse_any("example.com:repo.git").unwrap().user.as_deref(), Some("git"));
+        assert_eq!(RepoUrl::parse_any("example.com:repo.git").unwrap().text, "git@example.com:repo.git");
         assert_eq!(RepoUrl::parse_any("git@example.com:/abs/repo.git").unwrap().text, "git@example.com:/abs/repo.git");
         assert!(!RepoUrl::parse_any("https://github.com/a/b").unwrap().is_ssh());
         assert_eq!(RepoUrl::parse_any("ssh://git@[::1]:2222/r").unwrap().host_and_port(), "[::1]:2222");
