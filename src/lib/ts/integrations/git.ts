@@ -125,6 +125,12 @@ export const connectGitAccount = (provider: GitAccountProvider, server: string, 
     request<GitAccount[]>('/api/git/accounts', 'POST', { provider, server, token });
 export const deleteGitAccount = (accountId: string) => request<void>(`/api/git/accounts/${accountId}`, 'DELETE');
 
+export type GitSshKey = { public_key: string; fingerprint: string; created_at: string };
+
+export const fetchGitSshKey = () => request<GitSshKey | null>('/api/git/ssh-key');
+export const createGitSshKey = () => request<GitSshKey>('/api/git/ssh-key', 'POST');
+export const deleteGitSshKey = () => request<void>('/api/git/ssh-key', 'DELETE');
+
 export const fetchGitAdminPolicy = () => request<GitPolicy>('/api/admin/git-policy');
 export const saveGitAdminPolicy = (policy: GitPolicy) => request<GitPolicy>('/api/admin/git-policy', 'PUT', policy);
 
