@@ -75,10 +75,16 @@ async fn key_comment(state: &AppState, user_id: &str) -> Result<String, ApiError
         let host = host.rsplit_once(':').filter(|(_, port)| port.chars().all(|c| c.is_ascii_digit())).map_or(host, |(name, _)| name);
         (!host.is_empty()).then(|| host.to_string())
     });
-    Ok(match host {
+    Ok(comment_text(&username, host.as_deref()))
+}
+
+// The comment ends the one-line public key, so a space or newline in a username would break it.
+fn comment_text(username: &str, host: Option<&str>) -> String {
+    let username: String = username.chars().filter(|character| character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-')).collect();
+    match host {
         Some(host) => format!("typstdrive-{username}@{host}"),
         None => format!("typstdrive-{username}"),
-    })
+    }
 }
 
 pub async fn get_key(State(state): State<AppState>, SignedInUser(user_id): SignedInUser) -> Result<Json<Option<SshKeyView>>, ApiError> {
@@ -142,6 +148,15 @@ mod tests {
         let parsed = PrivateKey::from_openssh(&key.private_key).unwrap();
         assert_eq!(parsed.public_key().fingerprint(HashAlg::Sha256).to_string(), key.fingerprint);
         assert_ne!(generate("x").unwrap().private_key, key.private_key);
+    }
+
+    #[test]
+    fn keeps_key_comments_on_one_word() {
+        assert_eq!(comment_text("alice.b_c-1", Some("drive.example")), "typstdrive-alice.b_c-1@drive.example");
+        assert_eq!(comment_text("eve\nssh-ed25519 AAAA x@y", None), "typstdrive-evessh-ed25519AAAAxy");
+        let key = generate(&comment_text("bad name\r\n", Some("drive.example"))).unwrap();
+        assert_eq!(key.public_key.split(' ').count(), 3);
+        assert!(!key.public_key.contains('\n'));
     }
 
     #[test]
