@@ -24,13 +24,15 @@ Only the project owner can link a repository.
 
 1. Paste the address of the repository, such as `https://github.com/owner/paper`.
 2. Pick the branch, and the folder that holds the document. Leave the folder empty to use the whole repository.
-3. Paste an access token. Public repositories can be pulled without one, but pushing always needs a token.
+3. Paste an access token, or pick **SSH** to use your SSH key instead (see [Link over SSH](#link-over-ssh)). Public repositories can be pulled without a token, but pushing always needs a token or an SSH key.
 4. Choose **Check repository**. TypstDrive lists the files it will import, the files it skips, and which project files will be replaced or removed.
 5. Choose **Link and import**.
 
 If the import would go over your storage space, the check lists the largest files so you can exclude them.
 
 ### Access tokens
+
+HTTPS links need a token to push. SSH links use your SSH key instead and need no token.
 
 | Host | Token |
 |---|---|
@@ -54,6 +56,28 @@ When you link or import a repository on that server and leave the token field em
 Saved tokens are never sent back to your browser; only the last four characters are shown so you can tell them apart.
 
 For GitHub Enterprise or a self-hosted GitLab, pick **GitHub** or **GitLab** as the host so TypstDrive uses their web API. Any other server is reached with Git itself.
+
+## Link over SSH
+
+Some servers only accept SSH. TypstDrive can link and import over SSH with a key it creates for you. The private key stays on the server; you only ever see the public key.
+
+1. Open **Settings → Git** and choose **Create SSH key** in the **SSH key** card. You get one ed25519 key, used for every SSH server.
+2. Choose **Copy** and add the public key to your account on the Git server:
+    - GitHub: **Settings → SSH and GPG keys**
+    - GitLab: **Preferences → SSH Keys**
+    - Gitea and Forgejo: **Settings → SSH / GPG Keys**
+3. In the link form or **New → From Git**, paste an SSH address such as `git@example.com:owner/repository.git` or `ssh://git@example.com:2222/owner/repository.git`. With the host type on **Auto**, an SSH address is recognised. You can also pick **SSH** as the host type.
+4. Choose **Check repository**. Next to the file list TypstDrive shows the **Server key** fingerprint. Compare it with the fingerprint your Git server publishes, then choose **Link and import** or **Import project**. That confirms the server key.
+
+Every later sync only connects if the server presents the same key. If it does not, syncing stops with a message that the server key changed.
+
+SSH links always use Git itself, also for github.com. They need no token and no saved account. Port 22 (or the port in the address) must be reachable from the TypstDrive server.
+
+Editors of the project pull and push with the SSH key of the person the link uses, and their commits carry their own name and email address. **Link settings** shows whose key that is. If that person leaves, loses access or replaces their key, any project owner can choose **Use my SSH key** to switch the link to their own key. Nothing is re-imported.
+
+If a server legitimately changes its key, choose **Check server key again** in **Link settings**. It shows the old and new fingerprints, and the new key is saved only after you confirm.
+
+**Replace key** in **Settings → Git** makes a new key. Repositories linked with the old one stop syncing until you add the new public key to the Git server. **Delete key** removes it.
 
 ## Pull and push
 

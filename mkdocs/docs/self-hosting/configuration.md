@@ -109,6 +109,8 @@ See [Bigger installs](scaling.md).
 |---|---|---|
 | `GIT_CACHE_DIR` | system temp folder | Where partial clones of repositories on servers other than GitHub and GitLab are kept. It is a disposable cache of a few MB per linked project. The Docker image uses `/data/git-cache`. |
 
+Linking over SSH needs the OpenSSH client (`ssh` and `ssh-keyscan`) on the server's `PATH`. The Docker image includes it; for installs outside Docker, install the `openssh-client` package or your system's equivalent. Outbound port 22, or the port in the repository address, must be open.
+
 ## Typst compiles
 
 Typst keeps in memory what it learnt from earlier compiles, so an edit recompiles only what changed. TypstDrive drops what no document has used for a while, and trims it when the server uses too much memory.
