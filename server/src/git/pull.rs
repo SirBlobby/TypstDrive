@@ -146,7 +146,7 @@ pub async fn pull_into_project(state: &AppState, input: PullInput<'_>) -> Result
         .into_iter()
         .filter(|entry| matches!(changes.get(&entry.path), Some(ChangeKind::Added | ChangeKind::Modified)))
         .collect();
-    let (downloads, too_large) = download(&link.remote()?, head, wanted).await?;
+    let (downloads, too_large) = download(&link.remote(user_id)?, head, wanted).await?;
 
     let mut outcome = PullOutcome { too_large, ..PullOutcome::default() };
     let mut actions = Vec::new();
@@ -220,7 +220,7 @@ pub async fn pull(
     check_rate(&user_id)?;
     let _guard = lock_project(&project_id)?;
 
-    let repo = link.remote()?;
+    let repo = link.remote(&user_id)?;
     let head = remote::head(&repo).await?;
     if link.base_commit.as_deref() == Some(head.as_str()) {
         let outcome = PullOutcome { applied: true, ..PullOutcome::default() };

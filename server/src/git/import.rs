@@ -45,11 +45,12 @@ fn sorted(mut paths: Vec<String>) -> Vec<String> {
 pub async fn preview_import(
     state: &AppState,
     owner_id: &str,
+    user_id: &str,
     local: &HashMap<String, LocalFile>,
     link: &GitLink,
     replace_project_files: bool,
 ) -> Result<(ImportPreview, Vec<RemoteEntry>), ApiError> {
-    let repo = link.remote()?;
+    let repo = link.remote(user_id)?;
     let rules = link.rules();
     let commit = remote::head(&repo).await?;
     let listed = remote::list_files(&repo, &commit).await?;

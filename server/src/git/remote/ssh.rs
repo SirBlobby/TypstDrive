@@ -194,7 +194,7 @@ mod tests {
     #[test]
     fn removes_key_directory_on_drop() {
         let root = tempfile::tempdir().unwrap();
-        let access = SshAccess { private_key: "KEY\n".into(), host_key: "ssh-ed25519 AAAA".into(), key_user_name: "alice".into() };
+        let access = SshAccess { private_key: "KEY\n".into(), host_key: "ssh-ed25519 AAAA".into(), key_user_name: "alice".into(), caller_is_key_user: false };
         let session = SshSession::create(root.path(), &access, "git.example.com").unwrap();
         let dir = session.key_path().parent().unwrap().to_path_buf();
         assert_eq!(std::fs::read_to_string(session.known_hosts_path()).unwrap(), "git.example.com ssh-ed25519 AAAA\n");

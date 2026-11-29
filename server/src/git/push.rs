@@ -67,7 +67,7 @@ pub async fn push(
     check_rate(&user_id)?;
     let _guard = lock_project(&project_id)?;
 
-    let repo = link.remote()?;
+    let repo = link.remote(&user_id)?;
     let head = remote::head(&repo).await?;
     let base_commit = link.base_commit.clone().unwrap_or_default();
     if head != base_commit {

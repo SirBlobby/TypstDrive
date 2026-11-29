@@ -69,12 +69,13 @@ pub struct SshAccess {
     pub private_key: String,
     pub host_key: String,
     pub key_user_name: String,
+    pub caller_is_key_user: bool,
 }
 
 // Written by hand so the private key never reaches a log.
 impl std::fmt::Debug for SshAccess {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.debug_struct("SshAccess").field("host_key", &self.host_key).field("key_user_name", &self.key_user_name).finish_non_exhaustive()
+        formatter.debug_struct("SshAccess").field("host_key", &self.host_key).field("key_user_name", &self.key_user_name).field("caller_is_key_user", &self.caller_is_key_user).finish_non_exhaustive()
     }
 }
 

@@ -65,7 +65,7 @@ async fn delete_project(state: &AppState, project_id: &str) {
 }
 
 async fn link_and_import(state: &AppState, project: &Project, link: &GitLink, user_id: &str) -> Result<(), ApiError> {
-    let (preview, entries) = preview_import(state, &project.owner_id, &HashMap::new(), link, true).await?;
+    let (preview, entries) = preview_import(state, &project.owner_id, user_id, &HashMap::new(), link, true).await?;
     save_new_link(state, link, user_id).await?;
     import_repository(state, project, link, &preview.commit, entries, true, user_id).await
 }
@@ -80,7 +80,7 @@ pub async fn preview_new_project(
     let mut link = link_for_user(&state, &cache_name, &payload, &user_id).await?;
     load_policy(&state).await.check_provider(link.provider)?;
     ensure_host_key(&mut link).await?;
-    let result = preview_import(&state, &user_id, &HashMap::new(), &link, true).await;
+    let result = preview_import(&state, &user_id, &user_id, &HashMap::new(), &link, true).await;
     remote::forget_cache(&cache_name);
     Ok(Json(result?.0))
 }

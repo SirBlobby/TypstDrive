@@ -179,6 +179,9 @@ fn ssh_failure(mentions: impl Fn(&[&str]) -> bool, repo: &RemoteRepo) -> Option<
         return Some(ssh::not_installed());
     }
     if mentions(&["permission denied (publickey"]) {
+        if repo.ssh.as_ref().is_some_and(|access| access.caller_is_key_user) {
+            return Some((StatusCode::FORBIDDEN, "The Git server did not accept your TypstDrive SSH key. Add it to your account on the Git server; you find it in Settings, Git.".to_string()));
+        }
         let key_user = repo.ssh.as_ref().map_or("the key user", |access| access.key_user_name.as_str());
         return Some((StatusCode::FORBIDDEN, format!("The Git server did not accept the TypstDrive SSH key of {key_user}. They can add it to the Git server from Settings, Git, or a project owner can switch the link to their own key in the link settings.")));
     }
@@ -435,7 +438,7 @@ mod tests {
             username: None,
             token: None,
             cache_name: "test".to_string(),
-            ssh: Some(SshAccess { private_key: "KEY\n".into(), host_key: "ssh-ed25519 AAAA".into(), key_user_name: "alice".into() }),
+            ssh: Some(SshAccess { private_key: "KEY\n".into(), host_key: "ssh-ed25519 AAAA".into(), key_user_name: "alice".into(), caller_is_key_user: false }),
         }
     }
 
@@ -460,9 +463,16 @@ mod tests {
 
     #[test]
     fn maps_rejected_ssh_keys() {
-        let (status, message) = failure(b"git@example.com: Permission denied (publickey).", &ssh_repo());
+        let stderr = b"git@example.com: Permission denied (publickey).";
+        let (status, message) = failure(stderr, &ssh_repo());
         assert_eq!(status, StatusCode::FORBIDDEN);
-        assert!(message.contains("alice") && !message.contains("access token"));
+        assert!(message.contains("alice") && message.contains("switch the link to their own key") && !message.contains("access token"));
+
+        let mut own = ssh_repo();
+        own.ssh.as_mut().unwrap().caller_is_key_user = true;
+        let (status, message) = failure(stderr, &own);
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        assert_eq!(message, "The Git server did not accept your TypstDrive SSH key. Add it to your account on the Git server; you find it in Settings, Git.");
     }
 
     #[test]

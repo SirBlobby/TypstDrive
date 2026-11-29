@@ -127,7 +127,7 @@ impl GitLink {
         FileRules::new(self.excluded_paths.clone())
     }
 
-    pub fn remote(&self) -> Result<RemoteRepo, ApiError> {
+    pub fn remote(&self, viewer_id: &str) -> Result<RemoteRepo, ApiError> {
         Ok(RemoteRepo {
             provider: self.provider,
             url: self.url.clone(),
@@ -136,7 +136,7 @@ impl GitLink {
             username: self.username.clone(),
             token: self.token.clone(),
             cache_name: self.project_id.clone(),
-            ssh: ssh_access(self)?,
+            ssh: ssh_access(self, viewer_id)?,
         })
     }
 
@@ -165,11 +165,11 @@ impl GitLink {
     }
 }
 
-pub fn ssh_access(link: &GitLink) -> Result<Option<SshAccess>, ApiError> {
+pub fn ssh_access(link: &GitLink, viewer_id: &str) -> Result<Option<SshAccess>, ApiError> {
     if !link.url.is_ssh() {
         return Ok(None);
     }
-    let (Some(_), Some(private_key)) = (&link.ssh_key_user_id, &link.ssh_private_key) else {
+    let (Some(key_user_id), Some(private_key)) = (&link.ssh_key_user_id, &link.ssh_private_key) else {
         return Err((StatusCode::CONFLICT, MISSING_SSH_KEY.to_string()));
     };
     let host_key = link.host_key.clone().ok_or((StatusCode::CONFLICT, "Check the Git server's key before linking.".to_string()))?;
@@ -177,6 +177,7 @@ pub fn ssh_access(link: &GitLink) -> Result<Option<SshAccess>, ApiError> {
         private_key: private_key.clone(),
         host_key,
         key_user_name: link.ssh_key_user_name.clone().unwrap_or_else(|| "the key user".to_string()),
+        caller_is_key_user: key_user_id == viewer_id,
     }))
 }
 
@@ -395,7 +396,7 @@ pub async fn preview_link(
     let _guard = lock_project(&project_id)?;
     ensure_host_key(&mut link).await?;
     let local = local_files::load(&state, &project_id, &link.rules()).await?;
-    let (preview, _) = preview_import(&state, &access.project.owner_id, &local, &link, payload.replace_project_files.unwrap_or(true)).await?;
+    let (preview, _) = preview_import(&state, &access.project.owner_id, &user_id, &local, &link, payload.replace_project_files.unwrap_or(true)).await?;
     Ok(Json(preview))
 }
 
@@ -419,7 +420,7 @@ pub async fn create_link(
 
     let replace_project_files = payload.replace_project_files.unwrap_or(true);
     let local = local_files::load(&state, &project_id, &link.rules()).await?;
-    let (preview, entries) = preview_import(&state, &access.project.owner_id, &local, &link, replace_project_files).await?;
+    let (preview, entries) = preview_import(&state, &access.project.owner_id, &user_id, &local, &link, replace_project_files).await?;
     save_new_link(&state, &link, &user_id).await?;
     if let Err(error) = import_repository(&state, &access.project, &link, &preview.commit, entries, replace_project_files, &user_id).await {
         let _ = delete_link_rows(&state, &project_id).await;
@@ -563,11 +564,18 @@ mod tests {
     fn ssh_access_reports_missing_key() {
         let mut link = ssh_link();
         link.ssh_private_key = None;
-        let (status, message) = ssh_access(&link).unwrap_err();
+        let (status, message) = ssh_access(&link, "alice").unwrap_err();
         assert_eq!(status, StatusCode::CONFLICT);
         assert!(message.contains("no longer exists"));
         link.ssh_key_user_id = None;
-        assert!(ssh_access(&link).unwrap_err().1.contains("no longer exists"));
+        assert!(ssh_access(&link, "alice").unwrap_err().1.contains("no longer exists"));
+    }
+
+    #[test]
+    fn ssh_access_tells_whether_the_caller_owns_the_key() {
+        assert!(ssh_access(&ssh_link(), "alice").unwrap().unwrap().caller_is_key_user);
+        assert!(!ssh_access(&ssh_link(), "bob").unwrap().unwrap().caller_is_key_user);
+        assert!(ssh_access(&https_link(), "alice").unwrap().is_none());
     }
 
     #[test]
