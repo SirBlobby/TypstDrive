@@ -66,7 +66,7 @@ Some servers only accept SSH. TypstDrive can link and import over SSH with a key
     - GitHub: **Settings → SSH and GPG keys**
     - GitLab: **Preferences → SSH Keys**
     - Gitea and Forgejo: **Settings → SSH / GPG Keys**
-3. In the link form or **New → From Git**, paste an SSH address such as `git@example.com:owner/repository.git` or `ssh://git@example.com:2222/owner/repository.git`. With the host type on **Auto**, an SSH address is recognised. You can also pick **SSH** as the host type.
+3. In the link form or **New → From Git**, paste an SSH address such as `git@example.com:owner/repository.git` or `ssh://git@example.com:2222/owner/repository.git`. With **Host** set to **Detect from address**, an SSH address is recognised. You can also pick **SSH** as the host.
 4. Choose **Check repository**. Next to the file list TypstDrive shows the **Server key** fingerprint. Compare it with the fingerprint your Git server publishes, then choose **Link and import** or **Import project**. That confirms the server key.
 
 Every later sync only connects if the server presents the same key. If it does not, syncing stops with a message that the server key changed.
