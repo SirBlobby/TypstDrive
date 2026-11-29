@@ -83,7 +83,10 @@
 {#if !policy}
     <p class="flex items-center gap-2 text-sm text-[var(--color-ink-muted)]"><Icon icon="mdi:loading" class="animate-spin" /> Loading...</p>
 {:else if !policy.enabled}
-    <p class="text-sm text-[var(--color-ink-muted)]">An administrator has turned off Git sync on this server.</p>
+    <div class="flex flex-col gap-6">
+        <p class="text-sm text-[var(--color-ink-muted)]">An administrator has turned off Git sync on this server.</p>
+        <SshKeyCard sshEnabled={false} />
+    </div>
 {:else}
     <div class="flex flex-col gap-6">
         <SshKeyCard sshEnabled={policy?.ssh_enabled ?? false} />
