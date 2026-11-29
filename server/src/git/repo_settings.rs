@@ -119,10 +119,28 @@ impl RepoUrl {
         }
 
         let host_is_safe = is_safe_authority(authority) && authority.starts_with(|character: char| character.is_ascii_alphanumeric() || character == '[');
-        if !host_is_safe || (!is_url && authority.contains(['[', ']'])) {
+        if !host_is_safe {
             return Err(invalid("The repository address has an unsupported host name"));
         }
-        if let Some((_, port)) = authority.rsplit_once(':').filter(|_| !authority.ends_with(']')) {
+        // Brackets only wrap an IPv6 address and an unbracketed host has at most one colon (the port), so git and TypstDrive read the same host.
+        let bad_host = || invalid("The repository address has an unsupported host name");
+        let (host, port) = if let Some(rest) = authority.strip_prefix('[') {
+            let (address, after) = rest.split_once(']').ok_or_else(bad_host)?;
+            if address.parse::<std::net::Ipv6Addr>().is_err() {
+                return Err(bad_host());
+            }
+            let port = if after.is_empty() { None } else { Some(after.strip_prefix(':').ok_or_else(bad_host)?) };
+            (address, port)
+        } else {
+            match authority.split_once(':') {
+                Some((host, port)) => (host, Some(port)),
+                None => (authority, None),
+            }
+        };
+        if (!authority.starts_with('[') && host.contains([':', '[', ']'])) || (!is_url && port.is_some()) {
+            return Err(bad_host());
+        }
+        if let Some(port) = port {
             let valid_port = port.len() <= 5 && port.chars().all(|character| character.is_ascii_digit()) && port.parse::<u16>().is_ok_and(|port| port > 0);
             if !valid_port {
                 return Err(invalid("The repository address has an unsupported port"));
@@ -257,6 +275,7 @@ mod tests {
         assert_eq!(RepoUrl::parse_any("example.com:repo.git").unwrap().user.as_deref(), Some("git"));
         assert_eq!(RepoUrl::parse_any("git@example.com:/abs/repo.git").unwrap().text, "git@example.com:/abs/repo.git");
         assert!(!RepoUrl::parse_any("https://github.com/a/b").unwrap().is_ssh());
+        assert_eq!(RepoUrl::parse_any("ssh://git@[::1]:2222/r").unwrap().host_and_port(), "[::1]:2222");
         assert_eq!(RepoUrl::parse_any("ssh://host.example/a/b").unwrap().text, "ssh://git@host.example/a/b");
     }
 
@@ -272,6 +291,11 @@ mod tests {
             "git'@host:repo",
             "ssh://git@host:99999/repo",
             "git@host:",
+            "ssh://git@[-x]/r",
+            "ssh://git@a]b/r",
+            "ssh://git@fe80::1/r",
+            "ssh://git@[]/r",
+            "ssh://git@[a/r",
         ] {
             assert!(RepoUrl::parse_any(input).is_err(), "{input}");
         }
