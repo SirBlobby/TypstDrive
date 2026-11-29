@@ -44,6 +44,22 @@ pub fn remove_cache(cache_name: &str) {
     let _ = std::fs::remove_dir_all(cache_root().join(cache_name));
 }
 
+/// A crash or kill during a sync skips `SshSession`'s cleanup and leaves an unencrypted private key in the cache.
+pub fn remove_leftover_ssh_sessions() {
+    remove_ssh_sessions(&cache_root());
+}
+
+fn remove_ssh_sessions(root: &Path) {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if entry.file_name().to_string_lossy().starts_with(ssh::SESSION_PREFIX) && entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
 pub(super) fn checked_addresses(url: &RepoUrl) -> Result<Vec<SocketAddr>, ApiError> {
     resolve_remote_host(&url.host_and_port()).map_err(|error| match error.kind() {
         ErrorKind::PermissionDenied => (StatusCode::BAD_REQUEST, "The repository must be on a public address".to_string()),
@@ -421,6 +437,18 @@ mod tests {
             cache_name: "test".to_string(),
             ssh: Some(SshAccess { private_key: "KEY\n".into(), host_key: "ssh-ed25519 AAAA".into(), key_user_name: "alice".into() }),
         }
+    }
+
+    #[test]
+    fn removes_leftover_key_folders_only() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("ssh-x")).unwrap();
+        std::fs::write(root.path().join("ssh-x").join("key"), "KEY\n").unwrap();
+        std::fs::create_dir(root.path().join("project-y")).unwrap();
+        remove_ssh_sessions(root.path());
+        assert!(!root.path().join("ssh-x").exists());
+        assert!(root.path().join("project-y").exists());
+        remove_ssh_sessions(&root.path().join("missing"));
     }
 
     #[test]

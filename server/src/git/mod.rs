@@ -19,6 +19,8 @@ mod sync_plan;
 
 use axum::http::StatusCode;
 
+pub use remote::forget_ssh_sessions;
+
 pub type ApiError = (StatusCode, String);
 
 pub fn internal_error(error: sqlx::Error) -> ApiError {

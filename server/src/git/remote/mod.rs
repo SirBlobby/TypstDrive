@@ -283,6 +283,10 @@ pub fn forget_cache(cache_name: &str) {
     cli::remove_cache(cache_name);
 }
 
+pub fn forget_ssh_sessions() {
+    cli::remove_leftover_ssh_sessions();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
