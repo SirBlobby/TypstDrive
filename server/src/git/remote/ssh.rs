@@ -82,7 +82,7 @@ fn is_safe_alias(alias: &str) -> bool {
         && alias.chars().all(|character| character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | ':'))
 }
 
-fn is_host_key_line(line: &str) -> bool {
+pub fn is_host_key_line(line: &str) -> bool {
     match line.split_once(' ') {
         Some((kind, data)) => {
             HOST_KEY_TYPES.contains(&kind) && !data.is_empty() && data.chars().all(|character| character.is_ascii_alphanumeric() || matches!(character, '+' | '/' | '='))

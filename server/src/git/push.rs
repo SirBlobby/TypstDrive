@@ -67,7 +67,7 @@ pub async fn push(
     check_rate(&user_id)?;
     let _guard = lock_project(&project_id)?;
 
-    let repo = link.remote();
+    let repo = link.remote()?;
     let head = remote::head(&repo).await?;
     let base_commit = link.base_commit.clone().unwrap_or_default();
     if head != base_commit {
@@ -132,7 +132,7 @@ pub async fn push(
 
     let link = require_link(&state, &project_id).await?;
     Ok(Json(PushResponse {
-        link: link.view(access.is_owner),
+        link: link.view(access.is_owner, &user_id),
         commit,
         pushed: changes.into_iter().map(|(path, _)| path).collect(),
     }))

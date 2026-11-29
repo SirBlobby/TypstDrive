@@ -38,6 +38,8 @@ pub const TABLES: &[Table] = &[
             plain("username", "TEXT"),
             plain("token_sealed", "TEXT"),
             optional_reference("account_id", "git_accounts", "TEXT REFERENCES git_accounts(id) ON DELETE SET NULL"),
+            plain("host_key", "TEXT"),
+            optional_reference("ssh_key_user_id", "users", "TEXT REFERENCES users(id) ON DELETE SET NULL"),
             plain("excluded_paths", "TEXT"),
             plain("base_commit", "TEXT"),
             plain("last_synced_at", "TEXT"),
