@@ -115,6 +115,7 @@ impl GitLink {
             username: self.username.clone(),
             token: self.token.clone(),
             cache_name: self.project_id.clone(),
+            ssh: None,
         }
     }
 

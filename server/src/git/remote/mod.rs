@@ -2,6 +2,7 @@ mod cli;
 mod github;
 mod gitlab;
 mod http;
+mod ssh;
 
 use axum::http::StatusCode;
 use serde::Serialize;
@@ -63,6 +64,13 @@ impl Provider {
 }
 
 #[derive(Clone)]
+pub struct SshAccess {
+    pub private_key: String,
+    pub host_key: String,
+    pub key_user_name: String,
+}
+
+#[derive(Clone)]
 pub struct RemoteRepo {
     pub provider: Provider,
     pub url: RepoUrl,
@@ -71,6 +79,7 @@ pub struct RemoteRepo {
     pub username: Option<String>,
     pub token: Option<String>,
     pub cache_name: String,
+    pub ssh: Option<SshAccess>,
 }
 
 impl RemoteRepo {
@@ -244,6 +253,24 @@ pub async fn token_owner(provider: Provider, server: &RepoUrl, token: &str) -> R
     .await
 }
 
+#[derive(Serialize, Clone)]
+pub struct ScannedHostKey {
+    pub host_key: String,
+    pub fingerprint: String,
+}
+
+pub async fn scan_host_key(url: &RepoUrl) -> Result<ScannedHostKey, ApiError> {
+    let url = url.clone();
+    blocking(move || {
+        let unreadable = || (StatusCode::BAD_GATEWAY, "Could not read the Git server's SSH key".to_string());
+        let address = cli::checked_addresses(&url)?.into_iter().next().ok_or_else(unreadable)?;
+        let host_key = ssh::pick_host_key(&ssh::keyscan(address)?).ok_or_else(unreadable)?;
+        let fingerprint = ssh::host_key_fingerprint(&host_key).ok_or_else(unreadable)?;
+        Ok(ScannedHostKey { host_key, fingerprint })
+    })
+    .await
+}
+
 pub fn forget_cache(cache_name: &str) {
     cli::remove_cache(cache_name);
 }
@@ -261,6 +288,7 @@ mod tests {
             username: None,
             token: None,
             cache_name: "test".to_string(),
+            ssh: None,
         }
     }
 
