@@ -4,6 +4,7 @@ export type GitResolution = 'ask' | 'keep_repository' | 'keep_mine';
 export type GitPolicy = {
     enabled: boolean;
     generic_hosts_enabled: boolean;
+    ssh_enabled: boolean;
 };
 
 export type GitLink = {

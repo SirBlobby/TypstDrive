@@ -77,6 +77,7 @@ pub struct LinkView {
 pub struct LinkStatus {
     pub enabled: bool,
     pub generic_hosts_enabled: bool,
+    pub ssh_enabled: bool,
     pub link: Option<LinkView>,
 }
 
@@ -276,6 +277,7 @@ pub async fn link_status(
     Ok(Json(LinkStatus {
         enabled: policy.enabled,
         generic_hosts_enabled: policy.generic_hosts_enabled,
+        ssh_enabled: policy.ssh_enabled,
         link: link.map(|link| link.view(access.is_owner)),
     }))
 }
@@ -324,7 +326,7 @@ pub async fn create_link(
     }
 
     let link = require_link(&state, &project_id).await?;
-    Ok(Json(LinkStatus { enabled: policy.enabled, generic_hosts_enabled: policy.generic_hosts_enabled, link: Some(link.view(true)) }))
+    Ok(Json(LinkStatus { enabled: policy.enabled, generic_hosts_enabled: policy.generic_hosts_enabled, ssh_enabled: policy.ssh_enabled, link: Some(link.view(true)) }))
 }
 
 pub async fn update_link(
