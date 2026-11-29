@@ -77,16 +77,21 @@
         };
     }
 
+    let generation = 0;
+
     $effect(() => {
         linkRequest();
+        generation++;
         preview = null;
     });
 
     async function checkRepository() {
+        const started = generation;
         busy = 'preview';
         error = '';
         try {
-            preview = await onpreview(linkRequest());
+            const result = await onpreview(linkRequest());
+            if (generation === started) preview = result;
         } catch (err) {
             error = (err as Error).message;
         }
