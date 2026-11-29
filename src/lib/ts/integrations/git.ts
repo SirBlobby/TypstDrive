@@ -154,7 +154,10 @@ export function isSshAddress(address: string): boolean {
 }
 
 export function repositoryName(repoUrl: string): string {
-    const segments = repoUrl.trim().replace(/\/+$/, '').replace(/\.git$/, '').split('/');
+    const trimmed = repoUrl.trim().replace(/\/+$/, '').replace(/\.git$/, '');
+    const scpPrefix = trimmed.includes('://') ? null : /^[^/]+:/.exec(trimmed);
+    if (scpPrefix) return trimmed.slice(scpPrefix[0].length).split('/').pop() ?? '';
+    const segments = trimmed.split('/');
     return segments.length > 3 ? segments[segments.length - 1] : '';
 }
 

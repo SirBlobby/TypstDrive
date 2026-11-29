@@ -89,7 +89,11 @@
     <div class="flex items-start gap-3 rounded-lg border border-[var(--color-line)] p-3">
         <Icon icon="mdi:source-repository" class="mt-0.5 flex-shrink-0 text-lg text-[var(--color-ink-muted)]" />
         <div class="min-w-0 flex-1">
-            <a href={link.repo_url} target="_blank" rel="noopener noreferrer" class="block truncate text-sm font-medium text-[var(--color-accent)] hover:underline">{link.repo_url}</a>
+            {#if link.provider === 'ssh'}
+                <p class="truncate font-mono text-sm font-medium text-[var(--color-ink)]">{link.repo_url}</p>
+            {:else}
+                <a href={link.repo_url} target="_blank" rel="noopener noreferrer" class="block truncate text-sm font-medium text-[var(--color-accent)] hover:underline">{link.repo_url}</a>
+            {/if}
             <p class="truncate text-xs text-[var(--color-ink-muted)]">
                 {providerLabels[link.provider]} · <span class="font-mono">{link.branch}</span>{#if link.folder} · <span class="font-mono">{link.folder}/</span>{/if}
                 {#if link.base_commit}· <span class="font-mono">{shortCommit(link.base_commit)}</span>{/if}

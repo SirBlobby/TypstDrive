@@ -164,7 +164,9 @@
     </div>
 
     {#if isSsh}
-        {#if sshKey}
+        {#if !sshEnabled}
+            <p class="text-xs text-amber-600 dark:text-amber-400">SSH is turned off on this server.</p>
+        {:else if sshKey}
             <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-muted)]">
                 <span class="flex items-center gap-1"><Icon icon="mdi:key-outline" class="text-sm" /> Uses your SSH key <span class="font-mono">{sshKey.fingerprint}</span></span>
                 <button type="button" onclick={copyPublicKey} class="rounded-md border border-[var(--color-line)] px-2 py-1 font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)]">{copied ? 'Copied' : 'Copy public key'}</button>
