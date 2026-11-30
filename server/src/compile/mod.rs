@@ -12,5 +12,6 @@ pub mod render;
 pub mod speaker_notes;
 pub mod sync;
 pub mod tectonic;
+pub mod live;
 pub mod warm_up;
 pub mod world;

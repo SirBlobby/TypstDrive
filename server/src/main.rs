@@ -61,6 +61,7 @@ pub struct AppState {
     pub mailer: Arc<email::Mailer>,
     pub sso: Arc<accounts::sso::SsoRegistry>,
     pub themes: Arc<RwLock<themes::cache::ThemeCache>>,
+    pub preview_actors: Arc<tokio::sync::Mutex<HashMap<String, compile::live::PreviewActorHandle>>>,
 }
 
 impl axum::extract::FromRef<AppState> for Key {
@@ -117,6 +118,7 @@ async fn main() {
         mailer: Arc::new(email::Mailer::from_environment()),
         sso: Arc::new(accounts::sso::SsoRegistry::from_environment()),
         themes: Arc::new(RwLock::new(themes::cache::ThemeCache::default())),
+        preview_actors: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
     };
 
     accounts::two_factor::reset_from_environment(&state).await;

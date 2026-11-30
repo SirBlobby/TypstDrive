@@ -113,7 +113,7 @@ fn single_error(message: &str) -> Vec<Diagnostic> {
     vec![Diagnostic { message: message.to_string(), severity: "Error".to_string(), from: None, to: None, file: None }]
 }
 
-fn failure_diagnostics(failure: RenderFailure) -> Vec<Diagnostic> {
+pub(crate) fn failure_diagnostics(failure: RenderFailure) -> Vec<Diagnostic> {
     match failure {
         RenderFailure::Typst(diagnostics) => map_diagnostics(diagnostics),
         RenderFailure::Latex { entrypoint, problems } => problems
@@ -174,7 +174,7 @@ pub(crate) async fn compile_input(state: &AppState, payload: &CompileRequest, us
     resolve_source(state, payload, user_id).await.map(|source| source.input)
 }
 
-async fn current_text(state: &AppState, document_id: &str) -> String {
+pub(crate) async fn current_text(state: &AppState, document_id: &str) -> String {
     let room_id = crate::realtime::live_documents::document_room(document_id);
     match crate::realtime::live_documents::live_text(state, &room_id).await {
         Some(text) => text,
