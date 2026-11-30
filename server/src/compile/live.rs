@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use axum::extract::{Path, State};
@@ -22,6 +22,7 @@ const BROADCAST_CAPACITY: usize = 16;
 pub struct PreviewActorHandle {
     pub notify_tx: watch::Sender<()>,
     pub result_tx: broadcast::Sender<Arc<CompileResponse>>,
+    pub latest_result: Arc<Mutex<Option<Arc<CompileResponse>>>>,
     subscriber_count: Arc<AtomicUsize>,
     task: JoinHandle<()>,
 }
@@ -30,27 +31,30 @@ pub async fn join_actor(
     state: &AppState,
     doc_id: &str,
     owner_id: &str,
-) -> broadcast::Receiver<Arc<CompileResponse>> {
+) -> (broadcast::Receiver<Arc<CompileResponse>>, Option<Arc<CompileResponse>>) {
     let mut actors = state.preview_actors.lock().await;
     if let Some(actor) = actors.get(doc_id) {
         actor.subscriber_count.fetch_add(1, Ordering::SeqCst);
-        return actor.result_tx.subscribe();
+        let latest = actor.latest_result.lock().unwrap().clone();
+        return (actor.result_tx.subscribe(), latest);
     }
     let (notify_tx, notify_rx) = watch::channel(());
     let (result_tx, result_rx) = broadcast::channel(BROADCAST_CAPACITY);
     let count = Arc::new(AtomicUsize::new(1));
+    let latest_result = Arc::new(Mutex::new(None::<Arc<CompileResponse>>));
     let task = tokio::spawn(actor_task(
         state.clone(),
         doc_id.to_string(),
         owner_id.to_string(),
         notify_rx,
         result_tx.clone(),
+        Arc::clone(&latest_result),
     ));
     actors.insert(
         doc_id.to_string(),
-        PreviewActorHandle { notify_tx, result_tx, subscriber_count: count, task },
+        PreviewActorHandle { notify_tx, result_tx, latest_result, subscriber_count: count, task },
     );
-    result_rx
+    (result_rx, None)
 }
 
 pub async fn leave_actor(state: &AppState, doc_id: &str) {
@@ -73,9 +77,12 @@ async fn actor_task(
     owner_id: String,
     mut notify_rx: watch::Receiver<()>,
     result_tx: broadcast::Sender<Arc<CompileResponse>>,
+    latest_result: Arc<Mutex<Option<Arc<CompileResponse>>>>,
 ) {
     if let Some(result) = compile_once(&state, &doc_id, &owner_id).await {
-        let _ = result_tx.send(Arc::new(result));
+        let result = Arc::new(result);
+        *latest_result.lock().unwrap() = Some(Arc::clone(&result));
+        let _ = result_tx.send(result);
     }
     loop {
         if notify_rx.changed().await.is_err() {
@@ -84,11 +91,10 @@ async fn actor_task(
         tokio::time::sleep(DEBOUNCE).await;
         // Drain changes that arrived during sleep to avoid re-triggering immediately.
         let _ = notify_rx.borrow_and_update();
-        if result_tx.receiver_count() == 0 {
-            break;
-        }
         if let Some(result) = compile_once(&state, &doc_id, &owner_id).await {
-            let _ = result_tx.send(Arc::new(result));
+            let result = Arc::new(result);
+            *latest_result.lock().unwrap() = Some(Arc::clone(&result));
+            let _ = result_tx.send(result);
         }
     }
 }
@@ -186,10 +192,13 @@ async fn project_actor_task(
     owner_id: String,
     mut notify_rx: watch::Receiver<()>,
     result_tx: broadcast::Sender<Arc<CompileResponse>>,
+    latest_result: Arc<Mutex<Option<Arc<CompileResponse>>>>,
 ) {
     let owner_user_id = Some(owner_id.clone());
     if let Some(result) = compile_once_project(&state, &project_id, &owner_user_id).await {
-        let _ = result_tx.send(Arc::new(result));
+        let result = Arc::new(result);
+        *latest_result.lock().unwrap() = Some(Arc::clone(&result));
+        let _ = result_tx.send(result);
     }
     loop {
         if notify_rx.changed().await.is_err() {
@@ -198,7 +207,9 @@ async fn project_actor_task(
         tokio::time::sleep(DEBOUNCE).await;
         let _ = notify_rx.borrow_and_update();
         if let Some(result) = compile_once_project(&state, &project_id, &owner_user_id).await {
-            let _ = result_tx.send(Arc::new(result));
+            let result = Arc::new(result);
+            *latest_result.lock().unwrap() = Some(Arc::clone(&result));
+            let _ = result_tx.send(result);
         }
     }
 }
@@ -207,25 +218,28 @@ pub async fn join_project_actor(
     state: &AppState,
     project_id: &str,
     owner_id: &str,
-) -> broadcast::Receiver<Arc<CompileResponse>> {
+) -> (broadcast::Receiver<Arc<CompileResponse>>, Option<Arc<CompileResponse>>) {
     let key = project_actor_key(project_id);
     let mut actors = state.preview_actors.lock().await;
     if let Some(actor) = actors.get(&key) {
         actor.subscriber_count.fetch_add(1, Ordering::SeqCst);
-        return actor.result_tx.subscribe();
+        let latest = actor.latest_result.lock().unwrap().clone();
+        return (actor.result_tx.subscribe(), latest);
     }
     let (notify_tx, notify_rx) = watch::channel(());
     let (result_tx, result_rx) = broadcast::channel(BROADCAST_CAPACITY);
     let count = Arc::new(AtomicUsize::new(1));
+    let latest_result = Arc::new(Mutex::new(None::<Arc<CompileResponse>>));
     let task = tokio::spawn(project_actor_task(
         state.clone(),
         project_id.to_string(),
         owner_id.to_string(),
         notify_rx,
         result_tx.clone(),
+        Arc::clone(&latest_result),
     ));
-    actors.insert(key, PreviewActorHandle { notify_tx, result_tx, subscriber_count: count, task });
-    result_rx
+    actors.insert(key, PreviewActorHandle { notify_tx, result_tx, latest_result, subscriber_count: count, task });
+    (result_rx, None)
 }
 
 // Subscribe to change notifications from the project actor without receiving compiled results.
@@ -246,14 +260,16 @@ pub async fn join_project_notify(
     let (result_tx, _) = broadcast::channel::<Arc<CompileResponse>>(BROADCAST_CAPACITY);
     let count = Arc::new(AtomicUsize::new(1));
     let change_rx = notify_tx.subscribe();
+    let latest_result = Arc::new(Mutex::new(None::<Arc<CompileResponse>>));
     let task = tokio::spawn(project_actor_task(
         state.clone(),
         project_id.to_string(),
         owner_id.to_string(),
         notify_rx,
         result_tx.clone(),
+        Arc::clone(&latest_result),
     ));
-    actors.insert(key, PreviewActorHandle { notify_tx, result_tx, subscriber_count: count, task });
+    actors.insert(key, PreviewActorHandle { notify_tx, result_tx, latest_result, subscriber_count: count, task });
     change_rx
 }
 
@@ -292,7 +308,15 @@ pub async fn project_preview_ws_handler(
 
         if is_owner {
             // Owner uses the shared actor (compiled with owner credentials and account files).
-            let mut result_rx = join_project_actor(&state, &project_id, &owner_id).await;
+            let (mut result_rx, latest) = join_project_actor(&state, &project_id, &owner_id).await;
+            if let Some(result) = latest {
+                if let Ok(json) = serde_json::to_string(&*result) {
+                    if sender.send(axum::extract::ws::Message::Text(json.into())).await.is_err() {
+                        leave_project_actor(&state, &project_id).await;
+                        return;
+                    }
+                }
+            }
             let mut ping_interval = tokio::time::interval(Duration::from_secs(30));
             ping_interval.tick().await;
             loop {
@@ -398,7 +422,15 @@ pub async fn preview_ws_handler(
     let owner_id = document.owner_id.clone();
     ws.on_upgrade(move |socket| async move {
         let (mut sender, mut receiver) = socket.split();
-        let mut result_rx = join_actor(&state, &doc_id, &owner_id).await;
+        let (mut result_rx, latest) = join_actor(&state, &doc_id, &owner_id).await;
+        if let Some(result) = latest {
+            if let Ok(json) = serde_json::to_string(&*result) {
+                if sender.send(axum::extract::ws::Message::Text(json.into())).await.is_err() {
+                    leave_actor(&state, &doc_id).await;
+                    return;
+                }
+            }
+        }
         let mut ping_interval = tokio::time::interval(Duration::from_secs(30));
         ping_interval.tick().await; // consume the immediate first tick
         loop {

@@ -269,14 +269,21 @@ pub async fn import_project_from_zip(
     require_owned_folder(&state, &folder_id, &user_id).await?;
 
     // Extract entries in a blocking thread (zip crate is sync).
+    const MAX_ZIP_ENTRIES: usize = 1000;
+    const MAX_ENTRY_BYTES: u64 = 50 * 1024 * 1024; // 50 MB per entry
+    const MAX_TOTAL_BYTES: u64 = 256 * 1024 * 1024; // 256 MB total
     type Entries = Vec<(String, Vec<u8>)>;
     let entries: Entries = tokio::task::spawn_blocking(move || -> Result<Entries, (StatusCode, String)> {
         let cursor = std::io::Cursor::new(zip_bytes);
         let mut archive = zip::ZipArchive::new(cursor)
             .map_err(|e| (StatusCode::BAD_REQUEST, format!("Invalid zip: {e}")))?;
+        if archive.len() > MAX_ZIP_ENTRIES {
+            return Err((StatusCode::PAYLOAD_TOO_LARGE, format!("Zip has too many files (max {MAX_ZIP_ENTRIES})")));
+        }
         let mut raw: Entries = Vec::new();
+        let mut total_bytes: u64 = 0;
         for i in 0..archive.len() {
-            let mut entry = archive.by_index(i)
+            let entry = archive.by_index(i)
                 .map_err(|e| (StatusCode::BAD_REQUEST, format!("Zip read error: {e}")))?;
             if entry.is_dir() { continue; }
             let path = entry.name()
@@ -285,8 +292,16 @@ pub async fn import_project_from_zip(
             if path.contains("..") || path.starts_with('/') { continue; }
             let mut data = Vec::new();
             use std::io::Read;
-            entry.read_to_end(&mut data)
+            // Read one extra byte beyond the limit to detect oversized entries.
+            entry.take(MAX_ENTRY_BYTES + 1).read_to_end(&mut data)
                 .map_err(|e| (StatusCode::BAD_REQUEST, format!("Zip entry read error: {e}")))?;
+            if data.len() as u64 > MAX_ENTRY_BYTES {
+                return Err((StatusCode::PAYLOAD_TOO_LARGE, "Zip entry exceeds size limit".to_string()));
+            }
+            total_bytes += data.len() as u64;
+            if total_bytes > MAX_TOTAL_BYTES {
+                return Err((StatusCode::PAYLOAD_TOO_LARGE, "Zip archive is too large".to_string()));
+            }
             raw.push((path, data));
         }
         // Strip a common top-level directory prefix (e.g. GitHub archive downloads).
