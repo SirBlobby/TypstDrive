@@ -77,7 +77,6 @@
 		}
 	}
 
-
 	$effect(() => {
 		if ($bibliographyChangedStore === 0) return;
 		untrack(() => { lspSession?.restart(); });
