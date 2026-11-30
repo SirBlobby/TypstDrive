@@ -15,7 +15,7 @@
 	import ProjectToolbar from '#lib/components/project/ProjectToolbar.svelte';
 	import PublishPackageModal from '#lib/components/PublishPackageModal.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
-	import { compileProject, assemblePages, syncClick, syncCursor, type PagePoint } from '#lib/ts/preview/typst-api';
+	import { syncClick, syncCursor, type PagePoint } from '#lib/ts/preview/typst-api';
 	import { cursorClickSync, revealOffset } from '#lib/ts/editor/preview-sync';
 	import type { Diagnostic } from '#lib/ts/preview/typst-api';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
@@ -27,7 +27,6 @@
 	import { reviewExtensions } from '#lib/ts/review/extensions';
 	import { suggestingModeStore, suggestionsStore } from '#lib/ts/review/suggestions';
 	import { liveDraftStore } from '#lib/ts/review/suggestion-drafts';
-	import { previewText } from '#lib/ts/review/suggestion-preview';
 	import { remoteDraftsChangedStore, shareEditingMode } from '#lib/ts/review/live';
 	import { endReviewSession, startReviewSession, switchReviewFile } from '#lib/ts/review/session';
 	import { editorErrors, documentStatsStore, speakerNotesStore, fileTreeCollapsedStore, commentsSidebarOpen, editorViewStore } from '#lib/ts/store';
@@ -36,7 +35,7 @@
 	import SplitDivider from '#lib/components/editor/SplitDivider.svelte';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import { isPlaceholder, placeholderPath, type ProjectFile } from '#lib/ts/drive/project-tree';
-	import { setProject, openFile, getOpenFile, closeFile, renameOpenFile, getAllText, openFiles, cleanupProject, presenceSources, setActiveFile, whenSynced } from '#lib/ts/collab/yjs-project';
+	import { setProject, openFile, getOpenFile, closeFile, renameOpenFile, getAllText, openFiles, cleanupProject, presenceSources, setActiveFile } from '#lib/ts/collab/yjs-project';
 	import { createFollowController } from '#lib/ts/collab/follow';
 	import { filePresenceStore } from '#lib/ts/collab/presence';
 	import { userStore } from '#lib/ts/account/auth';
@@ -58,15 +57,10 @@
 	let previewFileId = $state('');
 	let openTabs = $state<string[]>([]);
 	let svgs = $state<string[]>([]);
-	let pageHashes: string[] = [];
-	let heldSvgs: string[] = [];
 	let errors = $state<Diagnostic[]>([]);
 	let showPublish = $state(false);
 	let ready = $state(false);
-	let cancelScheduled: (() => void) | null = null;
-	let lastCompiledSources: string | null = null;
-	let sourcesReady = false;
-	const SYNC_WAIT_MS = 8000;
+	let lastCompiledFiles: Record<string, string> | null = null;
 
 	const viewerId = $userStore?.id ?? null;
 	let cacheSaveTimer: number | undefined;
@@ -81,8 +75,8 @@
 	function saveCache() {
 		if (cacheSaveTimer) clearTimeout(cacheSaveTimer);
 		cacheSaveTimer = undefined;
-		if (!viewerId || $userStore?.id !== viewerId || pageHashes.length === 0) return;
-		saveCachedPreview(viewerId, projectId, { svgs: heldSvgs, hashes: pageHashes });
+		if (!viewerId || $userStore?.id !== viewerId || svgs.length === 0) return;
+		saveCachedPreview(viewerId, projectId, { svgs, hashes: [] });
 	}
 
 	function saveCacheWhenHidden() {
@@ -92,7 +86,6 @@
 	let readOnly = $derived(role === 'viewer');
 	let canEdit = $derived(role === 'owner' || role === 'editor');
 	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor)];
-	let lastCompiledFiles: Record<string, string> | null = null;
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
 	let pendingSelection = $state<{ path: string; offset: number } | null>(null);
 	let showPreview = $derived($previewVisibleStore || readOnly);
@@ -139,94 +132,47 @@
 		return file ? projectFileUrl(projectId, file) : null;
 	}
 
-	function scheduleCompile() {
-		cancelScheduled?.();
-		if ($editorSettingsStore.previewDelayMs === 0) {
-			const id = requestAnimationFrame(() => triggerCompile());
-			cancelScheduled = () => cancelAnimationFrame(id);
-		} else {
-			const id = window.setTimeout(triggerCompile, $editorSettingsStore.previewDelayMs);
-			cancelScheduled = () => clearTimeout(id);
-		}
-	}
+	let wsRef: WebSocket | null = null;
 
 	function recompileAfterFileChange() {
-		lastCompiledSources = null;
-		scheduleCompile();
+		wsRef?.send('{}');
 	}
 
-	function previewSources() {
-		const sources: Record<string, string> = {};
-		for (const entry of openFiles()) {
-			if (!entry.provider.synced) continue;
-			const source = { doc: entry.doc, text: entry.text, awareness: entry.provider.awareness };
-			sources[entry.path] = previewText(source, entry.fileId, entry.fileId === activeFileId);
-		}
-		return sources;
-	}
+	$effect(() => {
+		if (!compilePreview || !ready) return;
+		const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+		const socket = new WebSocket(`${protocol}//${window.location.host}/yjs/project-preview/${projectId}`);
+		wsRef = socket;
 
-	let compileInFlight = false;
-	let compileQueued = false;
-	let queuedBeforeSync = false;
-	let compileController: AbortController | null = null;
+		socket.onmessage = (event) => {
+			let res: any;
+			try { res = JSON.parse(event.data); } catch { return; }
+			if (res.stats) $documentStatsStore = res.stats;
+			if (res.svgs) {
+				svgs = res.svgs.filter((s: string | null): s is string => s !== null);
+				lastCompiledFiles = getAllText();
+				$speakerNotesStore = res.notes ?? [];
+				scheduleCacheSave();
+				errors = [];
+				$editorErrors = [];
+			} else if (res.errors) {
+				errors = res.errors;
+				$editorErrors = res.errors.filter((error: Diagnostic) => !error.file || error.file === activePath);
+			}
+		};
 
-	function triggerCompile(beforeSync = false) {
-		if (!compilePreview || (!sourcesReady && !beforeSync)) return;
-		if (compileInFlight) {
-			compileController?.abort();
-			compileQueued = true;
-			queuedBeforeSync ||= beforeSync;
-			return;
-		}
-		const sources = previewSources();
-		const fingerprint = JSON.stringify(sources);
-		if (fingerprint === lastCompiledSources) return;
-		lastCompiledSources = fingerprint;
-		const matchesEditor = fingerprint === JSON.stringify(getAllText());
-		const held = new Map(pageHashes.map((hash, i) => [hash, heldSvgs[i]]));
-		compileInFlight = true;
-		compileController = new AbortController();
-		compileProject(projectId, sources, [...held.keys()], compileController.signal)
-			.then((res) => {
-				if (res.stats) $documentStatsStore = res.stats;
-				if (res.svgs) {
-					pageHashes.forEach((hash, i) => held.set(hash, heldSvgs[i]));
-					const pages = assemblePages(res, held);
-					if (!pages) {
-						pageHashes = [];
-						heldSvgs = [];
-						lastCompiledSources = null;
-						compileQueued = true;
-						queuedBeforeSync = true;
-						return;
-					}
-					svgs = pages.svgs;
-					heldSvgs = pages.svgs;
-					pageHashes = pages.hashes;
-					lastCompiledFiles = sources;
-					$speakerNotesStore = res.notes ?? [];
-					scheduleCacheSave();
-					errors = [];
-					$editorErrors = [];
-				} else if (res.errors) {
-					errors = res.errors;
-					$editorErrors = matchesEditor ? res.errors.filter((error) => !error.file || error.file === activePath) : [];
-				}
-			})
-			.catch((e) => {
-				if (e instanceof DOMException && e.name === 'AbortError') return;
-				lastCompiledSources = null;
-				errors = [{ message: 'Network or server error compiling project.', severity: 'error' }];
-			})
-			.finally(() => {
-				compileInFlight = false;
-				if (!compileQueued) return;
-				const again = queuedBeforeSync;
-				compileQueued = false;
-				queuedBeforeSync = false;
-				triggerCompile(again);
-			});
-	}
+		socket.onerror = () => {
+			errors = [{ message: 'Preview connection error.', severity: 'error' }];
+		};
+
+		socket.onclose = (e) => {
+			if (e.code !== 1000) {
+				errors = [{ message: `Preview connection closed (${e.code}).`, severity: 'error' }];
+			}
+		};
+
+		return () => { wsRef = null; socket.close(); };
+	});
 
 	$effect(() => {
 		if (ready) shareEditingMode(readOnly ? 'viewing' : $suggestingModeStore ? 'suggesting' : 'editing');
@@ -239,12 +185,8 @@
 		$slashSessionStore;
 		$suggestingModeStore;
 		untrack(() => {
-			if (ready) scheduleCompile();
+			if (ready) recompileAfterFileChange();
 		});
-	});
-
-	$effect(() => {
-		if (compilePreview && ready) triggerCompile();
 	});
 
 	async function loadFiles(): Promise<boolean> {
@@ -254,8 +196,7 @@
 
 		for (const f of files) {
 			if (f.kind === 'text' && !isPlaceholder(f.path)) {
-				const entry = openFile(f.id, f.path);
-				entry.text.observe(scheduleCompile);
+				openFile(f.id, f.path);
 			}
 		}
 
@@ -321,8 +262,7 @@
 		if (res.ok) {
 			const file = await res.json();
 			files = [...files, file].sort((a, b) => a.path.localeCompare(b.path));
-			const entry = openFile(file.id, file.path);
-			entry.text.observe(scheduleCompile);
+			openFile(file.id, file.path);
 			activeFileId = file.id;
 			previewFileId = '';
 		}
@@ -518,23 +458,14 @@
 			.then(loadFiles)
 			.then(async (granted) => {
 				const cached = await cachedPreview;
-				const shown = granted && cached !== null && pageHashes.length === 0 ? cached : null;
-				if (shown) {
-					heldSvgs = shown.svgs;
-					pageHashes = shown.hashes;
+				if (granted && cached !== null && svgs.length === 0) {
+					svgs = cached.svgs;
 				}
 				ready = true;
-				triggerCompile(true);
-				if (shown) setTimeout(() => { if (svgs.length === 0) svgs = shown.svgs; }, 0);
-				await Promise.all(openFiles().map((entry) => whenSynced(entry, SYNC_WAIT_MS)));
-				sourcesReady = true;
-				triggerCompile();
 			})
 			.catch((e) => console.error('Failed to load project', e));
 
 		return () => {
-			cancelScheduled?.();
-			compileController?.abort();
 			document.removeEventListener('visibilitychange', saveCacheWhenHidden);
 			if (cacheSaveTimer) saveCache();
 			stopFollowController();

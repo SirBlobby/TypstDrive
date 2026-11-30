@@ -325,6 +325,11 @@ pub fn build_router(state: AppState) -> Router {
             get(compile::live::preview_ws_handler)
                 .layer(axum::middleware::from_fn(origin_guard::same_origin_sockets)),
         )
+        .route(
+            "/project-preview/{id}",
+            get(compile::live::project_preview_ws_handler)
+                .layer(axum::middleware::from_fn(origin_guard::same_origin_sockets)),
+        )
         .route("/{id}", get(realtime::yjs::yjs_handler).layer(axum::middleware::from_fn(origin_guard::same_origin_sockets)));
 
     let static_dir = std::env::var("STATIC_DIR").unwrap_or_else(|_| "../build".to_string());

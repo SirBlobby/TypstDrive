@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -5,11 +6,13 @@ use std::time::Duration;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 use axum_extra::extract::cookie::SignedCookieJar;
+use futures_util::{SinkExt, StreamExt};
 use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 
 use crate::compile::handlers::{current_text, failure_diagnostics, CompileResponse};
 use crate::compile::render;
+use crate::db::sql;
 use crate::sharing::access;
 use crate::AppState;
 
@@ -121,6 +124,178 @@ async fn compile_once(
             notes: None,
             page_hashes: None,
         },
+    })
+}
+
+pub fn project_actor_key(project_id: &str) -> String {
+    format!("project:{project_id}")
+}
+
+async fn live_text_overrides(state: &AppState, project_id: &str) -> HashMap<String, String> {
+    let rows = sqlx::query_as::<_, (String, String)>(sql(
+        "SELECT id, path FROM project_files WHERE project_id = $1 AND kind = 'text'",
+    ))
+    .bind(project_id)
+    .fetch_all(&state.db)
+    .await
+    .unwrap_or_default();
+
+    let mut overrides = HashMap::new();
+    for (file_id, path) in rows {
+        let room_id = crate::realtime::live_documents::project_file_room(project_id, &file_id);
+        if let Some(text) = crate::realtime::live_documents::live_text(state, &room_id).await {
+            overrides.insert(path, text);
+        }
+    }
+    overrides
+}
+
+async fn compile_once_project(
+    state: &AppState,
+    project_id: &str,
+    owner_id: &str,
+) -> Option<CompileResponse> {
+    let user_id = Some(owner_id.to_string());
+    let Some((project, role)) = access::project_access(state, project_id, &user_id).await else {
+        tracing::warn!("preview compile_once_project: project_access returned None for {project_id}");
+        return None;
+    };
+    let overrides = live_text_overrides(state, project_id).await;
+    let reader = crate::drive::projects::ProjectReader::for_role(role, &user_id);
+    let input = crate::drive::projects::assemble_project(state, &project, overrides, reader).await;
+    Some(match render::preview(input).await {
+        Ok(preview) => CompileResponse {
+            svgs: Some(preview.svgs.into_iter().map(Some).collect()),
+            errors: None,
+            stats: Some(preview.stats),
+            notes: preview.notes,
+            page_hashes: None,
+        },
+        Err(failure) => CompileResponse {
+            svgs: None,
+            errors: Some(failure_diagnostics(failure)),
+            stats: None,
+            notes: None,
+            page_hashes: None,
+        },
+    })
+}
+
+async fn project_actor_task(
+    state: AppState,
+    project_id: String,
+    owner_id: String,
+    mut notify_rx: watch::Receiver<()>,
+    result_tx: broadcast::Sender<Arc<CompileResponse>>,
+) {
+    if let Some(result) = compile_once_project(&state, &project_id, &owner_id).await {
+        let _ = result_tx.send(Arc::new(result));
+    }
+    loop {
+        if notify_rx.changed().await.is_err() {
+            break;
+        }
+        tokio::time::sleep(DEBOUNCE).await;
+        let _ = notify_rx.borrow_and_update();
+        if result_tx.receiver_count() == 0 {
+            break;
+        }
+        if let Some(result) = compile_once_project(&state, &project_id, &owner_id).await {
+            let _ = result_tx.send(Arc::new(result));
+        }
+    }
+}
+
+pub async fn join_project_actor(
+    state: &AppState,
+    project_id: &str,
+    owner_id: &str,
+) -> broadcast::Receiver<Arc<CompileResponse>> {
+    let key = project_actor_key(project_id);
+    let mut actors = state.preview_actors.lock().await;
+    if let Some(actor) = actors.get(&key) {
+        actor.subscriber_count.fetch_add(1, Ordering::SeqCst);
+        return actor.result_tx.subscribe();
+    }
+    let (notify_tx, notify_rx) = watch::channel(());
+    let (result_tx, result_rx) = broadcast::channel(BROADCAST_CAPACITY);
+    let count = Arc::new(AtomicUsize::new(1));
+    let task = tokio::spawn(project_actor_task(
+        state.clone(),
+        project_id.to_string(),
+        owner_id.to_string(),
+        notify_rx,
+        result_tx.clone(),
+    ));
+    actors.insert(key, PreviewActorHandle { notify_tx, result_tx, subscriber_count: count, task });
+    result_rx
+}
+
+pub async fn leave_project_actor(state: &AppState, project_id: &str) {
+    let key = project_actor_key(project_id);
+    let mut actors = state.preview_actors.lock().await;
+    let should_remove = if let Some(actor) = actors.get(&key) {
+        actor.subscriber_count.fetch_sub(1, Ordering::SeqCst) == 1
+    } else {
+        false
+    };
+    if should_remove {
+        if let Some(actor) = actors.remove(&key) {
+            actor.task.abort();
+        }
+    }
+}
+
+pub async fn project_preview_ws_handler(
+    ws: axum::extract::ws::WebSocketUpgrade,
+    Path(project_id): Path<String>,
+    State(state): State<AppState>,
+    jar: SignedCookieJar,
+) -> Response {
+    let user_id = jar.get("session_user_id").map(|c| c.value().to_string());
+    let Some((project, _role)) = access::project_access(&state, &project_id, &user_id).await else {
+        return access::forbidden().into_response();
+    };
+    let owner_id = project.owner_id.clone();
+    ws.on_upgrade(move |socket| async move {
+        let (mut sender, mut receiver) = socket.split();
+        let mut result_rx = join_project_actor(&state, &project_id, &owner_id).await;
+        loop {
+            tokio::select! {
+                msg = receiver.next() => {
+                    match msg {
+                        Some(Ok(axum::extract::ws::Message::Text(_)))
+                        | Some(Ok(axum::extract::ws::Message::Binary(_))) => {
+                            if let Ok(actors) = state.preview_actors.try_lock() {
+                                if let Some(actor) = actors.get(&project_actor_key(&project_id)) {
+                                    let _ = actor.notify_tx.send(());
+                                }
+                            }
+                        }
+                        None | Some(Ok(axum::extract::ws::Message::Close(_))) => break,
+                        _ => {}
+                    }
+                }
+                result = result_rx.recv() => {
+                    match result {
+                        Ok(result) => {
+                            if let Ok(json) = serde_json::to_string(&*result) {
+                                if sender
+                                    .send(axum::extract::ws::Message::Text(json.into()))
+                                    .await
+                                    .is_err()
+                                {
+                                    break;
+                                }
+                            }
+                        }
+                        Err(broadcast::error::RecvError::Closed) => break,
+                        Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                    }
+                }
+            }
+        }
+        leave_project_actor(&state, &project_id).await;
     })
 }
 

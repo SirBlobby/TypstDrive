@@ -59,6 +59,13 @@ fn notify_preview_actor(state: &AppState, room_id: &str) {
         if let Some(actor) = actors.get(room_id) {
             let _ = actor.notify_tx.send(());
         }
+        // Also notify project-level actor when a project file room changes.
+        if let Some(project_id) = project_of_room(room_id) {
+            let key = crate::compile::live::project_actor_key(project_id);
+            if let Some(actor) = actors.get(&key) {
+                let _ = actor.notify_tx.send(());
+            }
+        }
     }
 }
 
