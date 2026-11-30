@@ -103,19 +103,90 @@
 		return path.trim().replace(/^\/+|\/+$/g, '');
 	}
 
-	function renameFolder(path: string) {
+	function renameFolder(name: string) {
 		const oldPath = folderToRename;
 		folderToRename = null;
-		const newPath = cleanPath(path);
-		if (!oldPath || !newPath || newPath === oldPath) return;
+		if (!oldPath) return;
+		const cleanName = cleanPath(name);
+		if (!cleanName) return;
+		const parent = folderOf(oldPath);
+		const newPath = parent ? `${parent}/${cleanName}` : cleanName;
+		if (newPath === oldPath) return;
 		if (newPath.startsWith(`${oldPath}/`) || folders.includes(newPath)) return;
 		onRenameFolder(oldPath, newPath);
 	}
 
-	function renameFile(path: string) {
+	function renameFile(name: string) {
 		const file = fileToRename;
 		fileToRename = null;
-		if (file && path !== file.path) onRename(file, path);
+		if (!file) return;
+		const folder = folderOf(file.path);
+		const newPath = folder ? `${folder}/${name}` : name;
+		if (newPath !== file.path) onRename(file, newPath);
+	}
+
+	let dragging: { type: 'file'; file: ProjectFile } | { type: 'folder'; path: string } | null = $state(null);
+	let dropTargetKey: string | null = $state(null);
+
+	function folderOf(path: string): string {
+		const idx = path.lastIndexOf('/');
+		return idx === -1 ? '' : path.slice(0, idx);
+	}
+
+	function destFolder(key: string): string {
+		if (key === 'root') return '';
+		if (key.startsWith('folder:')) return key.slice(7);
+		return folderOf(files.find(f => f.id === key.slice(5))?.path ?? '');
+	}
+
+	function canDropOn(key: string): boolean {
+		if (!dragging || readOnly) return false;
+		const dest = destFolder(key);
+		if (dragging.type === 'file') return folderOf(dragging.file.path) !== dest;
+		const fp = dragging.path;
+		return dest !== fp && !dest.startsWith(fp + '/') && folderOf(fp) !== dest;
+	}
+
+	function doDrop(key: string) {
+		if (!dragging || !canDropOn(key)) return;
+		const dest = destFolder(key);
+		if (dragging.type === 'file') {
+			const name = dragging.file.path.split('/').at(-1)!;
+			onRename(dragging.file, dest ? `${dest}/${name}` : name);
+		} else {
+			const name = dragging.path.split('/').at(-1)!;
+			onRenameFolder(dragging.path, dest ? `${dest}/${name}` : name);
+		}
+	}
+
+	function startDrag(event: DragEvent, item: typeof dragging) {
+		dragging = item;
+		event.dataTransfer!.effectAllowed = 'move';
+	}
+
+	function overTarget(event: DragEvent, key: string) {
+		if (!canDropOn(key)) return;
+		event.preventDefault();
+		event.dataTransfer!.dropEffect = 'move';
+		dropTargetKey = key;
+	}
+
+	function leaveTarget(event: DragEvent, key: string) {
+		if (dropTargetKey !== key) return;
+		if (event.currentTarget instanceof Element && event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+		dropTargetKey = null;
+	}
+
+	function dropOn(event: DragEvent, key: string) {
+		event.preventDefault();
+		doDrop(key);
+		dropTargetKey = null;
+		dragging = null;
+	}
+
+	function endDrag() {
+		dragging = null;
+		dropTargetKey = null;
 	}
 </script>
 
@@ -140,7 +211,21 @@
 	{#each nodes as node (node.type === 'folder' ? `folder:${node.path}` : node.file.id)}
 		{#if node.type === 'folder'}
 			{@const collapsed = collapsedFolders.has(node.path)}
-			<div class="group flex items-center gap-1 py-1.5 pr-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]" style="padding-left: {0.5 + depth * 0.875}rem;">
+			{@const fKey = `folder:${node.path}`}
+			<div
+				role="treeitem"
+				aria-expanded={!collapsedFolders.has(node.path)}
+				aria-selected={false}
+				tabindex={-1}
+				class="group flex items-center gap-1 py-1.5 pr-2 text-sm {dropTargetKey === fKey ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'} {dragging?.type === 'folder' && dragging.path === node.path ? 'opacity-50' : ''}"
+				style="padding-left: {0.5 + depth * 0.875}rem;"
+				draggable={!readOnly}
+				ondragstart={(e) => startDrag(e, { type: 'folder', path: node.path })}
+				ondragover={(e) => overTarget(e, fKey)}
+				ondragleave={(e) => leaveTarget(e, fKey)}
+				ondrop={(e) => dropOn(e, fKey)}
+				ondragend={endDrag}
+			>
 				<button class="flex items-center gap-1.5 flex-1 min-w-0 text-left" onclick={() => toggleFolder(node.path)} aria-expanded={!collapsed}>
 					<Icon icon={collapsed ? 'mdi:chevron-right' : 'mdi:chevron-down'} class="text-sm flex-shrink-0" />
 					<Icon icon={collapsed ? 'mdi:folder-outline' : 'mdi:folder-open-outline'} class="text-base flex-shrink-0 text-amber-500" />
@@ -163,9 +248,19 @@
 			{/if}
 		{:else}
 			{@const file = node.file}
+			{@const fKey = `file:${file.id}`}
 			<div
-				class="group flex items-center gap-1 py-1.5 pr-2 text-sm cursor-pointer {activeFileId === file.id ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'}"
+				role="treeitem"
+				aria-selected={activeFileId === file.id}
+				tabindex={-1}
+				class="group flex items-center gap-1 py-1.5 pr-2 text-sm cursor-pointer {activeFileId === file.id || dropTargetKey === fKey ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'} {dragging?.type === 'file' && dragging.file.id === file.id ? 'opacity-50' : ''}"
 				style="padding-left: {0.5 + depth * 0.875 + (depth > 0 ? 0.875 : 0)}rem;"
+				draggable={!readOnly}
+				ondragstart={(e) => startDrag(e, { type: 'file', file })}
+				ondragover={(e) => overTarget(e, fKey)}
+				ondragleave={(e) => leaveTarget(e, fKey)}
+				ondrop={(e) => dropOn(e, fKey)}
+				ondragend={endDrag}
 			>
 				<button class="flex items-center gap-2 flex-1 min-w-0 text-left" onclick={() => onSelect(file)} title={file.path}>
 					<Icon icon={iconFor(file)} class="text-base flex-shrink-0" />
@@ -209,6 +304,18 @@
 
 	<div class="flex-1 overflow-y-auto py-1">
 		{@render treeNodes(tree, 0)}
+		{#if dragging && canDropOn('root')}
+			<div
+				role="region"
+				aria-label="Move to root"
+				class="mx-2 my-1 h-8 rounded border-2 border-dashed flex items-center justify-center text-xs select-none {dropTargetKey === 'root' ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'border-[var(--color-line)] text-[var(--color-ink-muted)]'}"
+				ondragover={(e) => overTarget(e, 'root')}
+				ondragleave={(e) => leaveTarget(e, 'root')}
+				ondrop={(e) => dropOn(e, 'root')}
+			>
+				Move to root
+			</div>
+		{/if}
 	</div>
 </div>
 
@@ -238,9 +345,9 @@
 {#if folderToRename}
 	<PromptModal
 		title="Rename folder"
-		label="New path"
+		label="Folder name"
 		icon="ph:pencil-simple"
-		value={folderToRename}
+		value={folderToRename.split('/').at(-1) ?? folderToRename}
 		confirmLabel="Rename"
 		onsubmit={renameFolder}
 		onclose={() => (folderToRename = null)}
@@ -250,9 +357,9 @@
 {#if fileToRename}
 	<PromptModal
 		title="Rename file"
-		label="New path"
+		label="File name"
 		icon="ph:pencil-simple"
-		value={fileToRename.path}
+		value={fileToRename.path.split('/').at(-1) ?? fileToRename.path}
 		confirmLabel="Rename"
 		onsubmit={renameFile}
 		onclose={() => (fileToRename = null)}
