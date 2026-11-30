@@ -9,6 +9,12 @@ Choose **New → Project** in the drive and pick a **Language**. The project is 
 - A **Typst** project starts with a `main.typ` file and a `typst.toml` file that describes it.
 - A **LaTeX** project starts with a single `main.tex` file. Other files are pulled in with `\input`, `\include`, `\includegraphics` or a bibliography, as usual; see [LaTeX documents](latex.md).
 
+## Importing a project from a ZIP archive
+
+Choose **New → From ZIP** in the drive and select a `.zip` file from your computer. All files in the archive are added to a new project. The entry point is set to `main.typ` if one exists, or the first `.typ` file found otherwise.
+
+A ZIP downloaded from GitHub or similar hosts often has a single top-level folder with the repository name. That folder is stripped automatically, so the project files land at the top level as expected.
+
 ## Working in a project
 
 The project editor looks like the document editor, with a file list on the left. Folders show as a tree you can open and close.

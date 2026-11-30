@@ -370,6 +370,8 @@ pub async fn project_preview_ws_handler(
                     let _ = sender.send(axum::extract::ws::Message::Text(json.into())).await;
                 }
             }
+            // Local watch coalesces rapid force-recompile messages into one debounced compile.
+            let (force_tx, mut force_rx) = watch::channel(());
             let mut ping_interval = tokio::time::interval(Duration::from_secs(30));
             ping_interval.tick().await;
             loop {
@@ -378,11 +380,7 @@ pub async fn project_preview_ws_handler(
                         match msg {
                             Some(Ok(axum::extract::ws::Message::Text(_)))
                             | Some(Ok(axum::extract::ws::Message::Binary(_))) => {
-                                if let Some(result) = compile_once_project(&state, &project_id, &user_id).await {
-                                    if let Ok(json) = serde_json::to_string(&result) {
-                                        if sender.send(axum::extract::ws::Message::Text(json.into())).await.is_err() { break; }
-                                    }
-                                }
+                                let _ = force_tx.send(());
                             }
                             None | Some(Ok(axum::extract::ws::Message::Close(_))) => break,
                             _ => {}
@@ -391,6 +389,17 @@ pub async fn project_preview_ws_handler(
                     Ok(_) = notify_rx.changed() => {
                         tokio::time::sleep(DEBOUNCE).await;
                         let _ = notify_rx.borrow_and_update();
+                        let _ = force_rx.borrow_and_update(); // drain simultaneous force request
+                        if let Some(result) = compile_once_project(&state, &project_id, &user_id).await {
+                            if let Ok(json) = serde_json::to_string(&result) {
+                                if sender.send(axum::extract::ws::Message::Text(json.into())).await.is_err() { break; }
+                            }
+                        }
+                    }
+                    Ok(_) = force_rx.changed() => {
+                        tokio::time::sleep(DEBOUNCE).await;
+                        let _ = force_rx.borrow_and_update();
+                        let _ = notify_rx.borrow_and_update(); // drain simultaneous owner notification
                         if let Some(result) = compile_once_project(&state, &project_id, &user_id).await {
                             if let Ok(json) = serde_json::to_string(&result) {
                                 if sender.send(axum::extract::ws::Message::Text(json.into())).await.is_err() { break; }
