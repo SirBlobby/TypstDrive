@@ -8,13 +8,12 @@
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import { doc, text, provider, initYjs, cleanupYjs, presenceSources } from '#lib/ts/collab/yjs-setup';
 	import { createFollowController } from '#lib/ts/collab/follow';
-	import { compileTypst, syncClick, syncCursor, type PagePoint } from '#lib/ts/preview/typst-api';
+	import { syncClick, syncCursor, type PagePoint } from '#lib/ts/preview/typst-api';
 	import { cursorClickSync, revealOffset } from '#lib/ts/editor/preview-sync';
 	import type { Diagnostic } from '#lib/ts/preview/typst-api';
 	import { page } from '$app/state';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
 	import SlashCommandPalette from '#lib/components/editor/SlashCommandPalette.svelte';
-	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
 	import CommentHighlights from '#lib/components/comments/CommentHighlights.svelte';
 	import SuggestionHighlights from '#lib/components/suggestions/SuggestionHighlights.svelte';
 	import CommentsPanel from '#lib/components/comments/CommentsPanel.svelte';
@@ -24,22 +23,17 @@
 	import PreviewWindowHost from '#lib/components/editor/PreviewWindowHost.svelte';
 	import SplitDivider from '#lib/components/editor/SplitDivider.svelte';
 	import { reviewExtensions } from '#lib/ts/review/extensions';
-	import { suggestingModeStore, suggestionsStore } from '#lib/ts/review/suggestions';
-	import { liveDraftStore } from '#lib/ts/review/suggestion-drafts';
-	import { previewText } from '#lib/ts/review/suggestion-preview';
-	import { remoteDraftsChangedStore, shareEditingMode } from '#lib/ts/review/live';
+	import { suggestingModeStore } from '#lib/ts/review/suggestions';
+	import { shareEditingMode } from '#lib/ts/review/live';
 	import { endReviewSession, startReviewSession } from '#lib/ts/review/session';
 	import type { DocumentRole } from '#lib/ts/sharing/document-role';
 	import { documentLanguage, type DocumentLanguage } from '#lib/ts/editor/document-language';
 	import { LspSession, activeLspSession } from '#lib/ts/editor/lsp/session.svelte';
-	import { HeldPages } from '#lib/ts/preview/held-pages';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
 
 	let svgs = $state<string[]>([]);
 	let errors = $state<Diagnostic[]>([]);
-	let timeoutId: number | undefined;
-	let lastCompiledContent: string | null = null;
 	let initialized = $state(false);
 	let documentTitle = $state('Untitled Document');
 	let role = $state<DocumentRole>('viewer');
@@ -83,69 +77,10 @@
 		}
 	}
 
-	function scheduleCompile() {
-		if (timeoutId) clearTimeout(timeoutId);
-		timeoutId = window.setTimeout(triggerCompile, $editorSettingsStore.previewDelayMs);
-	}
-
-	const heldPages = new HeldPages();
-	let compileInFlight = false;
-	let compileQueued = false;
-
-	function triggerCompile() {
-		if (!text || !doc || !compilePreview) return;
-		if (compileInFlight) {
-			compileQueued = true;
-			return;
-		}
-		const content = previewText({ doc, text, awareness: provider?.awareness });
-		if (content === lastCompiledContent) return;
-		lastCompiledContent = content;
-		const matchesEditor = content === text.toString();
-		const docId = page.params.id;
-		compileInFlight = true;
-		compileTypst(content, docId, heldPages.knownHashes())
-			.then((res) => {
-				if (res.stats) {
-					$documentStatsStore = res.stats;
-				}
-				if (res.svgs) {
-					const pages = heldPages.assemble(res);
-					if (!pages) {
-						lastCompiledContent = null;
-						compileQueued = true;
-						return;
-					}
-					svgs = pages.svgs;
-					lastCompiledInput = { text: content, document_id: docId };
-					$speakerNotesStore = res.notes ?? [];
-					errors = [];
-					$editorErrors = [];
-				} else if (res.errors) {
-					errors = res.errors;
-					$editorErrors = matchesEditor ? res.errors : [];
-				}
-			})
-			.catch((e) => {
-				console.error('Compilation fetch failed', e);
-				lastCompiledContent = null;
-				errors = [{ message: 'Network or Server Error compiling document.', severity: 'error' }];
-			})
-			.finally(() => {
-				compileInFlight = false;
-				if (!compileQueued) return;
-				compileQueued = false;
-				triggerCompile();
-			});
-	}
 
 	$effect(() => {
 		if ($bibliographyChangedStore === 0) return;
-		untrack(() => {
-			lastCompiledContent = null;
-			triggerCompile();
-			lspSession?.restart();
-		});
+		untrack(() => { lspSession?.restart(); });
 	});
 
 	$effect(() => {
@@ -163,24 +98,35 @@
 	});
 
 	$effect(() => {
-		if (compilePreview && initialized) {
-			triggerCompile();
-		}
+		if (!compilePreview || !initialized) return;
+		const docId = page.params.id;
+		const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+		const ws = new WebSocket(`${protocol}//${window.location.host}/yjs/preview/${docId}`);
+
+		ws.onmessage = (event) => {
+			const res = JSON.parse(event.data);
+			if (res.stats) $documentStatsStore = res.stats;
+			if (res.svgs) {
+				svgs = res.svgs.filter((s: string | null): s is string => s !== null);
+				lastCompiledInput = { text: text?.toString() ?? '', document_id: docId };
+				$speakerNotesStore = res.notes ?? [];
+				errors = [];
+				$editorErrors = [];
+			} else if (res.errors) {
+				errors = res.errors;
+				$editorErrors = res.errors;
+			}
+		};
+
+		ws.onerror = () => {
+			errors = [{ message: 'Preview connection error.', severity: 'error' }];
+		};
+
+		return () => { ws.close(); };
 	});
 
 	$effect(() => {
 		if (roleLoaded) shareEditingMode(isViewer ? 'viewing' : $suggestingModeStore ? 'suggesting' : 'editing');
-	});
-
-	$effect(() => {
-		$suggestionsStore;
-		$liveDraftStore;
-		$remoteDraftsChangedStore;
-		$slashSessionStore;
-		$suggestingModeStore;
-		untrack(() => {
-			if (initialized) scheduleCompile();
-		});
 	});
 
 	onMount(() => {
@@ -214,12 +160,7 @@
 		initialized = true;
 		const stopFollowController = createFollowController({ sources: presenceSources });
 
-		text?.observe(() => {
-			scheduleCompile();
-		});
-
 		return () => {
-			if (timeoutId) clearTimeout(timeoutId);
 			endReviewSession();
 			stopFollowController();
 			cleanupYjs();
