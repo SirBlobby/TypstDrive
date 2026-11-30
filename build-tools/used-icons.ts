@@ -47,8 +47,14 @@ function subset(iconSet: IconSet, names: Set<string>): IconSet {
 	return { prefix: iconSet.prefix, icons, aliases, width: iconSet.width, height: iconSet.height };
 }
 
+function usedNamesKey(folder: string): string {
+	const used = usedNames(folder);
+	return ICON_SETS.map((set) => `${set}:${[...(used.get(set) ?? [])].sort().join(',')}`).join('|');
+}
+
 export function usedIcons(sourceFolder: string): Plugin {
 	const require = createRequire(import.meta.url);
+	let lastKey = '';
 	return {
 		name: 'used-icons',
 		resolveId(id) {
@@ -57,6 +63,7 @@ export function usedIcons(sourceFolder: string): Plugin {
 		load(id) {
 			if (id !== RESOLVED_ID) return null;
 			const used = usedNames(sourceFolder);
+			lastKey = ICON_SETS.map((set) => `${set}:${[...(used.get(set) ?? [])].sort().join(',')}`).join('|');
 			const collections = ICON_SETS.map((set) => {
 				const iconSet: IconSet = require(`@iconify-json/${set}/icons.json`);
 				return subset(iconSet, used.get(set) ?? new Set());
@@ -65,6 +72,8 @@ export function usedIcons(sourceFolder: string): Plugin {
 		},
 		handleHotUpdate({ file, server }) {
 			if (!file.startsWith(sourceFolder)) return;
+			// Skip cascade if the set of used icons didn't change — avoids full HMR reload on every save.
+			if (usedNamesKey(sourceFolder) === lastKey) return [];
 			const module = server.moduleGraph.getModuleById(RESOLVED_ID);
 			if (module) server.moduleGraph.invalidateModule(module);
 		}
