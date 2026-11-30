@@ -133,16 +133,19 @@
 	}
 
 	let wsRef: WebSocket | null = null;
+	let previewRetry = $state(0);
 
 	function recompileAfterFileChange() {
 		wsRef?.send('{}');
 	}
 
 	$effect(() => {
+		previewRetry; // trigger re-run on reconnect
 		if (!compilePreview || !ready) return;
 		const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 		const socket = new WebSocket(`${protocol}//${window.location.host}/yjs/project-preview/${projectId}`);
 		wsRef = socket;
+		let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
 		socket.onmessage = (event) => {
 			let res: any;
@@ -168,10 +171,15 @@
 		socket.onclose = (e) => {
 			if (e.code !== 1000) {
 				errors = [{ message: `Preview connection closed (${e.code}).`, severity: 'error' }];
+				retryTimer = setTimeout(() => { previewRetry++; }, 2000);
 			}
 		};
 
-		return () => { wsRef = null; socket.close(); };
+		return () => {
+			wsRef = null;
+			clearTimeout(retryTimer);
+			socket.close();
+		};
 	});
 
 	$effect(() => {

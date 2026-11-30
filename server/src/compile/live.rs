@@ -197,9 +197,6 @@ async fn project_actor_task(
         }
         tokio::time::sleep(DEBOUNCE).await;
         let _ = notify_rx.borrow_and_update();
-        if result_tx.receiver_count() == 0 {
-            break;
-        }
         if let Some(result) = compile_once_project(&state, &project_id, &owner_user_id).await {
             let _ = result_tx.send(Arc::new(result));
         }
@@ -296,6 +293,8 @@ pub async fn project_preview_ws_handler(
         if is_owner {
             // Owner uses the shared actor (compiled with owner credentials and account files).
             let mut result_rx = join_project_actor(&state, &project_id, &owner_id).await;
+            let mut ping_interval = tokio::time::interval(Duration::from_secs(30));
+            ping_interval.tick().await;
             loop {
                 tokio::select! {
                     msg = receiver.next() => {
@@ -329,6 +328,11 @@ pub async fn project_preview_ws_handler(
                             Err(broadcast::error::RecvError::Lagged(_)) => continue,
                         }
                     }
+                    _ = ping_interval.tick() => {
+                        if sender.send(axum::extract::ws::Message::Ping(Default::default())).await.is_err() {
+                            break;
+                        }
+                    }
                 }
             }
             leave_project_actor(&state, &project_id).await;
@@ -342,6 +346,8 @@ pub async fn project_preview_ws_handler(
                     let _ = sender.send(axum::extract::ws::Message::Text(json.into())).await;
                 }
             }
+            let mut ping_interval = tokio::time::interval(Duration::from_secs(30));
+            ping_interval.tick().await;
             loop {
                 tokio::select! {
                     msg = receiver.next() => {
@@ -367,6 +373,11 @@ pub async fn project_preview_ws_handler(
                             }
                         }
                     }
+                    _ = ping_interval.tick() => {
+                        if sender.send(axum::extract::ws::Message::Ping(Default::default())).await.is_err() {
+                            break;
+                        }
+                    }
                 }
             }
             leave_project_actor(&state, &project_id).await;
@@ -385,23 +396,41 @@ pub async fn preview_ws_handler(
         return access::forbidden().into_response();
     };
     let owner_id = document.owner_id.clone();
-    ws.on_upgrade(move |mut socket| async move {
+    ws.on_upgrade(move |socket| async move {
+        let (mut sender, mut receiver) = socket.split();
         let mut result_rx = join_actor(&state, &doc_id, &owner_id).await;
+        let mut ping_interval = tokio::time::interval(Duration::from_secs(30));
+        ping_interval.tick().await; // consume the immediate first tick
         loop {
-            match result_rx.recv().await {
-                Ok(result) => {
-                    if let Ok(json) = serde_json::to_string(&*result) {
-                        if socket
-                            .send(axum::extract::ws::Message::Text(json.into()))
-                            .await
-                            .is_err()
-                        {
-                            break;
+            tokio::select! {
+                result = result_rx.recv() => {
+                    match result {
+                        Ok(result) => {
+                            if let Ok(json) = serde_json::to_string(&*result) {
+                                if sender
+                                    .send(axum::extract::ws::Message::Text(json.into()))
+                                    .await
+                                    .is_err()
+                                {
+                                    break;
+                                }
+                            }
                         }
+                        Err(broadcast::error::RecvError::Closed) => break,
+                        Err(broadcast::error::RecvError::Lagged(_)) => continue,
                     }
                 }
-                Err(broadcast::error::RecvError::Closed) => break,
-                Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                msg = receiver.next() => {
+                    match msg {
+                        None | Some(Ok(axum::extract::ws::Message::Close(_))) => break,
+                        _ => {}
+                    }
+                }
+                _ = ping_interval.tick() => {
+                    if sender.send(axum::extract::ws::Message::Ping(Default::default())).await.is_err() {
+                        break;
+                    }
+                }
             }
         }
         leave_actor(&state, &doc_id).await;

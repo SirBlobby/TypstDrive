@@ -39,6 +39,7 @@
 	let role = $state<DocumentRole>('viewer');
 	let roleLoaded = $state(false);
 	let language = $state<DocumentLanguage>('typst');
+	let previewRetry = $state(0);
 
 	let isViewer = $derived(roleLoaded && role === 'viewer');
 	let canEdit = $derived(role === 'owner' || role === 'editor');
@@ -97,10 +98,12 @@
 	});
 
 	$effect(() => {
+		previewRetry; // trigger re-run on reconnect
 		if (!compilePreview || !initialized) return;
 		const docId = page.params.id;
 		const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 		const ws = new WebSocket(`${protocol}//${window.location.host}/yjs/preview/${docId}`);
+		let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
 		ws.onmessage = (event) => {
 			let res: any;
@@ -125,10 +128,14 @@
 		ws.onclose = (e) => {
 			if (e.code !== 1000) {
 				errors = [{ message: `Preview connection closed (${e.code}).`, severity: 'error' }];
+				retryTimer = setTimeout(() => { previewRetry++; }, 2000);
 			}
 		};
 
-		return () => { ws.close(); };
+		return () => {
+			clearTimeout(retryTimer);
+			ws.close();
+		};
 	});
 
 	$effect(() => {
