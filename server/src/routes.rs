@@ -320,6 +320,11 @@ pub fn build_router(state: AppState) -> Router {
         .route("/teams", get(api::read::teams::list_teams));
 
     let yjs_routes = Router::new()
+        .route(
+            "/preview/{id}",
+            get(compile::live::preview_ws_handler)
+                .layer(axum::middleware::from_fn(origin_guard::same_origin_sockets)),
+        )
         .route("/{id}", get(realtime::yjs::yjs_handler).layer(axum::middleware::from_fn(origin_guard::same_origin_sockets)));
 
     let static_dir = std::env::var("STATIC_DIR").unwrap_or_else(|_| "../build".to_string());

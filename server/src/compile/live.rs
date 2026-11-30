@@ -120,3 +120,37 @@ async fn compile_once(
         },
     })
 }
+
+pub async fn preview_ws_handler(
+    ws: axum::extract::ws::WebSocketUpgrade,
+    Path(doc_id): Path<String>,
+    State(state): State<AppState>,
+    jar: SignedCookieJar,
+) -> Response {
+    let user_id = jar.get("session_user_id").map(|c| c.value().to_string());
+    let Some((document, _role)) = access::document_role(&state, &doc_id, &user_id).await else {
+        return access::forbidden().into_response();
+    };
+    let owner_id = document.owner_id.clone();
+    ws.on_upgrade(move |mut socket| async move {
+        let mut result_rx = join_actor(&state, &doc_id, &owner_id).await;
+        loop {
+            match result_rx.recv().await {
+                Ok(result) => {
+                    if let Ok(json) = serde_json::to_string(&*result) {
+                        if socket
+                            .send(axum::extract::ws::Message::Text(json.into()))
+                            .await
+                            .is_err()
+                        {
+                            break;
+                        }
+                    }
+                }
+                Err(broadcast::error::RecvError::Closed) => break,
+                Err(broadcast::error::RecvError::Lagged(_)) => continue,
+            }
+        }
+        leave_actor(&state, &doc_id).await;
+    })
+}
