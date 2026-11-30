@@ -197,6 +197,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/projects/shared", get(drive::projects::handlers::list_shared_projects))
         .route("/projects", get(drive::projects::handlers::list_projects).post(drive::projects::handlers::create_project))
         .route("/projects/from-template", post(templates::create::create_from_template))
+        .route("/projects/import-zip", post(drive::projects::handlers::import_project_from_zip).layer(upload_limits::file_uploads()))
         .route("/templates", get(templates::index::list_templates))
         .route("/templates/{name}/{version}/thumbnail", get(templates::thumbnails::thumbnail))
         .route("/projects/{id}", get(drive::projects::handlers::get_project).delete(drive::projects::handlers::delete_project).patch(drive::projects::handlers::update_project))

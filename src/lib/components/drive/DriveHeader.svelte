@@ -25,6 +25,7 @@
         onUpload,
         onImport,
         onImportGit,
+        onImportZip,
         controls = undefined
     }: {
         title: string;
@@ -46,6 +47,7 @@
         onUpload: () => void;
         onImport: () => void;
         onImportGit: () => void;
+        onImportZip: () => void;
         controls?: Snippet;
     } = $props();
 
@@ -57,6 +59,7 @@
         { label: 'From template', description: 'Start from a Typst Universe template', icon: 'mdi:view-grid-plus-outline', color: 'text-sky-500', action: () => onNewFromTemplate() },
         { label: 'Folder', description: 'Organize your files', icon: 'mdi:folder-plus', color: 'text-yellow-500', action: () => onNewFolder() },
         { label: 'Import', description: '.docx, .tex, .md, .html', icon: 'mdi:file-import', color: 'text-purple-500', action: () => onImport() },
+        { label: 'From ZIP', description: 'Create a project from a .zip archive', icon: 'mdi:folder-zip-outline', color: 'text-amber-500', action: () => onImportZip() },
         { label: 'From Git', description: 'Project from a GitHub, GitLab or Git repository', icon: 'mdi:git', color: 'text-orange-500', action: () => onImportGit() }
     ];
 

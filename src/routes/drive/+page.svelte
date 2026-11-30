@@ -66,6 +66,7 @@
     let dragOverBreadcrumbIndex = $state<number | null>(null);
     let fileInput = $state<HTMLInputElement | null>(null);
     let importFileInput = $state<HTMLInputElement | null>(null);
+    let zipImportInput = $state<HTMLInputElement | null>(null);
     let isImporting = $state(false);
     
     let showDeleteModal = $state(false);
@@ -347,6 +348,30 @@
             alert('Network error during import.');
         } finally {
             isImporting = false;
+            target.value = '';
+        }
+    }
+
+    async function handleZipImport(e: Event) {
+        const target = e.target as HTMLInputElement;
+        if (!target.files || target.files.length === 0) return;
+        const file = target.files[0];
+
+        const formData = new FormData();
+        formData.append('file', file);
+        if (currentFolderId) formData.append('folder_id', currentFolderId);
+
+        try {
+            const res = await fetch('/api/projects/import-zip', { method: 'POST', body: formData });
+            if (res.ok) {
+                const project = await res.json();
+                goto(`/project/${project.id}`);
+            } else {
+                alert(`Failed to import ZIP: ${await res.text()}`);
+            }
+        } catch {
+            alert('Network error during ZIP import.');
+        } finally {
             target.value = '';
         }
     }
@@ -657,6 +682,7 @@
         />
         <input type="file" bind:this={fileInput} accept="image/*,font/*,.typ,.tex,.ttf,.otf,.pdf,application/pdf" multiple onchange={handleFileUpload} class="hidden" />
         <input type="file" bind:this={importFileInput} accept=".docx,.tex,.md,.html" onchange={handleImportUpload} class="hidden" />
+        <input type="file" bind:this={zipImportInput} accept=".zip" onchange={handleZipImport} class="hidden" />
 
         <main class="flex-1 min-w-0 overflow-y-auto px-6 lg:px-10 py-6 {selection.active ? 'pb-24' : ''}" onclick={clearSelectionOnBackground} role="presentation">
             <DriveHeader
@@ -679,6 +705,7 @@
                 onUpload={() => fileInput?.click()}
                 onImport={() => importFileInput?.click()}
                 onImportGit={() => (showGitImport = true)}
+                onImportZip={() => zipImportInput?.click()}
                 controls={contentSearchText === null ? driveControls : undefined}
             />
 
