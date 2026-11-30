@@ -53,6 +53,15 @@ fn is_read_only_frame(bytes: &[u8]) -> bool {
     saw_message
 }
 
+fn notify_preview_actor(state: &AppState, room_id: &str) {
+    // try_lock is intentional: poll_next is sync; skip notification if lock is briefly held.
+    if let Ok(actors) = state.preview_actors.try_lock() {
+        if let Some(actor) = actors.get(room_id) {
+            let _ = actor.notify_tx.send(());
+        }
+    }
+}
+
 impl Stream for ViewerFilterStream {
     type Item = Result<Vec<u8>, yrs::sync::Error>;
 
@@ -69,9 +78,13 @@ impl Stream for ViewerFilterStream {
                     if self.read_only && !is_read_only_frame(&bytes) {
                         continue;
                     }
-                    if let Some(user_id) = self.user_id.as_deref().filter(|_| contains_document_change(&bytes)) {
-                        crate::drive::activity::note_live_edit(&self.room_id, user_id);
-                        self.edited.store(true, Ordering::SeqCst);
+                    let is_doc_change = contains_document_change(&bytes);
+                    if is_doc_change {
+                        if let Some(user_id) = self.user_id.as_deref() {
+                            crate::drive::activity::note_live_edit(&self.room_id, user_id);
+                            self.edited.store(true, Ordering::SeqCst);
+                        }
+                        notify_preview_actor(&self.state, &self.room_id);
                     }
                     relay::forward_client_frame(&self.state, &self.room_id, &bytes);
                     return std::task::Poll::Ready(Some(Ok(bytes.to_vec())));

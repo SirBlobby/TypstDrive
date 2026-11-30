@@ -22,3 +22,101 @@ pub struct PreviewActorHandle {
     subscriber_count: Arc<AtomicUsize>,
     task: JoinHandle<()>,
 }
+
+pub async fn join_actor(
+    state: &AppState,
+    doc_id: &str,
+    owner_id: &str,
+) -> broadcast::Receiver<Arc<CompileResponse>> {
+    let mut actors = state.preview_actors.lock().await;
+    if let Some(actor) = actors.get(doc_id) {
+        actor.subscriber_count.fetch_add(1, Ordering::SeqCst);
+        return actor.result_tx.subscribe();
+    }
+    let (notify_tx, notify_rx) = watch::channel(());
+    let (result_tx, result_rx) = broadcast::channel(BROADCAST_CAPACITY);
+    let count = Arc::new(AtomicUsize::new(1));
+    let task = tokio::spawn(actor_task(
+        state.clone(),
+        doc_id.to_string(),
+        owner_id.to_string(),
+        notify_rx,
+        result_tx.clone(),
+    ));
+    actors.insert(
+        doc_id.to_string(),
+        PreviewActorHandle { notify_tx, result_tx, subscriber_count: count, task },
+    );
+    result_rx
+}
+
+pub async fn leave_actor(state: &AppState, doc_id: &str) {
+    let mut actors = state.preview_actors.lock().await;
+    let should_remove = if let Some(actor) = actors.get(doc_id) {
+        actor.subscriber_count.fetch_sub(1, Ordering::SeqCst) == 1
+    } else {
+        false
+    };
+    if should_remove {
+        if let Some(actor) = actors.remove(doc_id) {
+            actor.task.abort();
+        }
+    }
+}
+
+async fn actor_task(
+    state: AppState,
+    doc_id: String,
+    owner_id: String,
+    mut notify_rx: watch::Receiver<()>,
+    result_tx: broadcast::Sender<Arc<CompileResponse>>,
+) {
+    if let Some(result) = compile_once(&state, &doc_id, &owner_id).await {
+        let _ = result_tx.send(Arc::new(result));
+    }
+    loop {
+        if notify_rx.changed().await.is_err() {
+            break;
+        }
+        tokio::time::sleep(DEBOUNCE).await;
+        // Drain changes that arrived during sleep to avoid re-triggering immediately.
+        let _ = notify_rx.borrow_and_update();
+        if result_tx.receiver_count() == 0 {
+            break;
+        }
+        if let Some(result) = compile_once(&state, &doc_id, &owner_id).await {
+            let _ = result_tx.send(Arc::new(result));
+        }
+    }
+}
+
+async fn compile_once(
+    state: &AppState,
+    doc_id: &str,
+    owner_id: &str,
+) -> Option<CompileResponse> {
+    let user_id = Some(owner_id.to_string());
+    let (document, role) = access::document_role(state, doc_id, &user_id).await?;
+    let text = current_text(state, doc_id).await;
+    let files = crate::drive::documents::assets::compile_files(state, &document, role, &user_id).await;
+    let package_account =
+        crate::packages::imports::reader_account(&document.owner_id, role, &user_id);
+    let mut input = crate::compile::latex::document_input(&document, text, files);
+    crate::packages::imports::attach_imported(state, &mut input, &package_account).await;
+    Some(match render::preview(input).await {
+        Ok(preview) => CompileResponse {
+            svgs: Some(preview.svgs.into_iter().map(Some).collect()),
+            errors: None,
+            stats: Some(preview.stats),
+            notes: preview.notes,
+            page_hashes: None,
+        },
+        Err(failure) => CompileResponse {
+            svgs: None,
+            errors: Some(failure_diagnostics(failure)),
+            stats: None,
+            notes: None,
+            page_hashes: None,
+        },
+    })
+}
