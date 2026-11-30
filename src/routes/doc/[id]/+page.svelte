@@ -103,7 +103,8 @@
 		const ws = new WebSocket(`${protocol}//${window.location.host}/yjs/preview/${docId}`);
 
 		ws.onmessage = (event) => {
-			const res = JSON.parse(event.data);
+			let res: any;
+			try { res = JSON.parse(event.data); } catch { return; }
 			if (res.stats) $documentStatsStore = res.stats;
 			if (res.svgs) {
 				svgs = res.svgs.filter((s: string | null): s is string => s !== null);
@@ -119,6 +120,12 @@
 
 		ws.onerror = () => {
 			errors = [{ message: 'Preview connection error.', severity: 'error' }];
+		};
+
+		ws.onclose = (e) => {
+			if (e.code !== 1000) {
+				errors = [{ message: `Preview connection closed (${e.code}).`, severity: 'error' }];
+			}
 		};
 
 		return () => { ws.close(); };

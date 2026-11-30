@@ -96,7 +96,10 @@ async fn compile_once(
     owner_id: &str,
 ) -> Option<CompileResponse> {
     let user_id = Some(owner_id.to_string());
-    let (document, role) = access::document_role(state, doc_id, &user_id).await?;
+    let Some((document, role)) = access::document_role(state, doc_id, &user_id).await else {
+        tracing::warn!("preview compile_once: document_role returned None for {doc_id}");
+        return None;
+    };
     let text = current_text(state, doc_id).await;
     let files = crate::drive::documents::assets::compile_files(state, &document, role, &user_id).await;
     let package_account =
