@@ -63,7 +63,7 @@
 	let errors = $state<Diagnostic[]>([]);
 	let showPublish = $state(false);
 	let ready = $state(false);
-	let timeoutId: number | undefined;
+	let cancelScheduled: (() => void) | null = null;
 	let lastCompiledSources: string | null = null;
 	let sourcesReady = false;
 	const SYNC_WAIT_MS = 8000;
@@ -140,8 +140,14 @@
 	}
 
 	function scheduleCompile() {
-		if (timeoutId) clearTimeout(timeoutId);
-		timeoutId = window.setTimeout(triggerCompile, $editorSettingsStore.previewDelayMs);
+		cancelScheduled?.();
+		if ($editorSettingsStore.previewDelayMs === 0) {
+			const id = requestAnimationFrame(() => triggerCompile());
+			cancelScheduled = () => cancelAnimationFrame(id);
+		} else {
+			const id = window.setTimeout(triggerCompile, $editorSettingsStore.previewDelayMs);
+			cancelScheduled = () => clearTimeout(id);
+		}
 	}
 
 	function recompileAfterFileChange() {
@@ -162,10 +168,12 @@
 	let compileInFlight = false;
 	let compileQueued = false;
 	let queuedBeforeSync = false;
+	let compileController: AbortController | null = null;
 
 	function triggerCompile(beforeSync = false) {
 		if (!compilePreview || (!sourcesReady && !beforeSync)) return;
 		if (compileInFlight) {
+			compileController?.abort();
 			compileQueued = true;
 			queuedBeforeSync ||= beforeSync;
 			return;
@@ -177,7 +185,8 @@
 		const matchesEditor = fingerprint === JSON.stringify(getAllText());
 		const held = new Map(pageHashes.map((hash, i) => [hash, heldSvgs[i]]));
 		compileInFlight = true;
-		compileProject(projectId, sources, [...held.keys()])
+		compileController = new AbortController();
+		compileProject(projectId, sources, [...held.keys()], compileController.signal)
 			.then((res) => {
 				if (res.stats) $documentStatsStore = res.stats;
 				if (res.svgs) {
@@ -204,7 +213,8 @@
 					$editorErrors = matchesEditor ? res.errors.filter((error) => !error.file || error.file === activePath) : [];
 				}
 			})
-			.catch(() => {
+			.catch((e) => {
+				if (e instanceof DOMException && e.name === 'AbortError') return;
 				lastCompiledSources = null;
 				errors = [{ message: 'Network or server error compiling project.', severity: 'error' }];
 			})
@@ -523,7 +533,8 @@
 			.catch((e) => console.error('Failed to load project', e));
 
 		return () => {
-			if (timeoutId) clearTimeout(timeoutId);
+			cancelScheduled?.();
+			compileController?.abort();
 			document.removeEventListener('visibilitychange', saveCacheWhenHidden);
 			if (cacheSaveTimer) saveCache();
 			stopFollowController();

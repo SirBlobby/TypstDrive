@@ -32,6 +32,7 @@ export const maxTabOptions = [
 ];
 
 export const previewDelayOptions = [
+    { value: 0, label: 'Instant' },
     { value: 250, label: 'Fast (0.25 s)' },
     { value: 500, label: 'Normal (0.5 s)' },
     { value: 1000, label: 'Slow (1 s)' },

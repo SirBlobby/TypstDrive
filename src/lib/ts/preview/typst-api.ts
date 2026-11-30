@@ -41,22 +41,22 @@ export function assemblePages(res: CompileResponse, held: Map<string, string>): 
 
 const COMPILE_TIMEOUT_MS = 180_000;
 
-export async function compileTypst(text: string, document_id?: string, known_pages?: string[]): Promise<CompileResponse> {
+export async function compileTypst(text: string, document_id?: string, known_pages?: string[], signal?: AbortSignal): Promise<CompileResponse> {
 	const res = await fetch('/api/compile', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ text, document_id, known_pages }),
-		signal: AbortSignal.timeout(COMPILE_TIMEOUT_MS),
+		signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(COMPILE_TIMEOUT_MS)]) : AbortSignal.timeout(COMPILE_TIMEOUT_MS),
 	});
 	return await res.json();
 }
 
-export async function compileProject(project_id: string, files: Record<string, string>, known_pages?: string[]): Promise<CompileResponse> {
+export async function compileProject(project_id: string, files: Record<string, string>, known_pages?: string[], signal?: AbortSignal): Promise<CompileResponse> {
 	const res = await fetch('/api/compile', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ project_id, files, known_pages }),
-		signal: AbortSignal.timeout(COMPILE_TIMEOUT_MS),
+		signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(COMPILE_TIMEOUT_MS)]) : AbortSignal.timeout(COMPILE_TIMEOUT_MS),
 	});
 	return await res.json();
 }
