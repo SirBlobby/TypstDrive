@@ -153,15 +153,14 @@ async fn live_text_overrides(state: &AppState, project_id: &str) -> HashMap<Stri
 async fn compile_once_project(
     state: &AppState,
     project_id: &str,
-    owner_id: &str,
+    user_id: &Option<String>,
 ) -> Option<CompileResponse> {
-    let user_id = Some(owner_id.to_string());
-    let Some((project, role)) = access::project_access(state, project_id, &user_id).await else {
+    let Some((project, role)) = access::project_access(state, project_id, user_id).await else {
         tracing::warn!("preview compile_once_project: project_access returned None for {project_id}");
         return None;
     };
     let overrides = live_text_overrides(state, project_id).await;
-    let reader = crate::drive::projects::ProjectReader::for_role(role, &user_id);
+    let reader = crate::drive::projects::ProjectReader::for_role(role, user_id);
     let input = crate::drive::projects::assemble_project(state, &project, overrides, reader).await;
     Some(match render::preview(input).await {
         Ok(preview) => CompileResponse {
@@ -188,7 +187,8 @@ async fn project_actor_task(
     mut notify_rx: watch::Receiver<()>,
     result_tx: broadcast::Sender<Arc<CompileResponse>>,
 ) {
-    if let Some(result) = compile_once_project(&state, &project_id, &owner_id).await {
+    let owner_user_id = Some(owner_id.clone());
+    if let Some(result) = compile_once_project(&state, &project_id, &owner_user_id).await {
         let _ = result_tx.send(Arc::new(result));
     }
     loop {
@@ -200,7 +200,7 @@ async fn project_actor_task(
         if result_tx.receiver_count() == 0 {
             break;
         }
-        if let Some(result) = compile_once_project(&state, &project_id, &owner_id).await {
+        if let Some(result) = compile_once_project(&state, &project_id, &owner_user_id).await {
             let _ = result_tx.send(Arc::new(result));
         }
     }
@@ -231,6 +231,35 @@ pub async fn join_project_actor(
     result_rx
 }
 
+// Subscribe to change notifications from the project actor without receiving compiled results.
+// Used by non-owner collaborators who compile with their own role.
+// Increments subscriber_count so the actor stays alive while they are connected.
+pub async fn join_project_notify(
+    state: &AppState,
+    project_id: &str,
+    owner_id: &str,
+) -> watch::Receiver<()> {
+    let key = project_actor_key(project_id);
+    let mut actors = state.preview_actors.lock().await;
+    if let Some(actor) = actors.get(&key) {
+        actor.subscriber_count.fetch_add(1, Ordering::SeqCst);
+        return actor.notify_tx.subscribe();
+    }
+    let (notify_tx, notify_rx) = watch::channel(());
+    let (result_tx, _) = broadcast::channel::<Arc<CompileResponse>>(BROADCAST_CAPACITY);
+    let count = Arc::new(AtomicUsize::new(1));
+    let change_rx = notify_tx.subscribe();
+    let task = tokio::spawn(project_actor_task(
+        state.clone(),
+        project_id.to_string(),
+        owner_id.to_string(),
+        notify_rx,
+        result_tx.clone(),
+    ));
+    actors.insert(key, PreviewActorHandle { notify_tx, result_tx, subscriber_count: count, task });
+    change_rx
+}
+
 pub async fn leave_project_actor(state: &AppState, project_id: &str) {
     let key = project_actor_key(project_id);
     let mut actors = state.preview_actors.lock().await;
@@ -257,45 +286,91 @@ pub async fn project_preview_ws_handler(
         return access::forbidden().into_response();
     };
     let owner_id = project.owner_id.clone();
+    let is_owner = user_id.as_deref() == Some(&owner_id);
+    // TODO(security): access is not re-verified after upgrade; a revoked session
+    // continues to receive updates until disconnection. Same limitation exists in
+    // preview_ws_handler. Fix: register session and poll revocation like yjs_handler.
     ws.on_upgrade(move |socket| async move {
         let (mut sender, mut receiver) = socket.split();
-        let mut result_rx = join_project_actor(&state, &project_id, &owner_id).await;
-        loop {
-            tokio::select! {
-                msg = receiver.next() => {
-                    match msg {
-                        Some(Ok(axum::extract::ws::Message::Text(_)))
-                        | Some(Ok(axum::extract::ws::Message::Binary(_))) => {
-                            if let Ok(actors) = state.preview_actors.try_lock() {
-                                if let Some(actor) = actors.get(&project_actor_key(&project_id)) {
-                                    let _ = actor.notify_tx.send(());
+
+        if is_owner {
+            // Owner uses the shared actor (compiled with owner credentials and account files).
+            let mut result_rx = join_project_actor(&state, &project_id, &owner_id).await;
+            loop {
+                tokio::select! {
+                    msg = receiver.next() => {
+                        match msg {
+                            Some(Ok(axum::extract::ws::Message::Text(_)))
+                            | Some(Ok(axum::extract::ws::Message::Binary(_))) => {
+                                if let Ok(actors) = state.preview_actors.try_lock() {
+                                    if let Some(actor) = actors.get(&project_actor_key(&project_id)) {
+                                        let _ = actor.notify_tx.send(());
+                                    }
                                 }
                             }
+                            None | Some(Ok(axum::extract::ws::Message::Close(_))) => break,
+                            _ => {}
                         }
-                        None | Some(Ok(axum::extract::ws::Message::Close(_))) => break,
-                        _ => {}
                     }
-                }
-                result = result_rx.recv() => {
-                    match result {
-                        Ok(result) => {
-                            if let Ok(json) = serde_json::to_string(&*result) {
-                                if sender
-                                    .send(axum::extract::ws::Message::Text(json.into()))
-                                    .await
-                                    .is_err()
-                                {
-                                    break;
+                    result = result_rx.recv() => {
+                        match result {
+                            Ok(result) => {
+                                if let Ok(json) = serde_json::to_string(&*result) {
+                                    if sender
+                                        .send(axum::extract::ws::Message::Text(json.into()))
+                                        .await
+                                        .is_err()
+                                    {
+                                        break;
+                                    }
                                 }
                             }
+                            Err(broadcast::error::RecvError::Closed) => break,
+                            Err(broadcast::error::RecvError::Lagged(_)) => continue,
                         }
-                        Err(broadcast::error::RecvError::Closed) => break,
-                        Err(broadcast::error::RecvError::Lagged(_)) => continue,
                     }
                 }
             }
+            leave_project_actor(&state, &project_id).await;
+        } else {
+            // Non-owner: compile with their actual role (respects ProjectReader::Collaborator,
+            // which excludes the owner's private account files from the compilation).
+            // Piggybacks on the owner actor's notify channel for change notifications.
+            let mut notify_rx = join_project_notify(&state, &project_id, &owner_id).await;
+            if let Some(result) = compile_once_project(&state, &project_id, &user_id).await {
+                if let Ok(json) = serde_json::to_string(&result) {
+                    let _ = sender.send(axum::extract::ws::Message::Text(json.into())).await;
+                }
+            }
+            loop {
+                tokio::select! {
+                    msg = receiver.next() => {
+                        match msg {
+                            Some(Ok(axum::extract::ws::Message::Text(_)))
+                            | Some(Ok(axum::extract::ws::Message::Binary(_))) => {
+                                if let Some(result) = compile_once_project(&state, &project_id, &user_id).await {
+                                    if let Ok(json) = serde_json::to_string(&result) {
+                                        if sender.send(axum::extract::ws::Message::Text(json.into())).await.is_err() { break; }
+                                    }
+                                }
+                            }
+                            None | Some(Ok(axum::extract::ws::Message::Close(_))) => break,
+                            _ => {}
+                        }
+                    }
+                    Ok(_) = notify_rx.changed() => {
+                        tokio::time::sleep(DEBOUNCE).await;
+                        let _ = notify_rx.borrow_and_update();
+                        if let Some(result) = compile_once_project(&state, &project_id, &user_id).await {
+                            if let Ok(json) = serde_json::to_string(&result) {
+                                if sender.send(axum::extract::ws::Message::Text(json.into())).await.is_err() { break; }
+                            }
+                        }
+                    }
+                }
+            }
+            leave_project_actor(&state, &project_id).await;
         }
-        leave_project_actor(&state, &project_id).await;
     })
 }
 
