@@ -14,6 +14,6 @@ Make Typserif look like your own in **Site Settings → Appearance → Branding*
 
 Emails sent by the server use the same site name, accent color and logo. Their other colors come from the [email theme](../self-hosting/email.md#email-theme).
 
-While any of these differ from the defaults, a small "Powered by Typserif" link is shown in the corner of each page except the editor, preview and presentation windows, to credit the project.
+While any of these differ from the defaults, a small "Powered by Typserif" link is shown in the corner of each page except the editor, preview, presentation and public slides pages, to credit the project.
 
 People still choose their own color theme and dark or light mode in [their settings](../guide/settings.md#appearance). New browsers start with the Cerberus theme in dark mode. To add more color themes for everyone, see [Themes](themes.md).

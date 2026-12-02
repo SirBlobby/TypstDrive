@@ -18,7 +18,7 @@
 	let { children } = $props();
 	let loaded = $state(false);
 
-	const routesWithoutCredit = ['/doc/[id]', '/project/[id]', '/preview', '/present'];
+	const routesWithoutCredit = ['/doc/[id]', '/project/[id]', '/preview', '/present', '/slides/[slug]', '/slides/[slug]/speaker'];
 	let showCredit = $derived($brandingStore.customized && !routesWithoutCredit.includes(page.route.id ?? ''));
 
 	onMount(async () => {

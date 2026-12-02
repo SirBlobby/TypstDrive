@@ -89,7 +89,7 @@
         {#if $brandingStore.customized}
             <p class="flex items-start gap-2 rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-3 text-xs text-[var(--color-ink-muted)]">
                 <Icon icon="mdi:information-outline" class="mt-0.5 flex-shrink-0 text-base" />
-                Branding differs from the defaults, so a small "Powered by TypstDrive" credit is shown in the corner of every page except the editor, preview and presentation windows.
+                Branding differs from the defaults, so a small "Powered by TypstDrive" credit is shown in the corner of every page except the editor, preview, presentation and public slides pages.
             </p>
         {/if}
 
