@@ -16,7 +16,7 @@ services:
   #   environment:
   #     POSTGRES_USER: postgres
   #     POSTGRES_PASSWORD: password
-  #     POSTGRES_DB: typstdrive
+  #     POSTGRES_DB: typserif
   #   ports:
   #     - "5433:5432"
   #   volumes:
@@ -28,8 +28,8 @@ services:
   #   command: --character-set-server=utf8mb4 --collation-server=utf8mb4_bin --max-allowed-packet=256M
   #   environment:
   #     MYSQL_ROOT_PASSWORD: rootpassword
-  #     MYSQL_DATABASE: typstdrive
-  #     MYSQL_USER: typstdrive
+  #     MYSQL_DATABASE: typserif
+  #     MYSQL_USER: typserif
   #     MYSQL_PASSWORD: password
   #   volumes:
   #     - mysqldata:/var/lib/mysql

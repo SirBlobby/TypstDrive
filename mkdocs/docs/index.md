@@ -6,8 +6,8 @@ You run Typserif on your own server, so your documents stay with you.
 
 ![The Typserif editor with a live preview](assets/previews/editor.png)
 
-!!! warning "TypstDrive is getting a new name"
-    Everything will be renamed from TypstDrive to Typserif in a couple of days. If you have any recommendations, post them in [issue #43](https://github.com/SirBlobby/TypstDrive/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
+!!! info "TypstDrive is now Typserif"
+    Typserif used to be called TypstDrive. The GitHub repository, the Docker image `ghcr.io/sirblobby/typstdrive` and the address of this documentation keep the old name for now, and existing installs keep working without changes. Share ideas in [issue #43](https://github.com/SirBlobby/TypstDrive/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
 
 !!! info "Not an official Typst product"
     Typserif is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler to turn your writing into finished documents. See [About and disclaimer](about.md).
@@ -33,7 +33,7 @@ You run Typserif on your own server, so your documents stay with you.
 :   Begin a paper, thesis, CV or slides from any [template](guide/templates.md) on your server or Typst Universe, with search, filters, previews and authors filled in from ORCID.
 
 **Go bigger**
-:   Projects hold many files for books, theses and templates. Turn a project into a [package or template](guide/packages.md) that everyone on your server can use.
+:   Projects hold many files for books, theses and templates, with a file switcher, Find in Files and an outline to get around. Turn a project into a [package or template](guide/packages.md) that everyone on your server can use.
 
 **Git sync**
 :   Import a project from GitHub, GitLab or any Git server, pull changes and push your own as commits. Only the document files are copied, so large repositories are fine. See [Git sync](guide/git.md).

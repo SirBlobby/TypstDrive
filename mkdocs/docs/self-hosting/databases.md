@@ -24,7 +24,7 @@ Add a database container and point Typserif at it:
 
 ```yaml
 services:
-  typstdrive:
+  typserif:
     image: ghcr.io/sirblobby/typstdrive:latest
     env_file:
       - .env
@@ -35,9 +35,9 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: typstdrive
+      POSTGRES_USER: typserif
       POSTGRES_PASSWORD: change-me
-      POSTGRES_DB: typstdrive
+      POSTGRES_DB: typserif
     volumes:
       - ./postgres:/var/lib/postgresql/data
 ```
@@ -45,7 +45,7 @@ services:
 With this in `.env`:
 
 ```bash
-DATABASE_URL=postgres://typstdrive:change-me@db:5432/typstdrive
+DATABASE_URL=postgres://typserif:change-me@db:5432/typserif
 COOKIE_SECRET=paste-your-secret-here
 ```
 
@@ -55,7 +55,7 @@ MySQL 8.0.13 or newer and MariaDB 10.5 or newer work. The database must use the 
 
 ```yaml
 services:
-  typstdrive:
+  typserif:
     image: ghcr.io/sirblobby/typstdrive:latest
     env_file:
       - .env
@@ -68,8 +68,8 @@ services:
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_bin --max-allowed-packet=256M
     environment:
       MYSQL_ROOT_PASSWORD: change-me-too
-      MYSQL_DATABASE: typstdrive
-      MYSQL_USER: typstdrive
+      MYSQL_DATABASE: typserif
+      MYSQL_USER: typserif
       MYSQL_PASSWORD: change-me
     volumes:
       - ./mysql:/var/lib/mysql
@@ -78,7 +78,7 @@ services:
 With this in `.env`:
 
 ```bash
-DATABASE_URL=mysql://typstdrive:change-me@mysql:3306/typstdrive
+DATABASE_URL=mysql://typserif:change-me@mysql:3306/typserif
 COOKIE_SECRET=paste-your-secret-here
 ```
 

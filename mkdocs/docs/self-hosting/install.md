@@ -5,8 +5,8 @@ This page gets Typserif running with its built-in database. It takes about five 
 ## 1. Create a folder
 
 ```bash
-mkdir typstdrive
-cd typstdrive
+mkdir typserif
+cd typserif
 ```
 
 ## 2. Create a secret
@@ -36,9 +36,9 @@ Save this as `docker-compose.yml` next to it:
 
 ```yaml
 services:
-  typstdrive:
+  typserif:
     image: ghcr.io/sirblobby/typstdrive:latest
-    container_name: typstdrive
+    container_name: typserif
     restart: unless-stopped
     ports:
       - "3000:3000"

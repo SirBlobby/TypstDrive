@@ -11,32 +11,35 @@ If you use [PostgreSQL or MySQL](databases.md), your data is in that database in
 
 ## Backing up
 
+!!! note "Installed before the new name?"
+    The commands below use `typserif` for the service, database user and database. If your `docker-compose.yml` still says `typstdrive`, use that name instead. Nothing needs to be renamed in an existing install.
+
 ### Built-in database
 
 The simplest safe backup is to stop Typserif for a moment and copy the folder:
 
 ```bash
-docker compose stop typstdrive
+docker compose stop typserif
 cp -r data "backup-$(date +%F)"
-docker compose start typstdrive
+docker compose start typserif
 ```
 
-To back up without stopping, use SQLite's own backup command inside the container. It makes a consistent copy while Typserif keeps running, and saves it as `data/typstdrive-backup.db`:
+To back up without stopping, use SQLite's own backup command inside the container. It makes a consistent copy while Typserif keeps running, and saves it as `data/typserif-backup.db`:
 
 ```bash
-docker compose exec typstdrive sqlite3 /data/typstdrive.db ".backup '/data/typstdrive-backup.db'"
+docker compose exec typserif sqlite3 /data/typstdrive.db ".backup '/data/typserif-backup.db'"
 ```
 
 ### PostgreSQL
 
 ```bash
-docker compose exec db pg_dump -U typstdrive typstdrive > typstdrive-backup.sql
+docker compose exec db pg_dump -U typserif typserif > typserif-backup.sql
 ```
 
 ### MySQL and MariaDB
 
 ```bash
-docker compose exec mysql mysqldump -u typstdrive -p typstdrive > typstdrive-backup.sql
+docker compose exec mysql mysqldump -u typserif -p typserif > typserif-backup.sql
 ```
 
 !!! tip

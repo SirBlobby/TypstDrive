@@ -31,7 +31,7 @@ The server sends a ping on live preview connections every 30 seconds. The proxy 
 
 ```yaml
 services:
-  typstdrive:
+  typserif:
     image: ghcr.io/sirblobby/typstdrive:latest
     restart: unless-stopped
     env_file:
@@ -63,7 +63,7 @@ Typserif no longer needs its own `ports` entry, because only Caddy talks to it. 
 
 ```text
 typst.example.com {
-    reverse_proxy typstdrive:3000
+    reverse_proxy typserif:3000
 }
 ```
 

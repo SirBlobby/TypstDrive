@@ -17,8 +17,8 @@
 
 Typserif is a self-hosted place to write, organize and share [Typst](https://typst.app/) documents in your browser. Write on one side, see the finished pages on the other, and work on the same document with other people at the same time.
 
-> [!WARNING]
-> Everything will be renamed from TypstDrive to Typserif in a couple of days. If you have any recommendations, post them in [issue #43](https://github.com/SirBlobby/TypstDrive/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
+> [!NOTE]
+> Typserif used to be called TypstDrive. The GitHub repository, the Docker image `ghcr.io/sirblobby/typstdrive` and the address of the documentation keep the old name for now, and existing installs keep working without changes. Share ideas in [issue #43](https://github.com/SirBlobby/TypstDrive/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
 
 > [!NOTE]
 > Typserif is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler, and links to Typst documentation and Typst Universe open the official Typst website. Please report problems on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
@@ -55,7 +55,7 @@ Full documentation, including a user guide, self-hosting, administration and the
 
 - **Drive**: Folders with custom colors, sorting, grid and list views, stars, file previews, duplicating documents and projects, selecting several items to move, star or delete them together, and a trash that keeps deleted items for 30 days.
 - **Search**: A search bar with filters for type, extension, state, role, date and size, and `doc:` to search the text inside documents.
-- **Projects**: Multi-file workspaces for books, theses and templates, with editor tabs, live Markdown previews, image and PDF previews in the file list, drag and drop in the file tree, and import from and download as a ZIP.
+- **Projects**: Multi-file workspaces for books, theses and templates, with editor tabs you can drag, a file switcher, Find in Files, a document outline, live Markdown previews, image and PDF previews in the file list, drag and drop in the file tree, and import from and download as a ZIP.
 - **Git Sync**: Link a project to a folder in a GitHub, GitLab, Gitea, Forgejo or Codeberg repository, pull changes and push your own as commits, with GitHub and GitLab tokens saved once in your settings and stored encrypted. Only the document files are copied, so large repositories are fine.
 - **Templates**: Start a document or project from a template published on your server or any Typst Universe template, with search, type filters and previews, and fill in author names and affiliations from ORCID. Only the templates people use are downloaded.
 - **Packages**: Publish a project as a package or template everyone on your server can use, imported as `@username/name:version`, with private packages for people and teams.
@@ -85,10 +85,6 @@ Full documentation, including a user guide, self-hosting, administration and the
 - **Performance Page**: Uptime, CPU, memory, disk and live-editing activity, with charts of page load, server response, Typst compile, LaTeX compile and live preview times.
 - **Flexible Hosting**: SQLite, PostgreSQL or MySQL/MariaDB with automatic upgrades, plus Redis or Valkey and S3-compatible storage for larger installs.
 
-
-### Future Features
-- [] Add language support for more languages.
-
 ## Self-Hosting
 
 Typserif runs as a single Docker container.
@@ -103,9 +99,9 @@ Typserif runs as a single Docker container.
 
     ```yaml
     services:
-      typstdrive:
+      typserif:
         image: ghcr.io/sirblobby/typstdrive:latest
-        container_name: typstdrive
+        container_name: typserif
         restart: unless-stopped
         ports:
           - "3000:3000"
@@ -222,8 +218,13 @@ Typserif is a community application and is not affiliated with, endorsed by, or 
 </table>
 
 ## Donate
+
+<div align="center">
+
 If you like this project, consider donating to me. It will help me to maintain this project and make more projects like this.
-<br>
+
 As a broke college student, every donation goes straight to the important things: textbooks, energy drinks, and upgrading my diet from instant ramen to slightly more expensive instant ramen.
-<br>
-[![Ko-fi](https://img.shields.io/badge/Donate-Ko--fi-red)](https://ko-fi.com/sirblob)
+
+<a href="https://ko-fi.com/sirblob"><img src="https://img.shields.io/badge/Donate_on_Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" height="40" alt="Donate on Ko-fi" /></a>
+
+</div>

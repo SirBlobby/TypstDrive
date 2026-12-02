@@ -29,7 +29,7 @@ Redis only passes messages along, so it needs no backups. If it goes down, each 
 Uploaded fonts, images and other files are stored in the database by default. To keep them in S3-compatible object storage instead:
 
 ```bash
-S3_BUCKET=typstdrive
+S3_BUCKET=typserif
 S3_ENDPOINT=http://rustfs:9000
 S3_ACCESS_KEY_ID=your-access-key
 S3_SECRET_ACCESS_KEY=your-secret-key
@@ -77,7 +77,7 @@ RUSTFS_SECRET_KEY=your-secret-key
 ```
 
 1. Start it with `docker compose up -d rustfs`.
-2. Open the console at `http://localhost:9001`, sign in with the keys and create a bucket named `typstdrive`.
+2. Open the console at `http://localhost:9001`, sign in with the keys and create a bucket named `typserif`.
 3. Add the `S3_` settings above to Typserif and restart it.
 
 RustFS runs as user `10001`. If you use a folder instead of a named volume, run `chown -R 10001:10001` on it first.
@@ -88,7 +88,7 @@ Two copies of Typserif sharing PostgreSQL, Valkey and RustFS:
 
 ```yaml
 services:
-  typstdrive:
+  typserif:
     image: ghcr.io/sirblobby/typstdrive:latest
     deploy:
       replicas: 2
@@ -98,9 +98,9 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: typstdrive
+      POSTGRES_USER: typserif
       POSTGRES_PASSWORD: change-me
-      POSTGRES_DB: typstdrive
+      POSTGRES_DB: typserif
     volumes:
       - pgdata:/var/lib/postgresql/data
 
@@ -124,12 +124,12 @@ volumes:
 With this in `.env`:
 
 ```bash
-DATABASE_URL=postgres://typstdrive:change-me@db:5432/typstdrive
+DATABASE_URL=postgres://typserif:change-me@db:5432/typserif
 COOKIE_SECRET=paste-your-secret-here
 PUBLIC_URL=https://typst.example.com
 TRUST_PROXY_HEADERS=true
 REDIS_URL=redis://valkey:6379
-S3_BUCKET=typstdrive
+S3_BUCKET=typserif
 S3_ENDPOINT=http://rustfs:9000
 S3_ACCESS_KEY_ID=your-access-key
 S3_SECRET_ACCESS_KEY=your-secret-key

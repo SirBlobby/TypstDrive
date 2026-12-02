@@ -54,7 +54,7 @@ Give your provider a short name, such as `company`. Create a client for Typserif
 OIDC_PROVIDERS=company
 OIDC_COMPANY_NAME=Company login
 OIDC_COMPANY_ISSUER=https://login.example.com/realms/main
-OIDC_COMPANY_CLIENT_ID=typstdrive
+OIDC_COMPANY_CLIENT_ID=typserif
 OIDC_COMPANY_CLIENT_SECRET=...
 ```
 
@@ -64,7 +64,7 @@ OIDC_COMPANY_CLIENT_SECRET=...
 
     **Keycloak**: create an OpenID Connect client with **Client authentication** turned on. The issuer looks like `https://sso.example.com/realms/main`.
 
-    **Authentik**: create an OAuth2/OpenID provider and an application that uses it. The issuer is the provider's **OpenID Configuration Issuer**, such as `https://auth.example.com/application/o/typstdrive`.
+    **Authentik**: create an OAuth2/OpenID provider and an application that uses it. The issuer is the provider's **OpenID Configuration Issuer**, such as `https://auth.example.com/application/o/typserif`.
 
     **Authelia**: add a client with the redirect URL and the `openid`, `email` and `profile` scopes. The issuer is your Authelia address. If the client uses `client_secret_post`, also set `OIDC_<NAME>_TOKEN_AUTH=post`.
 

@@ -49,6 +49,9 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/SirBlobby/TypstDrive
       name: Typserif on GitHub
+    - icon: simple/kofi
+      link: https://ko-fi.com/sirblob
+      name: Support Typserif on Ko-fi
 
 extra_css:
   - stylesheets/learn.css
