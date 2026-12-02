@@ -537,7 +537,7 @@
 					<AssetPreview {projectId} file={previewFile} onClose={() => (previewFileId = '')} />
 				{:else if ready && activeEntry}
 					{#key activeFileId}
-						<Editor ytext={activeEntry.text} awarenessProvider={activeEntry.provider} filePath={activePath} lsp={lspSession} lspPath={activePath} extensions={[...editorExtensions, rememberPosition(positionKey(activeFileId))]} slash={{ insertDialogs: canEdit, embedDocuments: false, canComment: !readOnly }} />
+						<Editor ytext={activeEntry.text} undoManager={activeEntry.undoManager} awarenessProvider={activeEntry.provider} filePath={activePath} lsp={lspSession} lspPath={activePath} extensions={[...editorExtensions, rememberPosition(positionKey(activeFileId))]} slash={{ insertDialogs: canEdit, embedDocuments: false, canComment: !readOnly }} />
 						<CommentHighlights />
 						<SuggestionHighlights />
 					{/key}
