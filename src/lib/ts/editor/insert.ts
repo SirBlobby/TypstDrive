@@ -73,7 +73,7 @@ export function insertQuote(view: EditorView) {
 export function buildTable(rowCount: number, columnCount: number, withHeader: boolean, caption?: string) {
     const row = (label: string, rowNumber: number) =>
         '  ' + Array.from({ length: columnCount }, (_, column) => `[${label} ${rowNumber}.${column + 1}]`).join(', ') + ',';
-    const lines = [`#table(`, `  columns: ${columnCount},`];
+    const lines = [`table(`, `  columns: ${columnCount},`];
     if (withHeader) {
         lines.push('  table.header(' + Array.from({ length: columnCount }, (_, column) => `[*Header ${column + 1}*]`).join(', ') + '),');
     }
@@ -81,9 +81,9 @@ export function buildTable(rowCount: number, columnCount: number, withHeader: bo
         lines.push(row('Cell', rowNumber));
     }
     lines.push(')');
-    const table = lines.join('\n');
-    if (!caption) return table;
-    return `#figure(\n  ${table.replace(/\n/g, '\n  ')},\n  caption: [${caption}],\n)`;
+    const inner = lines.join('\n');
+    if (!caption) return '#' + inner;
+    return `#figure(\n  ${inner.replace(/\n/g, '\n  ')},\n  caption: [${caption}],\n)`;
 }
 
 export function openFind(view: EditorView) {
