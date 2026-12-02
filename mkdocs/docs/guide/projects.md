@@ -45,7 +45,7 @@ The project editor has the same formatting tools, page settings, preview, view m
 
 Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the file switcher. Type part of a filename to filter the list, use the arrow keys to choose a file, and press Enter to open it. Escape closes the switcher. While it is open, typing goes into its search field and the editor behind it stays inactive.
 
-Press **Cmd+Shift+P** on macOS or **Ctrl+Shift+P** on Windows/Linux to open the slash command palette in the active editor. This also works from the file switcher. Type to filter commands and press Enter to run one.
+Type **/** in the editor to open the slash command palette. Type to filter commands and press Enter to run one.
 
 ## Version history
 

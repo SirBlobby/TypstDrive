@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { brandingStore } from '#lib/ts/themes/branding';
-	import { onMount, tick, untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
-	import { Transaction } from '@codemirror/state';
 	import { page } from '$app/state';
 	import Editor from '#lib/components/Editor.svelte';
 	import Preview from '#lib/components/Preview.svelte';
@@ -52,7 +51,7 @@
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
-	import { paletteOpenStore, openFilePalette, closePalette } from '#lib/ts/editor/palette';
+	import { paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
 
 	const projectId = page.params.id as string;
 
@@ -461,33 +460,14 @@
 		startProjectReview();
 		const stopFollowController = createFollowController({ sources: presenceSources, activeFileId: () => activeFileId, openFile: followIntoFile });
 
-		async function handleGlobalKey(event: KeyboardEvent) {
+		function handleGlobalKey(event: KeyboardEvent) {
 			const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 			const commandKey = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-			if (!commandKey || event.altKey || event.key.toLowerCase() !== 'p') return;
+			if (!commandKey || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'p') return;
 			event.preventDefault();
 			event.stopPropagation();
 			if (event.repeat) return;
-			if (!event.shiftKey) openFilePalette();
-			else {
-				closePalette();
-				await tick();
-				const view = get(editorViewStore);
-				if (!view) return;
-				view.focus();
-				const { from, to } = view.state.selection.main;
-				const line = view.state.doc.lineAt(from);
-				const atWordStart = from === line.from || /[\s([{]/.test(view.state.doc.sliceString(from - 1, from));
-				if (!atWordStart || from !== to) {
-					view.dispatch({ changes: { from: line.to, to: line.to, insert: '\n' }, selection: { anchor: line.to + 1 } });
-				}
-				const pos = view.state.selection.main.from;
-				view.dispatch({
-					changes: { from: pos, to: pos, insert: '/' },
-					selection: { anchor: pos + 1 },
-					annotations: Transaction.userEvent.of('input.type')
-				});
-			}
+			openFilePalette();
 		}
 		window.addEventListener('keydown', handleGlobalKey, { capture: true });
 

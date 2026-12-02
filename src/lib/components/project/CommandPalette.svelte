@@ -3,7 +3,6 @@
 	import type { ProjectFile } from '#lib/ts/drive/project-tree';
 	import { fuzzyMatch } from '#lib/ts/editor/slash/fuzzy-match';
 	import { closePalette } from '#lib/ts/editor/palette';
-	import { shortcutText } from '#lib/ts/editor/keybinds/key-format';
 
 	let { files, openTabs, onSelectFile }: {
 		files: ProjectFile[];
@@ -105,7 +104,7 @@
 			<span><kbd class="font-mono">↑↓</kbd> navigate</span>
 			<span><kbd class="font-mono">↵</kbd> open</span>
 			<span><kbd class="font-mono">Esc</kbd> close</span>
-			<span class="ml-auto opacity-60">{shortcutText('Mod-Shift-p')} for commands</span>
+			<span class="ml-auto opacity-60">Type / in the editor for commands</span>
 		</div>
 	</div>
 </dialog>
