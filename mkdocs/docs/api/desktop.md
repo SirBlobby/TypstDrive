@@ -142,7 +142,7 @@ Only owners and editors can use project versions.
 | `GET` | `/api/desktop/package-files/{namespace}/{name}/{version}` | Every file of a package version, base64-encoded. |
 | `POST` | `/api/desktop/packages/publish` | Publish a project as a package. |
 
-### Stars, trash, search and storage
+### Stars, trash, search, storage and themes
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -155,6 +155,7 @@ Only owners and editors can use project versions.
 | `DELETE` | `/api/desktop/trash/{id}` | Delete an item for good. |
 | `GET` | `/api/desktop/search?q=` | Search the text of documents. |
 | `GET` | `/api/desktop/storage` | Storage used and the quota. |
+| `GET` | `/api/desktop/themes` | Custom themes of the site and the account. |
 
 ### Sharing
 
@@ -172,6 +173,10 @@ Only the owner can invite or remove people and change the link.
 ### Team spaces
 
 Send `X-Workspace: <team-id>` to use a team space. It applies to templates, packages, trash, search, storage and sharing as well as to folders, documents, projects and files. Team viewers can only read. Stars, versions, comments, suggestions and publishing always use the signed-in account.
+
+### Live preview
+
+Connect a WebSocket to `/yjs/preview/document/{id}` or `/yjs/preview/project/{id}` with `?token=<device-token>` to receive the compiled pages as they change. The access checks are the same as in the web editor, and revoking the device closes the connection.
 
 ## Permissions
 

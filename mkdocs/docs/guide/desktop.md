@@ -13,9 +13,11 @@
 - Drop files on a project folder to add them. `.zip` files are unpacked there, and existing files are kept.
 - Work with project files and folders like the web editor: create files from the same **New file** window, make folders, and rename or delete folders with everything inside them.
 - Browse your Typserif folders, documents and projects, including things shared with you.
+- Preview cloud documents and projects live without downloading them.
 - Download the ones you want onto your computer and keep them in sync.
 - Edit together with others live when you are online, with comments, suggestions and version history. Projects get comments and suggestions too.
 - Resolve conflicts when the same file changed in two places.
+- Use the custom themes you made in Typserif, in **Settings → Appearance**.
 - Folder colors you choose in Typserif show in the app, and the other way around.
 
 ## Connecting the app
