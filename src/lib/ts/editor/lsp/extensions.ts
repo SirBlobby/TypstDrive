@@ -80,7 +80,7 @@ function processHoverTooltip(tooltip: HTMLElement) {
 const hoverTooltipPostProcess = ViewPlugin.fromClass(
 	class {
 		private observer: MutationObserver;
-		constructor(_view: EditorView) {
+		constructor(view: EditorView) {
 			this.observer = new MutationObserver((mutations) => {
 				for (const mutation of mutations) {
 					for (const node of mutation.addedNodes) {
@@ -92,7 +92,7 @@ const hoverTooltipPostProcess = ViewPlugin.fromClass(
 					}
 				}
 			});
-			this.observer.observe(document.body, { childList: true, subtree: true });
+			this.observer.observe(view.dom, { childList: true, subtree: true });
 		}
 		destroy() {
 			this.observer.disconnect();
