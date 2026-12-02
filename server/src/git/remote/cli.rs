@@ -44,20 +44,8 @@ pub fn remove_cache(cache_name: &str) {
     let _ = std::fs::remove_dir_all(cache_root().join(cache_name));
 }
 
-/// A crash or kill during a sync skips `SshSession`'s cleanup and leaves an unencrypted private key in the cache.
 pub fn remove_leftover_ssh_sessions() {
-    remove_ssh_sessions(&cache_root());
-}
-
-fn remove_ssh_sessions(root: &Path) {
-    let Ok(entries) = std::fs::read_dir(root) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        if entry.file_name().to_string_lossy().starts_with(ssh::SESSION_PREFIX) && entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-            let _ = std::fs::remove_dir_all(entry.path());
-        }
-    }
+    ssh::remove_leftover_sessions(&cache_root(), ssh::LEFTOVER_SESSION_AGE);
 }
 
 pub(super) fn checked_addresses(url: &RepoUrl) -> Result<Vec<SocketAddr>, ApiError> {
@@ -128,7 +116,6 @@ fn command(repo: &RemoteRepo, git_dir: Option<&Path>, access: Access) -> Command
         Access::Ssh { ssh_command } => entries.push(("core.sshCommand".to_string(), ssh_command)),
         Access::Local | Access::Network { pinned: None } => {}
     }
-    // The server's own SSH setup (agent, wrapper commands) must never take part in a sync.
     command
         .env_remove("GIT_DIR")
         .env_remove("GIT_INDEX_FILE")
@@ -155,14 +142,11 @@ fn git(repo: &RemoteRepo, git_dir: Option<&Path>) -> Command {
     command(repo, git_dir, Access::Local)
 }
 
-/// The returned session holds the key files and must live until the command has finished.
 fn network_git(repo: &RemoteRepo, git_dir: Option<&Path>) -> Result<(Command, Option<SshSession>), ApiError> {
     if !repo.url.is_ssh() {
         return Ok((command(repo, git_dir, Access::Network { pinned: pinned_resolve(repo)? }), None));
     }
-    let access = repo.ssh.as_ref().ok_or_else(|| {
-        (StatusCode::CONFLICT, "This repository was linked with an SSH key that no longer exists. A project owner can switch the link to their own key in the link settings.".to_string())
-    })?;
+    let access = repo.ssh.as_ref().ok_or_else(ssh::missing_ssh_key)?;
     let address = checked_addresses(&repo.url)?
         .first()
         .map(SocketAddr::ip)
@@ -174,33 +158,13 @@ fn network_git(repo: &RemoteRepo, git_dir: Option<&Path>) -> Result<(Command, Op
     Ok((command(repo, git_dir, Access::Ssh { ssh_command }), Some(session)))
 }
 
-fn ssh_failure(mentions: impl Fn(&[&str]) -> bool, repo: &RemoteRepo) -> Option<ApiError> {
-    if mentions(&["ssh: not found", "ssh: command not found"]) {
-        return Some(ssh::not_installed());
-    }
-    if mentions(&["permission denied (publickey"]) {
-        if repo.ssh.as_ref().is_some_and(|access| access.caller_is_key_user) {
-            return Some((StatusCode::FORBIDDEN, "The Git server did not accept your TypstDrive SSH key. Add it to your account on the Git server; you find it in Settings, Git.".to_string()));
-        }
-        let key_user = repo.ssh.as_ref().map_or("the key user", |access| access.key_user_name.as_str());
-        return Some((StatusCode::FORBIDDEN, format!("The Git server did not accept the TypstDrive SSH key of {key_user}. They can add it to the Git server from Settings, Git, or a project owner can switch the link to their own key in the link settings.")));
-    }
-    if mentions(&["host key verification failed", "remote host identification has changed"]) {
-        return Some((StatusCode::CONFLICT, "The Git server's key changed since this repository was linked. Check the server key again in the link settings.".to_string()));
-    }
-    if mentions(&["connection refused", "connection timed out", "operation timed out", "no route to host", "network is unreachable"]) {
-        return Some((StatusCode::BAD_GATEWAY, "Could not reach the Git server over SSH.".to_string()));
-    }
-    None
-}
-
 fn failure(stderr: &[u8], repo: &RemoteRepo) -> ApiError {
     let text = String::from_utf8_lossy(stderr);
     let lower = text.to_lowercase();
     let mentions = |needles: &[&str]| needles.iter().any(|needle| lower.contains(needle));
     let is_ssh = repo.url.is_ssh();
     if is_ssh {
-        if let Some(error) = ssh_failure(mentions, repo) {
+        if let Some(error) = ssh::failure(mentions, repo.ssh.as_ref()) {
             return error;
         }
     }
@@ -214,7 +178,6 @@ fn failure(stderr: &[u8], repo: &RemoteRepo) -> ApiError {
         let hint = if is_ssh { "The SSH key needs access to it." } else { "Private repositories need an access token." };
         return (StatusCode::NOT_FOUND, format!("The Git server could not find the repository or branch. {hint}"));
     }
-    // ssh names the key file in some errors; that path must not reach the browser.
     let session_dir = cache_root().join(ssh::SESSION_PREFIX).display().to_string();
     let last_line = text
         .lines()
@@ -440,18 +403,6 @@ mod tests {
             cache_name: "test".to_string(),
             ssh: Some(SshAccess { private_key: "KEY\n".into(), host_key: "ssh-ed25519 AAAA".into(), key_user_name: "alice".into(), caller_is_key_user: false }),
         }
-    }
-
-    #[test]
-    fn removes_leftover_key_folders_only() {
-        let root = tempfile::tempdir().unwrap();
-        std::fs::create_dir(root.path().join("ssh-x")).unwrap();
-        std::fs::write(root.path().join("ssh-x").join("key"), "KEY\n").unwrap();
-        std::fs::create_dir(root.path().join("project-y")).unwrap();
-        remove_ssh_sessions(root.path());
-        assert!(!root.path().join("ssh-x").exists());
-        assert!(root.path().join("project-y").exists());
-        remove_ssh_sessions(&root.path().join("missing"));
     }
 
     #[test]

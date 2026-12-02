@@ -13,7 +13,7 @@ mod rate_limit;
 mod remote;
 mod repo_settings;
 mod snapshot;
-pub mod ssh_keys;
+pub mod ssh;
 pub mod status;
 mod sync_plan;
 

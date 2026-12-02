@@ -4,7 +4,7 @@ use axum::extract::{Path, State};
 use axum::Json;
 use serde::Serialize;
 
-use super::access::editable_project;
+use super::access::{editable_project, Person};
 use super::links::{require_link, LinkView};
 use super::local_files;
 use super::locks::lock_project;
@@ -31,6 +31,7 @@ pub async fn list_changes(
     State(state): State<AppState>,
     Path(project_id): Path<String>,
     SignedInUser(user_id): SignedInUser,
+    Person(person_id): Person,
 ) -> Result<Json<ChangesView>, ApiError> {
     let access = editable_project(&state, &project_id, &user_id).await?;
     let link = require_link(&state, &project_id).await?;
@@ -38,7 +39,7 @@ pub async fn list_changes(
     check_rate(&user_id)?;
     let _guard = lock_project(&project_id)?;
 
-    let repo = link.remote(&user_id)?;
+    let repo = link.remote(&person_id)?;
     let rules = link.rules();
     let head = remote::head(&repo).await?;
     let behind = link.base_commit.as_deref() != Some(head.as_str());
@@ -52,7 +53,7 @@ pub async fn list_changes(
     let conflicts = local_changed.keys().filter(|path| remote_changed.contains_key(*path)).cloned().collect();
 
     Ok(Json(ChangesView {
-        link: link.view(access.is_owner, &user_id),
+        link: link.view(access.is_owner, &person_id),
         head,
         behind,
         local: as_list(&local_changed),

@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-use super::access::editable_project;
+use super::access::{editable_project, Person};
 use super::file_rules::MAX_FILE_BYTES;
 use super::links::{require_link, LinkView};
 use super::local_files;
@@ -58,6 +58,7 @@ pub async fn push(
     State(state): State<AppState>,
     Path(project_id): Path<String>,
     SignedInUser(user_id): SignedInUser,
+    Person(person_id): Person,
     Json(payload): Json<PushRequest>,
 ) -> Result<Json<PushResponse>, ApiError> {
     let access = editable_project(&state, &project_id, &user_id).await?;
@@ -67,7 +68,7 @@ pub async fn push(
     check_rate(&user_id)?;
     let _guard = lock_project(&project_id)?;
 
-    let repo = link.remote(&user_id)?;
+    let repo = link.remote(&person_id)?;
     let head = remote::head(&repo).await?;
     let base_commit = link.base_commit.clone().unwrap_or_default();
     if head != base_commit {
@@ -109,7 +110,7 @@ pub async fn push(
         })
         .collect();
 
-    let author = commit_author(&state, &user_id).await?;
+    let author = commit_author(&state, &person_id).await?;
     let commit = remote::commit(&repo, &base_commit, file_changes, &message, &author).await?;
 
     let pushed_shas: HashMap<String, String> = remote::list_files(&repo, &commit)
@@ -132,7 +133,7 @@ pub async fn push(
 
     let link = require_link(&state, &project_id).await?;
     Ok(Json(PushResponse {
-        link: link.view(access.is_owner, &user_id),
+        link: link.view(access.is_owner, &person_id),
         commit,
         pushed: changes.into_iter().map(|(path, _)| path).collect(),
     }))

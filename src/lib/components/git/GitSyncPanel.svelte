@@ -101,7 +101,7 @@
                 {#if link.account_username}· As {link.account_username}{/if}
             </p>
             {#if link.ssh_key_missing}
-                <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">This repository was linked with an SSH key that no longer exists. A project owner can switch the link to their own key in the link settings.</p>
+                <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">The SSH key this repository was linked with can no longer be used. A project owner can switch the link to their own key in the link settings.</p>
             {:else if !link.can_push}
                 <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">No access token is saved, so changes cannot be pushed.</p>
             {/if}

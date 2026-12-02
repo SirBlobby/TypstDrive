@@ -3,7 +3,7 @@ use axum::http::StatusCode;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-use super::access::editable_project;
+use super::access::{editable_project, Person};
 use super::accounts::{self, attach_saved_account};
 use super::file_rules::FileRules;
 use super::import::{import_repository, preview_import, ImportPreview};
@@ -11,17 +11,14 @@ use super::local_files;
 use super::locks::lock_project;
 use super::policy::load_policy;
 use super::rate_limit::check_rate;
-use super::remote::{self, host_key_fingerprint, Provider, RemoteRepo, ScannedHostKey, SshAccess};
+use super::remote::{self, host_key_fingerprint, Provider, RemoteRepo, ScannedHostKey};
 use super::repo_settings::{clean_branch, clean_excluded_paths, clean_folder, clean_token, clean_username, RepoUrl};
-use super::{internal_error, snapshot, ssh_keys, ApiError};
+use super::ssh::links::{attach_ssh_key, clean_host_key, drop_key_without_owner_access, ensure_host_key, require_host_key, ssh_access, take_over_ssh, NOT_LINKED_OVER_SSH};
+use super::{internal_error, snapshot, ssh, ApiError};
 use crate::accounts::signed_in::SignedInUser;
 use crate::db::sql;
 use crate::sealed_secrets;
 use crate::AppState;
-
-const MISSING_SSH_KEY: &str = "This repository was linked with an SSH key that no longer exists. A project owner can switch the link to their own key in the link settings.";
-const CREATE_SSH_KEY_FIRST: &str = "Create your SSH key in Settings, Git first.";
-const NOT_LINKED_OVER_SSH: &str = "This repository is not linked over SSH";
 
 #[derive(sqlx::FromRow)]
 struct LinkRow {
@@ -165,56 +162,6 @@ impl GitLink {
     }
 }
 
-pub fn ssh_access(link: &GitLink, viewer_id: &str) -> Result<Option<SshAccess>, ApiError> {
-    if !link.url.is_ssh() {
-        return Ok(None);
-    }
-    let (Some(key_user_id), Some(private_key)) = (&link.ssh_key_user_id, &link.ssh_private_key) else {
-        return Err((StatusCode::CONFLICT, MISSING_SSH_KEY.to_string()));
-    };
-    let host_key = link.host_key.clone().ok_or((StatusCode::CONFLICT, "Check the Git server's key before linking.".to_string()))?;
-    Ok(Some(SshAccess {
-        private_key: private_key.clone(),
-        host_key,
-        key_user_name: link.ssh_key_user_name.clone().unwrap_or_else(|| "the key user".to_string()),
-        caller_is_key_user: key_user_id == viewer_id,
-    }))
-}
-
-/// Scans only to show the key during the repository check; links are created from the key the user confirmed.
-pub async fn ensure_host_key(link: &mut GitLink) -> Result<(), ApiError> {
-    if link.url.is_ssh() && link.host_key.is_none() {
-        link.host_key = Some(remote::scan_host_key(&link.url).await?.host_key);
-    }
-    Ok(())
-}
-
-pub fn require_host_key(link: &GitLink) -> Result<(), ApiError> {
-    if link.url.is_ssh() && link.host_key.is_none() {
-        return Err((StatusCode::BAD_REQUEST, "Check the repository before importing it.".to_string()));
-    }
-    Ok(())
-}
-
-pub fn take_over_ssh(link: &mut GitLink, user_id: &str, private_key: Option<String>) -> Result<(), ApiError> {
-    if !link.url.is_ssh() {
-        return Err((StatusCode::BAD_REQUEST, NOT_LINKED_OVER_SSH.to_string()));
-    }
-    let private_key = private_key.ok_or((StatusCode::BAD_REQUEST, CREATE_SSH_KEY_FIRST.to_string()))?;
-    link.ssh_key_user_id = Some(user_id.to_string());
-    link.ssh_private_key = Some(private_key);
-    Ok(())
-}
-
-fn clean_host_key(host_key: &str) -> Result<String, ApiError> {
-    let host_key = host_key.trim();
-    if remote::is_host_key_line(host_key) && host_key_fingerprint(host_key).is_some() {
-        Ok(host_key.to_string())
-    } else {
-        Err((StatusCode::BAD_REQUEST, "That is not a valid SSH server key".to_string()))
-    }
-}
-
 fn split_paths(stored: Option<String>) -> Vec<String> {
     stored.unwrap_or_default().lines().map(str::to_string).filter(|line| !line.is_empty()).collect()
 }
@@ -225,9 +172,8 @@ fn link_from_row(state: &AppState, row: LinkRow) -> Result<GitLink, ApiError> {
         (Some(account_id), Some(owner), Some(sealed)) => sealed_secrets::open(&state.key, &accounts::token_name(&owner, account_id), &sealed),
         _ => row.token_sealed.and_then(|sealed| sealed_secrets::open(&state.key, &link_token_name(&row.project_id), &sealed)),
     };
-    // A key that no longer opens (for example after COOKIE_SECRET changed) counts as missing.
     let ssh_private_key = match (&row.ssh_key_user_id, row.ssh_private_key_sealed) {
-        (Some(key_user_id), Some(sealed)) => sealed_secrets::open(&state.key, &ssh_keys::key_name(key_user_id), &sealed),
+        (Some(key_user_id), Some(sealed)) => sealed_secrets::open(&state.key, &ssh::key_name(key_user_id), &sealed),
         _ => None,
     };
     Ok(GitLink {
@@ -255,15 +201,20 @@ pub async fn load_link(state: &AppState, project_id: &str) -> Result<Option<GitL
     let row = sqlx::query_as::<_, LinkRow>(sql(
         "SELECT l.project_id, l.provider, l.repo_url, l.branch, l.folder, l.username, l.token_sealed, l.excluded_paths, l.base_commit, l.last_synced_at, \
          u.username AS created_by_name, a.id AS account_id, a.user_id AS account_owner, a.username AS account_username, a.token_sealed AS account_token_sealed, \
-         l.host_key, l.ssh_key_user_id, k_user.username AS ssh_key_user_name, k.private_key_sealed AS ssh_private_key_sealed \
+         l.host_key, l.ssh_key_user_id, key_user.username AS ssh_key_user_name, ssh_key.private_key_sealed AS ssh_private_key_sealed \
          FROM git_links l LEFT JOIN users u ON u.id = l.created_by LEFT JOIN git_accounts a ON a.id = l.account_id \
-         LEFT JOIN users k_user ON k_user.id = l.ssh_key_user_id LEFT JOIN ssh_keys k ON k.user_id = l.ssh_key_user_id WHERE l.project_id = $1",
+         LEFT JOIN users key_user ON key_user.id = l.ssh_key_user_id LEFT JOIN ssh_keys ssh_key ON ssh_key.user_id = l.ssh_key_user_id WHERE l.project_id = $1",
     ))
     .bind(project_id)
     .fetch_optional(&state.db)
     .await
     .map_err(internal_error)?;
-    row.map(|row| link_from_row(state, row)).transpose()
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let mut link = link_from_row(state, row)?;
+    drop_key_without_owner_access(state, &mut link).await;
+    Ok(Some(link))
 }
 
 pub async fn require_link(state: &AppState, project_id: &str) -> Result<GitLink, ApiError> {
@@ -304,22 +255,10 @@ fn link_from_request(project_id: &str, payload: &LinkRequest) -> Result<GitLink,
     })
 }
 
-async fn username_of(state: &AppState, user_id: &str) -> Result<Option<String>, ApiError> {
-    let row = sqlx::query_as::<_, (String,)>(sql("SELECT username FROM users WHERE id = $1"))
-        .bind(user_id)
-        .fetch_optional(&state.db)
-        .await
-        .map_err(internal_error)?;
-    Ok(row.map(|(username,)| username))
-}
-
-pub(super) async fn link_for_user(state: &AppState, project_id: &str, payload: &LinkRequest, user_id: &str) -> Result<GitLink, ApiError> {
+pub(super) async fn link_for_user(state: &AppState, project_id: &str, payload: &LinkRequest, user_id: &str, person_id: &str) -> Result<GitLink, ApiError> {
     let mut link = link_from_request(project_id, payload)?;
     if link.url.is_ssh() {
-        let private_key = ssh_keys::private_key_for(state, user_id).await?.ok_or((StatusCode::BAD_REQUEST, CREATE_SSH_KEY_FIRST.to_string()))?;
-        link.ssh_key_user_id = Some(user_id.to_string());
-        link.ssh_key_user_name = username_of(state, user_id).await?;
-        link.ssh_private_key = Some(private_key);
+        attach_ssh_key(state, person_id, &mut link).await?;
     } else {
         attach_saved_account(state, user_id, &mut link).await?;
     }
@@ -370,6 +309,7 @@ pub async fn link_status(
     State(state): State<AppState>,
     Path(project_id): Path<String>,
     SignedInUser(user_id): SignedInUser,
+    Person(person_id): Person,
 ) -> Result<Json<LinkStatus>, ApiError> {
     let access = editable_project(&state, &project_id, &user_id).await?;
     let policy = load_policy(&state).await;
@@ -378,7 +318,7 @@ pub async fn link_status(
         enabled: policy.enabled,
         generic_hosts_enabled: policy.generic_hosts_enabled,
         ssh_enabled: policy.ssh_enabled,
-        link: link.map(|link| link.view(access.is_owner, &user_id)),
+        link: link.map(|link| link.view(access.is_owner, &person_id)),
     }))
 }
 
@@ -386,17 +326,18 @@ pub async fn preview_link(
     State(state): State<AppState>,
     Path(project_id): Path<String>,
     SignedInUser(user_id): SignedInUser,
+    Person(person_id): Person,
     Json(payload): Json<LinkRequest>,
 ) -> Result<Json<ImportPreview>, ApiError> {
     let access = editable_project(&state, &project_id, &user_id).await?;
     access.require_owner()?;
-    let mut link = link_for_user(&state, &project_id, &payload, &user_id).await?;
+    let mut link = link_for_user(&state, &project_id, &payload, &user_id, &person_id).await?;
     load_policy(&state).await.check_provider(link.provider)?;
     check_rate(&user_id)?;
     let _guard = lock_project(&project_id)?;
     ensure_host_key(&mut link).await?;
     let local = local_files::load(&state, &project_id, &link.rules()).await?;
-    let (preview, _) = preview_import(&state, &access.project.owner_id, &user_id, &local, &link, payload.replace_project_files.unwrap_or(true)).await?;
+    let (preview, _) = preview_import(&state, &access.project.owner_id, &person_id, &local, &link, payload.replace_project_files.unwrap_or(true)).await?;
     Ok(Json(preview))
 }
 
@@ -404,11 +345,12 @@ pub async fn create_link(
     State(state): State<AppState>,
     Path(project_id): Path<String>,
     SignedInUser(user_id): SignedInUser,
+    Person(person_id): Person,
     Json(payload): Json<LinkRequest>,
 ) -> Result<Json<LinkStatus>, ApiError> {
     let access = editable_project(&state, &project_id, &user_id).await?;
     access.require_owner()?;
-    let link = link_for_user(&state, &project_id, &payload, &user_id).await?;
+    let link = link_for_user(&state, &project_id, &payload, &user_id, &person_id).await?;
     require_host_key(&link)?;
     let policy = load_policy(&state).await;
     policy.check_provider(link.provider)?;
@@ -420,9 +362,9 @@ pub async fn create_link(
 
     let replace_project_files = payload.replace_project_files.unwrap_or(true);
     let local = local_files::load(&state, &project_id, &link.rules()).await?;
-    let (preview, entries) = preview_import(&state, &access.project.owner_id, &user_id, &local, &link, replace_project_files).await?;
+    let (preview, entries) = preview_import(&state, &access.project.owner_id, &person_id, &local, &link, replace_project_files).await?;
     save_new_link(&state, &link, &user_id).await?;
-    if let Err(error) = import_repository(&state, &access.project, &link, &preview.commit, entries, replace_project_files, &user_id).await {
+    if let Err(error) = import_repository(&state, &access.project, &link, &preview.commit, entries, replace_project_files, &person_id).await {
         let _ = delete_link_rows(&state, &project_id).await;
         return Err(error);
     }
@@ -432,7 +374,7 @@ pub async fn create_link(
         enabled: policy.enabled,
         generic_hosts_enabled: policy.generic_hosts_enabled,
         ssh_enabled: policy.ssh_enabled,
-        link: Some(link.view(true, &user_id)),
+        link: Some(link.view(true, &person_id)),
     }))
 }
 
@@ -440,6 +382,7 @@ pub async fn update_link(
     State(state): State<AppState>,
     Path(project_id): Path<String>,
     SignedInUser(user_id): SignedInUser,
+    Person(person_id): Person,
     Json(payload): Json<UpdateLinkRequest>,
 ) -> Result<Json<LinkView>, ApiError> {
     let access = editable_project(&state, &project_id, &user_id).await?;
@@ -465,7 +408,7 @@ pub async fn update_link(
         link.excluded_paths = clean_excluded_paths(excluded_paths)?;
     }
     if payload.use_ssh_key == Some(true) {
-        take_over_ssh(&mut link, &user_id, ssh_keys::private_key_for(&state, &user_id).await?)?;
+        take_over_ssh(&mut link, &person_id, ssh::private_key_for(&state, &person_id).await?)?;
     }
     if let Some(host_key) = &payload.host_key {
         if !link.url.is_ssh() {
@@ -488,7 +431,7 @@ pub async fn update_link(
     .await
     .map_err(internal_error)?;
     let link = require_link(&state, &project_id).await?;
-    Ok(Json(link.view(true, &user_id)))
+    Ok(Json(link.view(true, &person_id)))
 }
 
 pub async fn scan_link_host_key(
@@ -518,103 +461,4 @@ pub async fn delete_link(
     delete_link_rows(&state, &project_id).await?;
     remote::forget_cache(&project_id);
     Ok(StatusCode::NO_CONTENT)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const HOST_KEY: &str = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIpFG0X3E+eJoxyXSLu2TMTPOZ4+y/BIJmha59nGhWuT";
-
-    fn https_link() -> GitLink {
-        GitLink {
-            project_id: "project".to_string(),
-            provider: Provider::Generic,
-            url: RepoUrl::parse_any("https://git.example.com/owner/repo").unwrap(),
-            branch: "main".to_string(),
-            folder: String::new(),
-            username: None,
-            token: None,
-            account_id: None,
-            account_username: None,
-            excluded_paths: Vec::new(),
-            base_commit: None,
-            last_synced_at: None,
-            created_by_name: Some("alice".to_string()),
-            host_key: None,
-            ssh_key_user_id: None,
-            ssh_key_user_name: None,
-            ssh_private_key: None,
-        }
-    }
-
-    fn ssh_link() -> GitLink {
-        GitLink {
-            provider: Provider::Ssh,
-            url: RepoUrl::parse_any("git@git.example.com:owner/repo.git").unwrap(),
-            host_key: Some(HOST_KEY.to_string()),
-            ssh_key_user_id: Some("alice".to_string()),
-            ssh_key_user_name: Some("alice".to_string()),
-            ssh_private_key: Some("ALICEKEY\n".to_string()),
-            ..https_link()
-        }
-    }
-
-    #[test]
-    fn ssh_access_reports_missing_key() {
-        let mut link = ssh_link();
-        link.ssh_private_key = None;
-        let (status, message) = ssh_access(&link, "alice").unwrap_err();
-        assert_eq!(status, StatusCode::CONFLICT);
-        assert!(message.contains("no longer exists"));
-        link.ssh_key_user_id = None;
-        assert!(ssh_access(&link, "alice").unwrap_err().1.contains("no longer exists"));
-    }
-
-    #[test]
-    fn ssh_access_tells_whether_the_caller_owns_the_key() {
-        assert!(ssh_access(&ssh_link(), "alice").unwrap().unwrap().caller_is_key_user);
-        assert!(!ssh_access(&ssh_link(), "bob").unwrap().unwrap().caller_is_key_user);
-        assert!(ssh_access(&https_link(), "alice").unwrap().is_none());
-    }
-
-    #[test]
-    fn requires_confirmed_host_key_for_ssh() {
-        let mut link = ssh_link();
-        link.host_key = None;
-        assert_eq!(require_host_key(&link).unwrap_err().0, StatusCode::BAD_REQUEST);
-        assert!(require_host_key(&ssh_link()).is_ok());
-        assert!(require_host_key(&https_link()).is_ok());
-    }
-
-    #[test]
-    fn takes_over_ssh_links_without_touching_sync_state() {
-        let mut link = ssh_link();
-        link.base_commit = Some("a".repeat(40));
-        take_over_ssh(&mut link, "bob", Some("BOBKEY\n".into())).unwrap();
-        assert_eq!(link.ssh_key_user_id.as_deref(), Some("bob"));
-        assert_eq!(link.base_commit, Some("a".repeat(40)));
-        assert_eq!(link.host_key, ssh_link().host_key);
-        assert!(take_over_ssh(&mut ssh_link(), "bob", None).is_err());
-        assert!(take_over_ssh(&mut https_link(), "bob", Some("K".into())).is_err());
-    }
-
-    #[test]
-    fn views_tell_whose_key_is_used() {
-        let view = ssh_link().view(true, "alice");
-        assert!(view.ssh_key_is_mine && !view.ssh_key_missing);
-        assert!(view.host_key_fingerprint.is_some());
-        assert!(!ssh_link().view(true, "bob").ssh_key_is_mine);
-    }
-
-    #[test]
-    fn views_tell_whether_pushing_works() {
-        assert!(ssh_link().view(true, "bob").can_push);
-        let mut missing = ssh_link();
-        missing.ssh_private_key = None;
-        assert!(!missing.view(true, "alice").can_push);
-        assert!(!https_link().view(true, "alice").can_push);
-        let with_token = GitLink { token: Some("token".to_string()), ..https_link() };
-        assert!(with_token.view(true, "alice").can_push);
-    }
 }

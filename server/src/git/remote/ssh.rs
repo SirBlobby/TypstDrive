@@ -3,6 +3,7 @@ use std::io::{ErrorKind, Write};
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::{Duration, SystemTime};
 
 use axum::http::StatusCode;
 use ssh_key::{HashAlg, PublicKey};
@@ -15,24 +16,66 @@ const HOST_KEY_TYPES: [&str; 5] = ["ssh-ed25519", "ecdsa-sha2-nistp256", "ecdsa-
 const KEY_FILE_NAME: &str = "key";
 const KNOWN_HOSTS_FILE_NAME: &str = "known_hosts";
 pub const SESSION_PREFIX: &str = "ssh-";
+pub const LEFTOVER_SESSION_AGE: Duration = Duration::from_secs(60 * 60);
 
 pub fn not_installed() -> ApiError {
     (StatusCode::INTERNAL_SERVER_ERROR, "SSH is not installed on this server".to_string())
 }
 
-/// Holds the private key and pinned host key for one `git` command; dropping it deletes both.
+pub fn missing_ssh_key() -> ApiError {
+    (
+        StatusCode::CONFLICT,
+        "The SSH key this repository was linked with can no longer be used. A project owner can switch the link to their own key in the link settings.".to_string(),
+    )
+}
+
+pub fn failure(mentions: impl Fn(&[&str]) -> bool, access: Option<&SshAccess>) -> Option<ApiError> {
+    if mentions(&["ssh: not found", "ssh: command not found"]) {
+        return Some(not_installed());
+    }
+    if mentions(&["permission denied (publickey"]) {
+        if access.is_some_and(|access| access.caller_is_key_user) {
+            return Some((StatusCode::FORBIDDEN, "The Git server did not accept your TypstDrive SSH key. Add it to your account on the Git server; you find it in Settings, Git.".to_string()));
+        }
+        let key_user = access.map_or("the key user", |access| access.key_user_name.as_str());
+        return Some((StatusCode::FORBIDDEN, format!("The Git server did not accept the TypstDrive SSH key of {key_user}. They can add it to the Git server from Settings, Git, or a project owner can switch the link to their own key in the link settings.")));
+    }
+    if mentions(&["host key verification failed", "remote host identification has changed"]) {
+        return Some((StatusCode::CONFLICT, "The Git server's key changed since this repository was linked. Check the server key again in the link settings.".to_string()));
+    }
+    if mentions(&["connection refused", "connection timed out", "operation timed out", "no route to host", "network is unreachable"]) {
+        return Some((StatusCode::BAD_GATEWAY, "Could not reach the Git server over SSH.".to_string()));
+    }
+    None
+}
+
+pub fn remove_leftover_sessions(root: &Path, minimum_age: Duration) {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let is_session_folder = entry.file_name().to_string_lossy().starts_with(SESSION_PREFIX) && entry.file_type().is_ok_and(|kind| kind.is_dir());
+        if is_session_folder && is_older_than(&entry, minimum_age) {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
+fn is_older_than(entry: &std::fs::DirEntry, minimum_age: Duration) -> bool {
+    let modified = entry.metadata().and_then(|metadata| metadata.modified());
+    modified.is_ok_and(|modified| SystemTime::now().duration_since(modified).is_ok_and(|age| age >= minimum_age))
+}
+
 pub struct SshSession {
     dir: tempfile::TempDir,
 }
 
 impl SshSession {
     pub fn create(root: &Path, access: &SshAccess, alias: &str) -> Result<SshSession, ApiError> {
-        // Both lines end up in a known_hosts file, so a stray space or newline could add a trusted key or host.
         if !is_host_key_line(&access.host_key) || !is_safe_alias(alias) {
             return Err((StatusCode::CONFLICT, "Check the Git server's key before linking.".to_string()));
         }
         let dir = tempfile::Builder::new().prefix(SESSION_PREFIX).tempdir_in(root).map_err(crate::server_errors::hidden)?;
-        // ssh expands `%`, `~` and splits on spaces inside these paths, so only plain paths are accepted.
         if !is_plain_path(dir.path()) {
             return Err((StatusCode::INTERNAL_SERVER_ERROR, "The Git cache folder needs a path without spaces or special characters to use SSH".to_string()));
         }
@@ -91,7 +134,6 @@ pub fn is_host_key_line(line: &str) -> bool {
     }
 }
 
-/// The name the pinned host key is stored under; brackets around an IPv6 address are dropped.
 pub fn host_alias(url: &RepoUrl) -> &str {
     let host = url.host_name();
     host.strip_prefix('[').and_then(|inner| inner.strip_suffix(']')).unwrap_or(host)
@@ -101,7 +143,6 @@ pub fn shell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', r"'\''"))
 }
 
-/// Git runs this through the shell, so every value is quoted.
 pub fn ssh_command(key: &Path, known_hosts: &Path, alias: &str, address: IpAddr) -> String {
     let options = [
         "IdentitiesOnly=yes".to_string(),
@@ -192,6 +233,20 @@ mod tests {
     }
 
     #[test]
+    fn removes_leftover_key_folders_only() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("ssh-x")).unwrap();
+        std::fs::write(root.path().join("ssh-x").join("key"), "KEY\n").unwrap();
+        std::fs::create_dir(root.path().join("project-y")).unwrap();
+        remove_leftover_sessions(root.path(), LEFTOVER_SESSION_AGE);
+        assert!(root.path().join("ssh-x").exists());
+        remove_leftover_sessions(root.path(), Duration::ZERO);
+        assert!(!root.path().join("ssh-x").exists());
+        assert!(root.path().join("project-y").exists());
+        remove_leftover_sessions(&root.path().join("missing"), Duration::ZERO);
+    }
+
+    #[test]
     fn removes_key_directory_on_drop() {
         let root = tempfile::tempdir().unwrap();
         let access = SshAccess { private_key: "KEY\n".into(), host_key: "ssh-ed25519 AAAA".into(), key_user_name: "alice".into(), caller_is_key_user: false };
@@ -218,7 +273,7 @@ mod tests {
 
     #[test]
     fn labels_host_key_fingerprints() {
-        let key = crate::git::ssh_keys::generate("x").unwrap();
+        let key = crate::git::ssh::generate("x").unwrap();
         let host_key = key.public_key.rsplit_once(' ').unwrap().0;
         assert_eq!(host_key_fingerprint(host_key), Some(format!("ED25519 {}", key.fingerprint)));
         assert_eq!(host_key_fingerprint("ssh-ed25519 not-base64"), None);

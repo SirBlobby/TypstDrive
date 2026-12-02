@@ -101,14 +101,14 @@
 <div class="flex flex-col gap-3">
     {#if link.provider === 'ssh'}
         <div class="flex flex-col gap-1.5 text-xs">
-            {#if link.ssh_key_missing && link.ssh_key_is_mine}
+            {#if link.ssh_key_missing && link.ssh_key_is_mine && !hasSshKey}
                 <p class="text-amber-600 dark:text-amber-400">Your SSH key no longer exists. Create a new one in <a href="/settings?section=git" class="font-semibold text-[var(--color-accent)] hover:underline">Settings, Git</a>.</p>
             {:else if link.ssh_key_missing}
-                <p class="text-amber-600 dark:text-amber-400">{link.ssh_key_user_name ? `${link.ssh_key_user_name} no longer has an SSH key` : 'The SSH key for this link no longer exists'}. {link.can_manage ? 'Use your own SSH key to keep syncing.' : 'Ask the project owner to switch keys.'}</p>
+                <p class="text-amber-600 dark:text-amber-400">{link.ssh_key_user_name ? `The SSH key of ${link.ssh_key_user_name} can no longer be used for this link` : 'The SSH key for this link can no longer be used'}. {link.can_manage ? 'Use your own SSH key to keep syncing.' : 'Ask the project owner to switch keys.'}</p>
             {:else}
                 <p class="flex items-center gap-1 text-[var(--color-ink-muted)]"><Icon icon="mdi:key-outline" class="text-sm" /> {link.ssh_key_is_mine || !link.ssh_key_user_name ? 'Uses your SSH key' : `Uses ${link.ssh_key_user_name}'s SSH key`}</p>
             {/if}
-            {#if link.can_manage && !link.ssh_key_is_mine && hasSshKey}
+            {#if link.can_manage && (!link.ssh_key_is_mine || link.ssh_key_missing) && hasSshKey}
                 <button type="button" onclick={() => save({ use_ssh_key: true })} disabled={busy} class="self-start text-xs font-semibold text-[var(--color-accent)] hover:underline disabled:opacity-60">Use my SSH key</button>
             {/if}
             {#if link.host_key_fingerprint}

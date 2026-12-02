@@ -10,7 +10,7 @@ use serde::Serialize;
 use super::repo_settings::RepoUrl;
 use super::ApiError;
 use crate::drive::projects::paths::clean_project_path;
-pub use ssh::{host_key_fingerprint, is_host_key_line};
+pub use ssh::{host_key_fingerprint, is_host_key_line, missing_ssh_key};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Provider {
@@ -72,7 +72,6 @@ pub struct SshAccess {
     pub caller_is_key_user: bool,
 }
 
-// Written by hand so the private key never reaches a log.
 impl std::fmt::Debug for SshAccess {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.debug_struct("SshAccess").field("host_key", &self.host_key).field("key_user_name", &self.key_user_name).field("caller_is_key_user", &self.caller_is_key_user).finish_non_exhaustive()

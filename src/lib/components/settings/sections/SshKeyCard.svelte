@@ -1,9 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
-    import { formatDate, inputClass, primaryButtonClass, secondaryButtonClass } from '#lib/ts/ui/settings';
+    import { formatDate, primaryButtonClass, secondaryButtonClass } from '#lib/ts/ui/settings';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
-    import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
     import { createGitSshKey, deleteGitSshKey, fetchGitSshKey, type GitSshKey } from '#lib/ts/integrations/git';
 
     let { sshEnabled }: { sshEnabled: boolean } = $props();
@@ -65,18 +64,25 @@
 {#if loaded && (key || sshEnabled)}
     <SettingsCard title="SSH key" description="Use one SSH key for every Git server you link over SSH. TypstDrive keeps the private key; you add the public key to your Git server.">
         {#if key}
-            <SettingsRow label="Public key" description={`${key.fingerprint} · Created ${formatDate(key.created_at)}`} forId="git-ssh-public-key">
-                <input id="git-ssh-public-key" readonly value={key.public_key} onfocus={(event) => event.currentTarget.select()} class="{inputClass} font-mono text-xs" />
-                <button onclick={copy} class="{secondaryButtonClass} !px-3 !py-1.5 !text-xs">
-                    <Icon icon={copied ? 'mdi:check' : 'mdi:content-copy'} class="text-sm" />
-                    {copied ? 'Copied' : 'Copy'}
-                </button>
-            </SettingsRow>
-            <div class="flex flex-col gap-3 px-5 pb-4">
+            <div class="flex flex-col gap-3 px-5 py-4">
+                <div>
+                    <p class="text-sm font-medium text-[var(--color-ink)]">Public key</p>
+                    <p class="mt-0.5 text-xs text-[var(--color-ink-muted)]">Created {formatDate(key.created_at)}</p>
+                </div>
+                <div class="flex items-start gap-2">
+                    <code class="min-w-0 flex-1 break-all rounded-md border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-3 py-2 font-mono text-xs text-[var(--color-ink)]">{key.public_key}</code>
+                    <button onclick={copy} class="{secondaryButtonClass} shrink-0">
+                        <Icon icon={copied ? 'mdi:check' : 'mdi:content-copy'} class="text-base" />
+                        {copied ? 'Copied' : 'Copy'}
+                    </button>
+                </div>
+                <p class="break-all font-mono text-xs text-[var(--color-ink-muted)]">{key.fingerprint}</p>
+            </div>
+            <div class="flex flex-col gap-3 px-5 py-4">
                 {#if confirmingReplace}
                     <p class="text-sm text-[var(--color-ink-muted)]">Repositories linked with this key stop syncing until you add the new public key to the Git server.</p>
                 {/if}
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     {#if sshEnabled}
                         {#if confirmingReplace}
                             <button onclick={create} disabled={busy !== null} class={primaryButtonClass}>
@@ -96,17 +102,22 @@
                         Delete key
                     </button>
                 </div>
+                {#if message}
+                    <p class="text-sm {message.kind === 'success' ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}">{message.text}</p>
+                {/if}
             </div>
         {:else}
-            <div class="px-5 py-4">
-                <button onclick={create} disabled={busy !== null} class={primaryButtonClass}>
-                    <Icon icon={busy === 'create' ? 'mdi:loading' : 'mdi:key-plus'} class="text-base {busy === 'create' ? 'animate-spin' : ''}" />
-                    Create SSH key
-                </button>
+            <div class="flex flex-col gap-3 px-5 py-4">
+                <div>
+                    <button onclick={create} disabled={busy !== null} class={primaryButtonClass}>
+                        <Icon icon={busy === 'create' ? 'mdi:loading' : 'mdi:key-plus'} class="text-base {busy === 'create' ? 'animate-spin' : ''}" />
+                        Create SSH key
+                    </button>
+                </div>
+                {#if message}
+                    <p class="text-sm {message.kind === 'success' ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}">{message.text}</p>
+                {/if}
             </div>
-        {/if}
-        {#if message}
-            <p class="px-5 pb-4 text-sm {message.kind === 'success' ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}">{message.text}</p>
         {/if}
     </SettingsCard>
 {/if}

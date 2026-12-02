@@ -73,7 +73,7 @@ Every later sync only connects if the server presents the same key. If it does n
 
 SSH links always use Git itself, also for github.com. They need no token and no saved account. Port 22 (or the port in the address) must be reachable from the TypstDrive server.
 
-Editors of the project pull and push with the SSH key of the person the link uses, and their commits carry their own name and email address. **Link settings** shows whose key that is. If that person leaves, loses access or replaces their key, any project owner can choose **Use my SSH key** to switch the link to their own key. Nothing is re-imported.
+Editors of the project pull and push with the SSH key of the person the link uses, and their commits carry their own name and email address. **Link settings** shows whose key that is. The key is only used while that person is still an owner of the project. In a team space, every member who can change content counts as an owner, and each person links with their own SSH key. If they leave, lose access or delete their key, syncing stops until a project owner chooses **Use my SSH key** to switch the link to their own key. Nothing is re-imported.
 
 If a server legitimately changes its key, choose **Check server key again** in **Link settings**. It shows the old and new fingerprints, and the new key is saved only after you confirm.
 

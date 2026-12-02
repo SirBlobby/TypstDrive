@@ -5,7 +5,7 @@ use axum::Json;
 use futures_util::stream::{self, StreamExt, TryStreamExt};
 use serde::{Deserialize, Serialize};
 
-use super::access::editable_project;
+use super::access::{editable_project, Person};
 use super::file_rules::{check_file_count, MAX_FILE_BYTES};
 use super::links::{require_link, GitLink, LinkView};
 use super::local_files::{self, content_hash, normalize_content, LocalFile};
@@ -212,6 +212,7 @@ pub async fn pull(
     State(state): State<AppState>,
     Path(project_id): Path<String>,
     SignedInUser(user_id): SignedInUser,
+    Person(person_id): Person,
     Json(payload): Json<PullRequest>,
 ) -> Result<Json<PullResponse>, ApiError> {
     let access = editable_project(&state, &project_id, &user_id).await?;
@@ -220,11 +221,11 @@ pub async fn pull(
     check_rate(&user_id)?;
     let _guard = lock_project(&project_id)?;
 
-    let repo = link.remote(&user_id)?;
+    let repo = link.remote(&person_id)?;
     let head = remote::head(&repo).await?;
     if link.base_commit.as_deref() == Some(head.as_str()) {
         let outcome = PullOutcome { applied: true, ..PullOutcome::default() };
-        return Ok(Json(PullResponse { link: link.view(access.is_owner, &user_id), outcome }));
+        return Ok(Json(PullResponse { link: link.view(access.is_owner, &person_id), outcome }));
     }
 
     let rules = link.rules();
@@ -240,11 +241,11 @@ pub async fn pull(
             snapshot: snapshot::load(&state, &project_id).await?,
             resolution: payload.resolution.unwrap_or_default(),
             remove_local_only: false,
-            user_id: &user_id,
+            user_id: &person_id,
         },
     )
     .await?;
 
     let link = require_link(&state, &project_id).await?;
-    Ok(Json(PullResponse { link: link.view(access.is_owner, &user_id), outcome }))
+    Ok(Json(PullResponse { link: link.view(access.is_owner, &person_id), outcome }))
 }

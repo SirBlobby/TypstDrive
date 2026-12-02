@@ -94,7 +94,6 @@ impl RepoUrl {
         }
     }
 
-    /// These strings later reach `git` and `ssh` command lines, so every part is restricted to a safe alphabet and may not look like an option.
     pub fn parse_ssh(input: &str) -> Result<Self, ApiError> {
         let trimmed = input.trim();
         let bad = || invalid("Use the SSH address of the repository, like git@example.com:owner/repository.git");
@@ -120,7 +119,6 @@ impl RepoUrl {
         if !host_is_safe {
             return Err(invalid("The repository address has an unsupported host name"));
         }
-        // Brackets only wrap an IPv6 address and an unbracketed host has at most one colon (the port), so git and TypstDrive read the same host.
         let bad_host = || invalid("The repository address has an unsupported host name");
         let (host, port) = if let Some(rest) = authority.strip_prefix('[') {
             let (address, after) = rest.split_once(']').ok_or_else(bad_host)?;
