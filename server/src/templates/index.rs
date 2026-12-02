@@ -9,6 +9,8 @@ use tokio::sync::RwLock;
 use super::{http_agent, unreachable_registry, ApiError, REGISTRY_URL};
 use crate::accounts::signed_in::SignedInUser;
 
+pub const UNIVERSE_NAMESPACE: &str = "preview";
+
 const REFRESH_AFTER: Duration = Duration::from_secs(6 * 60 * 60);
 const RETRY_AFTER: Duration = Duration::from_secs(5 * 60);
 
@@ -42,6 +44,7 @@ struct IndexTemplate {
 
 #[derive(Clone, Serialize)]
 pub struct Template {
+    pub namespace: String,
     pub name: String,
     pub version: String,
     pub description: String,
@@ -55,6 +58,8 @@ pub struct Template {
     pub template_path: String,
     #[serde(skip)]
     pub entrypoint: String,
+    #[serde(skip)]
+    pub thumbnail_path: Option<String>,
 }
 
 struct CachedIndex {
@@ -64,12 +69,12 @@ struct CachedIndex {
 
 static INDEX: RwLock<Option<CachedIndex>> = RwLock::const_new(None);
 
-fn version_parts(version: &str) -> (u64, u64, u64) {
+pub(super) fn version_parts(version: &str) -> (u64, u64, u64) {
     let mut parts = version.split('.').map(|part| part.parse::<u64>().unwrap_or(0));
     (parts.next().unwrap_or(0), parts.next().unwrap_or(0), parts.next().unwrap_or(0))
 }
 
-fn author_name(author: &str) -> String {
+pub(super) fn author_name(author: &str) -> String {
     match author.find('<') {
         Some(position) => author[..position].trim().to_string(),
         None => author.trim().to_string(),
@@ -92,6 +97,7 @@ fn latest_templates(entries: Vec<IndexEntry>) -> Vec<Template> {
         .filter_map(|entry| {
             let template = entry.template?;
             Some(Template {
+                namespace: UNIVERSE_NAMESPACE.to_string(),
                 name: entry.name,
                 version: entry.version,
                 description: entry.description.unwrap_or_default(),
@@ -103,6 +109,7 @@ fn latest_templates(entries: Vec<IndexEntry>) -> Vec<Template> {
                 updated_at: entry.updated_at,
                 template_path: template.path,
                 entrypoint: template.entrypoint,
+                thumbnail_path: template.thumbnail,
             })
         })
         .collect();

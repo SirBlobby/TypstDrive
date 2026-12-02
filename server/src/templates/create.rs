@@ -5,11 +5,12 @@ use uuid::Uuid;
 
 use super::authors::{fill_authors, TemplateAuthor};
 use super::files::{template_files, TemplateFile};
-use super::index::{self, Template};
-use super::{internal_error, ApiError};
+use super::index::{self, Template, UNIVERSE_NAMESPACE};
+use super::{internal_error, server, ApiError};
 use crate::compile::latex::TYPST_LANGUAGE;
 use crate::db::sql;
 use crate::drive::projects::{encode_text_blob, is_text_path};
+use crate::packages::imports::PackageImport;
 use crate::sharing::access::require_owned_folder;
 use crate::AppState;
 
@@ -18,6 +19,7 @@ const MAX_AUTHORS: usize = 50;
 
 #[derive(Deserialize)]
 pub struct CreateFromTemplateRequest {
+    pub namespace: Option<String>,
     pub name: String,
     pub version: String,
     pub title: String,
@@ -131,6 +133,19 @@ async fn create_project(
     Ok(project_id)
 }
 
+async fn load_template(state: &AppState, user_id: &str, payload: &CreateFromTemplateRequest) -> Result<(Template, Vec<TemplateFile>), ApiError> {
+    let namespace = payload.namespace.as_deref().unwrap_or(UNIVERSE_NAMESPACE);
+    if namespace == UNIVERSE_NAMESPACE {
+        let template = index::find(&payload.name, &payload.version).await?;
+        let files = template_files(&template).await?;
+        return Ok((template, files));
+    }
+    let package = PackageImport::new(namespace, &payload.name, &payload.version);
+    let template = server::find(state, user_id, &package).await?;
+    let files = server::template_files(state, user_id, &package, &template).await?;
+    Ok((template, files))
+}
+
 pub async fn create_from_template(
     State(state): State<AppState>,
     jar: SignedCookieJar,
@@ -147,8 +162,7 @@ pub async fn create_from_template(
         return Err((StatusCode::BAD_REQUEST, "Give the new document a name".to_string()));
     }
 
-    let template = index::find(&payload.name, &payload.version).await?;
-    let mut files = template_files(&template).await?;
+    let (template, mut files) = load_template(&state, &user_id, &payload).await?;
     let authors: Vec<TemplateAuthor> = payload.authors.into_iter().take(MAX_AUTHORS).collect();
     let authors_filled = (!authors.is_empty()).then(|| fill_entrypoint_authors(&mut files, &template.entrypoint, &authors));
     let total_bytes: i64 = files.iter().map(|file| file.data.len() as i64).sum();
