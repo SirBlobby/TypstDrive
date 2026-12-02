@@ -116,6 +116,9 @@ Turn on spell checking in [your settings](settings.md#editor). It only checks yo
 
 ## Keyboard shortcuts
 
+Click **Shortcuts** in the footer to open a reference above the bar. Project and Editor sections list the shortcuts using your platform's labels: Cmd on macOS and Ctrl on Windows/Linux. Editor actions reflect your configured keybinds. Click outside the reference to close it.
+
+
 These are the shortcuts out of the box. On a Mac, use ++cmd++ instead of ++ctrl++. You can change most of them in [your settings](settings.md#keybinds).
 
 | Shortcut | Action |

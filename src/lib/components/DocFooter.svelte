@@ -10,7 +10,6 @@
     function toggleModal() { showStatsModal = !showStatsModal; }
 
     const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-    const mod = isMac ? '⌘' : 'Ctrl';
 
     const projectShortcuts = [
         { label: 'File switcher',         keys: [shortcutText('Mod-p')] },
