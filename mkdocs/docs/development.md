@@ -161,6 +161,20 @@ Write SQL with numbered placeholders (`$1`, `$2`, ...) and wrap every query stri
 - Add indexes to `INDEXES` in `db/schema/mod.rs`. On MySQL, only index columns that are keys, references, unique or have a default, because other `TEXT` columns become `LONGTEXT`, which cannot be indexed.
 - Select only the columns you need. Avoid loading document content or file data in list queries.
 
+## Database changes
+
+Tables are declared in `server/src/db/schema/`. Raise `CURRENT_VERSION` in `db/migrate.rs` when you add a table or column, or existing databases will not get it.
+
+## Stored files
+
+Several rows in `files` can share one object in the bucket. Never delete an object directly. Collect the keys with `stored_keys` before the rows are deleted or replaced, then pass them to `remove_unused`, both in `file_storage/cleanup.rs`. It only removes objects no row uses any more.
+
+## Emails
+
+Email templates are in `server/src/email/templates/`, one `.html` and one `.txt` file each. Use the `{{color_...}}` values from `email/palette.rs` instead of fixed colors, together with the matching `email-...` class so dark mode works. Add new emails to `email/samples.rs` so they show in the preview.
+
+The built-in themes are listed in both `src/lib/ts/themes/builtin-palettes.ts` and `server/src/email/palette.rs`. Change both together.
+
 ## Caches
 
 The server keeps a few things in memory so common requests do not reach the database:
@@ -169,5 +183,5 @@ The server keeps a few things in memory so common requests do not reach the data
 |---|---|---|
 | Site settings | `admin/site_settings.rs` | Cleared by `save_settings`, on other copies through Redis, and reloaded at least once a minute. Always write settings through `save_settings`. |
 | Site and personal themes | `themes/cache.rs` | Reloaded when a theme changes, on other copies through Redis. |
-| Template list | `templates/index.rs` | Refreshed from Typst Universe every six hours. |
+| Typst Universe template list | `templates/index.rs` | Refreshed from Typst Universe every six hours. Templates published on the server are read from the database each time. |
 | Typst standard library and system font list | `compile/world.rs`, `compile/fonts.rs` | Built once at the first compile and shared by every compile after it. Documents with their own fonts get their own font list. |

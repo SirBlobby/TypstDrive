@@ -152,8 +152,10 @@ Images, PDFs, plain text, fonts, audio and video are downloaded with their own c
 `/v1/starred` returns `{ "documents": [...], "projects": [...] }` using the same fields as the lists above. Starred items always belong to the key's own user, even when `X-Workspace` is sent.
 
 ```json
-[{ "id": "2a90...", "name": "Design", "role": "member", "member_count": 4, "created_at": "2026-01-01T10:00:00Z" }]
+[{ "id": "2a90...", "name": "Design", "description": "Posters and slides", "icon": "mdi:palette-outline", "color": "#3b82f6", "default_role": "member", "role": "member", "member_count": 4, "created_at": "2026-01-01T10:00:00Z" }]
 ```
+
+`description`, `icon`, `color` and `default_role` are `null` until the team sets them.
 
 ## Errors
 

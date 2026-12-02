@@ -12,7 +12,7 @@ Make TypstDrive look like your own in **Site Settings → Appearance → Brandin
 
 **Use defaults** puts everything back.
 
-Emails sent by the server use the same site name, accent color and logo. See [Email](../self-hosting/email.md).
+Emails sent by the server use the same site name, accent color and logo. Their other colors come from the [email theme](../self-hosting/email.md#email-theme).
 
 While any of these differ from the defaults, a small "Powered by TypstDrive" link is shown in the corner of each page to credit the project.
 

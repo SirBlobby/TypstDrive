@@ -13,9 +13,17 @@ To reach TypstDrive safely from the internet, put a **reverse proxy** in front o
     TRUST_PROXY_HEADERS=true
     ```
 
-    `PUBLIC_URL` must match the address people use. `TRUST_PROXY_HEADERS` lets TypstDrive see each visitor's real address, which it needs for sign-in protection. Only turn it on behind a proxy.
+    `PUBLIC_URL` must match the address people use. `TRUST_PROXY_HEADERS` lets TypstDrive see each visitor's real address, which it needs for sign-in protection and for limits on signed-out visitors. Only turn it on behind a proxy.
 
-TypstDrive uses WebSockets for live editing, so the proxy must pass those through. Both examples below do.
+TypstDrive uses WebSockets, so the proxy must pass those through. Both examples below do. They use the same address and port as the rest of the site, so there are no extra ports to open. If your proxy needs a list of paths, these are the ones:
+
+| Path | What it is for |
+|---|---|
+| `/yjs/` | Live editing, and the live preview at `/yjs/preview/`. |
+| `/api/lsp/` and `/api/projects/<id>/lsp` | Suggestions in the Typst editor. |
+| `/api/desktop/ws` | Change notifications for Typst Desktop. |
+
+The server sends a ping on live preview connections every 30 seconds. The proxy must also pass on the original `Host` header, or `PUBLIC_URL` must be set, because connections from other sites are refused.
 
 ## Caddy (easiest)
 
@@ -102,5 +110,5 @@ Traefik, Nginx Proxy Manager, Cloudflare Tunnel and others work too. Whatever yo
 ## Checking it works
 
 - Open your domain. You should see the TypstDrive sign-in page with a padlock in the address bar.
-- Open a document in two browsers. Typing in one should show up in the other straight away. If not, WebSockets are not getting through.
+- Open a document in two browsers. Typing in one should show up in the other straight away. If not, WebSockets are not getting through. An empty preview that never loads can have the same cause.
 - **Site Settings → Security → Authentication** warns you if `PUBLIC_URL` is missing.

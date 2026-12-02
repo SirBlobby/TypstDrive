@@ -9,7 +9,7 @@ With email set up, TypstDrive can send:
 - a note when someone shares a document, project or folder with you;
 - a note when someone offers to give you ownership of an item.
 
-Every email uses the site name, accent color and logo from [Branding](../admin/branding.md). The logo only shows when `PUBLIC_URL` is set, because email clients load it from your server.
+Every email uses the site name and logo from [Branding](../admin/branding.md), and the [email theme](#email-theme). The logo only shows when `PUBLIC_URL` is set, because email clients load it from your server.
 
 Without email everything else works, and these options simply stay hidden.
 
@@ -78,6 +78,17 @@ SMTP_FROM=TypstDrive <typst@example.com>
 | `SMTP_PORT` | Usually `587` with `starttls`, or `465` with `tls`. |
 | `SMTP_SECURITY` | `starttls`, `tls` or `none`. |
 | `SMTP_FROM` | The sender people see. Defaults to the username. |
+
+## Email theme
+
+**Site Settings → Security → Email → Email theme** sets the colors of every email.
+
+| Setting | Default | What it does |
+|---|---|---|
+| Theme | Cerberus | A built-in theme or one of your [site themes](../admin/themes.md). If a site theme is deleted, emails go back to Cerberus. |
+| Light or dark | Follow the reader's device | Uses the theme's light or dark colors. Some email apps ignore this and choose their own. |
+
+The preview shows each kind of email with example content before you save. When an accent color is set in Branding, it is used instead of the theme's accent.
 
 ## Testing
 

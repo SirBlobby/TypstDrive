@@ -39,7 +39,9 @@ Leave out `S3_ENDPOINT` for Amazon S3. [RustFS](https://rustfs.com/) is a good s
 
 - New uploads go straight to the bucket.
 - Files already in the database move to the bucket in the background.
-- Files nobody uses any more are cleaned up once an hour.
+- Deleting a file for good, or replacing it, removes the old object from the bucket a few seconds later, unless a copy of the file still uses it. Files in the trash stay in the bucket until the trash is emptied. Anything missed is removed by an hourly check once it is over an hour old.
+- If your bucket keeps old versions of objects, the provider may keep deleted files as hidden versions. Set a lifecycle rule on the bucket to remove them.
+- The access key needs permission to list and delete objects. If it does not have it, the server log says so.
 - Recently used files are cached in memory, up to `OBJECT_CACHE_MB` megabytes.
 
 !!! warning

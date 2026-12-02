@@ -9,6 +9,6 @@
 | Teams each person can own | 5 | `0` means no limit. Administrators are not limited. |
 | Members per team | 50 | Including the owner. `0` means no limit. |
 
-**All teams** lists every team with its owner and number of members. You can delete any team along with its drive.
+**All teams** lists every team with its icon, owner and number of members. You can delete any team along with its drive.
 
 Team storage is shown and limited on the [Storage](storage.md) page.

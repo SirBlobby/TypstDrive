@@ -10,7 +10,7 @@ Site themes appear under **Site themes** in everyone's theme picker, next to the
 
 - **New theme** opens the theme editor, starting from the theme you are using.
 - **Upload YAML** reads a theme file and opens it in the editor so you can check it before saving.
-- Edit, download as YAML or delete any theme from the list. People using a deleted theme go back to Cerberus.
+- Edit, download as YAML or delete any theme from the list. People using a deleted theme go back to Cerberus, and so do emails if it was the [email theme](../self-hosting/email.md#email-theme).
 
 A server can have up to 50 site themes. Adding, changing and removing them is recorded in the audit log.
 

@@ -122,6 +122,8 @@ Typst keeps in memory what it learnt from earlier compiles, so an edit recompile
 | `TYPST_MAX_COMPILES` | number of CPU cores | How many Typst compiles run at the same time. Others wait up to 30 seconds for a free slot. |
 | `TYPST_MAX_COMPILES_PER_USER` | `3` | How many of them one account, or one address when signed out, can run at the same time. |
 | `TYPST_COMPILE_TIMEOUT_SECONDS` | `120` | How long a compile may take before the request gets an error. Typst cannot be interrupted, so a compile that never ends keeps its slots until the server restarts. |
+| `PREVIEW_MAX_CONNECTIONS_PER_USER` | `40` | How many live previews one account can have open at the same time. Used until an administrator sets it in [Live Preview](../admin/live-preview.md). |
+| `PREVIEW_MAX_CONNECTIONS_PER_ADDRESS` | `200` | The same limit for one address when signed out. Used until an administrator sets it in [Live Preview](../admin/live-preview.md). |
 
 ## Typst previews
 
@@ -145,7 +147,7 @@ The warm-up stops early once TypstDrive uses 70 % of `TYPST_CACHE_MAX_MEMORY_MB`
 
 ## Language server
 
-Owners and editors get completions, go to definition and diagnostics from [tinymist](https://github.com/Myriad-Dreamin/tinymist). Each open document or project runs its own tinymist process.
+Owners and editors get completions and go to definition from [tinymist](https://github.com/Myriad-Dreamin/tinymist). Errors in the editor come from the preview compile instead, so tinymist runs with its own error checking, linting and other unused features turned off. Each open document or project runs its own tinymist process, and only while its code editor is visible. In **Preview only**, tinymist starts when the source window opens.
 
 | Setting | Default | What it does |
 |---|---|---|
