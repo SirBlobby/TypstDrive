@@ -488,15 +488,16 @@
 
 		function handleKeydown(event: KeyboardEvent) {
 			const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
-			if (event.key === 'F' && event.shiftKey && (isMac ? event.metaKey : (event.ctrlKey && !event.metaKey))) {
+			if (event.key === 'F' && event.shiftKey && (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) {
 				event.preventDefault();
+				event.stopPropagation();
 				findInFilesOpen = true;
 			}
 		}
-		window.addEventListener('keydown', handleKeydown);
+		window.addEventListener('keydown', handleKeydown, { capture: true });
 
 		return () => {
-			window.removeEventListener('keydown', handleKeydown);
+			window.removeEventListener('keydown', handleKeydown, { capture: true });
 			stopFollowController();
 			endReviewSession();
 			cleanupProject();
