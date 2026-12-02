@@ -8,6 +8,9 @@
 - Write basic LaTeX in `.tex` files and projects too, with a LaTeX toolbar. The app previews LaTeX offline with a simpler converter, so packages and `\input` only work in the Typserif web editor. See [LaTeX documents](latex.md).
 - Add references by DOI, arXiv, PubMed, PMC or Semantic Scholar ID and sync Zotero into bibliography files, like the web editor's [citation tools](citations.md). Connect Zotero in the app's own **Settings → Citations**.
 - Show the editor and preview side by side, the editor only, or the preview only.
+- Write on the page itself in preview only: select and format text, use `/` commands, and edit simple tables and images, like the web editor.
+- Find files with `Ctrl+P`, search a whole project with `Ctrl+Shift+F`, and see every shortcut with `F1`.
+- Drop files on a project folder to add them. `.zip` files are unpacked there, and existing files are kept.
 - Work with project files and folders like the web editor: create files from the same **New file** window, make folders, and rename or delete folders with everything inside them.
 - Browse your Typserif folders, documents and projects, including things shared with you.
 - Download the ones you want onto your computer and keep them in sync.

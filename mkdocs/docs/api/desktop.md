@@ -115,6 +115,64 @@ These endpoints use the same rules as the web editor: anyone with access can rea
 | `PATCH` | `/api/desktop/files/{id}/move` | Move a file. |
 | `DELETE` | `/api/desktop/files/{id}` | Move a file to the trash. |
 
+### Project versions
+
+Only owners and editors can use project versions.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/desktop/projects/{id}/versions` | Version history of the whole project. |
+| `POST` | `/api/desktop/projects/{id}/versions` | Save a version, with an optional `label`. |
+| `PATCH` | `/api/desktop/projects/{id}/versions/{version_id}` | Rename a version. |
+| `GET` | `/api/desktop/projects/{id}/versions/{version_id}/files` | The files in a version. |
+| `POST` | `/api/desktop/projects/{id}/versions/{version_id}/restore` | Restore a version for everyone. |
+| `GET` | `/api/desktop/projects/{id}/current-files` | The current files, for comparing. Anyone with access can read them. |
+
+### Templates and packages
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/desktop/templates` | Templates on Typst Universe. |
+| `GET` | `/api/desktop/templates/{name}/{version}/thumbnail` | Thumbnail of a Typst Universe template. |
+| `GET` | `/api/desktop/server-templates` | Templates published on this server that the account can see. |
+| `GET` | `/api/desktop/server-templates/{namespace}/{name}/{version}/thumbnail` | Thumbnail of a server template. |
+| `POST` | `/api/desktop/from-template` | Create a document or project from a template. |
+| `GET` | `/api/desktop/packages` | Packages the account can see. |
+| `GET` | `/api/desktop/packages/{package_id}` | Versions of a package. |
+| `GET` | `/api/desktop/package-files/{namespace}/{name}/{version}` | Every file of a package version, base64-encoded. |
+| `POST` | `/api/desktop/packages/publish` | Publish a project as a package. |
+
+### Stars, trash, search and storage
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/desktop/stars` | Starred documents and projects. |
+| `PUT` | `/api/desktop/stars/{kind}/{id}` | Star a `document` or `project`. |
+| `DELETE` | `/api/desktop/stars/{kind}/{id}` | Remove a star. |
+| `GET` | `/api/desktop/trash` | Items in the trash. |
+| `DELETE` | `/api/desktop/trash` | Delete everything in the trash for good. |
+| `POST` | `/api/desktop/trash/{id}/restore` | Restore an item. |
+| `DELETE` | `/api/desktop/trash/{id}` | Delete an item for good. |
+| `GET` | `/api/desktop/search?q=` | Search the text of documents. |
+| `GET` | `/api/desktop/storage` | Storage used and the quota. |
+
+### Sharing
+
+Only the owner can invite or remove people and change the link.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/desktop/share-info/{kind}/{id}` | Whether the account owns the item, and its team. |
+| `GET` | `/api/desktop/share-links/{kind}/{id}` | Link sharing of a document or project. |
+| `PUT` | `/api/desktop/share-links/{kind}/{id}` | Change link sharing. |
+| `GET` | `/api/desktop/{documents,projects,folders}/{id}/collaborators` | People with access. |
+| `POST` | `/api/desktop/{documents,projects,folders}/{id}/collaborators` | Invite someone with `email` and `role`, or change their role. |
+| `DELETE` | `/api/desktop/{documents,projects,folders}/{id}/collaborators/{collaborator_id}` | Remove someone. |
+
+### Team spaces
+
+Send `X-Workspace: <team-id>` to use a team space. It applies to templates, packages, trash, search, storage and sharing as well as to folders, documents, projects and files. Team viewers can only read. Stars, versions, comments, suggestions and publishing always use the signed-in account.
+
 ## Permissions
 
 Every response for a document or project includes the caller's `role`. Owners and editors can write; suggesters and viewers receive `403`.
