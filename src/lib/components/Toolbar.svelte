@@ -35,7 +35,7 @@
 	import PromptModal from './PromptModal.svelte';
 	import ConfirmModal from './ConfirmModal.svelte';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
-	import { undo, redo } from '@codemirror/commands';
+	import { redoEdit, undoEdit } from '#lib/ts/editor/undo';
 	import type { DocumentRole } from '#lib/ts/sharing/document-role';
 	import { suggestingModeStore } from '#lib/ts/review/suggestions';
 	import { deletionNotice, trashRetentionStore } from '#lib/ts/drive/trash';
@@ -385,12 +385,12 @@
 
 	function handleUndo() {
 		activeMenu = null;
-		if ($editorViewStore) undo($editorViewStore);
+		if ($editorViewStore) undoEdit($editorViewStore);
 	}
 
 	function handleRedo() {
 		activeMenu = null;
-		if ($editorViewStore) redo($editorViewStore);
+		if ($editorViewStore) redoEdit($editorViewStore);
 	}
 </script>
 

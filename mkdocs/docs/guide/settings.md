@@ -82,4 +82,4 @@ Keys let your own programs and scripts turn Typst and LaTeX into PDFs and images
 
 ## Devices
 
-The [Typst Desktop](desktop.md) apps signed in to your account, and whether they are online right now. **Revoke** signs a device out immediately.
+The [Typserif Desktop](desktop.md) apps signed in to your account, and whether they are online right now. **Revoke** signs a device out immediately.

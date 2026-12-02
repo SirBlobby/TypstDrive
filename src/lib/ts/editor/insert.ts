@@ -1,5 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import { openSearchPanel } from '@codemirror/search';
+import { typstFigure } from './captions';
 
 export function insertAtCursor(view: EditorView, insertion: string) {
     const selection = view.state.selection.main;
@@ -16,6 +17,17 @@ export function insertBlock(view: EditorView, block: string) {
     const line = view.state.doc.lineAt(selection.from);
     const needsLeadingBreak = selection.from > line.from;
     insertAtCursor(view, `${needsLeadingBreak ? '\n' : ''}${block}\n`);
+}
+
+export function relativePathTo(fromFile: string, targetPath: string): string {
+    const fromDir = fromFile.includes('/') ? fromFile.split('/').slice(0, -1) : [];
+    const toParts = targetPath.split('/');
+    let common = 0;
+    while (common < fromDir.length && common < toParts.length - 1 && fromDir[common] === toParts[common]) {
+        common++;
+    }
+    const ups = Array(fromDir.length - common).fill('..');
+    return [...ups, ...toParts.slice(common)].join('/') || targetPath;
 }
 
 export function wrapSelection(view: EditorView, prefix: string, suffix: string, placeholder = '') {
@@ -58,10 +70,10 @@ export function insertQuote(view: EditorView) {
     wrapSelection(view, '#quote(block: true)[', ']', 'Quote');
 }
 
-export function buildTable(rowCount: number, columnCount: number, withHeader: boolean) {
+export function buildTable(rowCount: number, columnCount: number, withHeader: boolean, caption?: string) {
     const row = (label: string, rowNumber: number) =>
         '  ' + Array.from({ length: columnCount }, (_, column) => `[${label} ${rowNumber}.${column + 1}]`).join(', ') + ',';
-    const lines = [`#table(`, `  columns: ${columnCount},`];
+    const lines = [`table(`, `  columns: ${columnCount},`];
     if (withHeader) {
         lines.push('  table.header(' + Array.from({ length: columnCount }, (_, column) => `[*Header ${column + 1}*]`).join(', ') + '),');
     }
@@ -69,7 +81,8 @@ export function buildTable(rowCount: number, columnCount: number, withHeader: bo
         lines.push(row('Cell', rowNumber));
     }
     lines.push(')');
-    return lines.join('\n');
+    const table = `#${lines.join('\n')}`;
+    return caption ? typstFigure(table, caption) : table;
 }
 
 export function openFind(view: EditorView) {

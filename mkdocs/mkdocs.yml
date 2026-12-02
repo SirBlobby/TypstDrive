@@ -118,7 +118,7 @@ nav:
           - Team spaces: guide/teams.md
       - Sync:
           - Git sync: guide/git.md
-          - Typst Desktop: guide/desktop.md
+          - Typserif Desktop: guide/desktop.md
       - Account:
           - Your settings: guide/settings.md
   - Self-Hosting:

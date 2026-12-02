@@ -6,7 +6,7 @@
 	import { userStore } from '#lib/ts/account/auth';
 	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
-	import { undo, redo } from '@codemirror/commands';
+	import { redoEdit, undoEdit } from '#lib/ts/editor/undo';
 	import { editorViewStore, commentsSidebarOpen } from '../../ts/store';
 	import { suggestingModeStore } from '#lib/ts/review/suggestions';
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
@@ -394,8 +394,8 @@
 		handleSaveVersion();
 	}
 
-	function handleUndo() { activeMenu = null; if ($editorViewStore) undo($editorViewStore); }
-	function handleRedo() { activeMenu = null; if ($editorViewStore) redo($editorViewStore); }
+	function handleUndo() { activeMenu = null; if ($editorViewStore) undoEdit($editorViewStore); }
+	function handleRedo() { activeMenu = null; if ($editorViewStore) redoEdit($editorViewStore); }
 </script>
 
 <svelte:window onclick={handleWindowClick} onkeydown={handleShortcut} />
@@ -559,6 +559,7 @@
 			<input type="file" bind:this={fileInput} onchange={handleUpload} class="hidden" accept="image/*,.ttf,.otf" />
 			{#if directEditing}
 				<button onclick={() => insertDialogStore.set('image')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Insert image"><Icon icon="mdi:image-search-outline" class="text-lg" /></button>
+				<button onclick={() => insertDialogStore.set('table')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Insert table"><Icon icon="mdi:table" class="text-lg" /></button>
 				<button onclick={() => fileInput?.click()} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Upload Image / Font"><Icon icon="mdi:image-plus" class="text-lg" /></button>
 			{/if}
 		</div>
@@ -631,7 +632,7 @@
 {/if}
 
 {#if canEdit}
-	<InsertDialogs {imageLibrary} imageFormat={isLatexFile ? latexImageFormat : typstImageFormat} />
+	<InsertDialogs {imageLibrary} imageFormat={isLatexFile ? latexImageFormat : typstImageFormat} {activePath} />
 {/if}
 
 {#if showCitations}

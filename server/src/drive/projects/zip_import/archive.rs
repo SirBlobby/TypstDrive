@@ -29,6 +29,11 @@ fn archive_path(name: &std::path::Path) -> Option<String> {
 }
 
 pub fn unpack(bytes: Vec<u8>, policy: &ZipImportPolicy) -> Result<Vec<ArchiveFile>, ApiError> {
+    Ok(without_shared_folder(unpack_keeping_folders(bytes, policy)?))
+}
+
+/// Unpacks without removing a folder shared by every file, for archives uploaded into a folder of an existing project.
+pub fn unpack_keeping_folders(bytes: Vec<u8>, policy: &ZipImportPolicy) -> Result<Vec<ArchiveFile>, ApiError> {
     let max_files = policy.max_files as usize;
     let max_file_bytes = policy.max_file_mb * BYTES_PER_MB;
     let max_total_bytes = policy.max_total_mb * BYTES_PER_MB;
@@ -67,7 +72,7 @@ pub fn unpack(bytes: Vec<u8>, policy: &ZipImportPolicy) -> Result<Vec<ArchiveFil
         }
         files.push(ArchiveFile { path, data });
     }
-    Ok(without_shared_folder(files))
+    Ok(files)
 }
 
 fn without_shared_folder(files: Vec<ArchiveFile>) -> Vec<ArchiveFile> {
@@ -89,6 +94,28 @@ mod tests {
 
     fn file(path: &str) -> ArchiveFile {
         ArchiveFile { path: path.to_string(), data: Vec::new() }
+    }
+
+    fn zip_of(paths: &[&str]) -> Vec<u8> {
+        use std::io::Write;
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for path in paths {
+            writer.start_file(*path, zip::write::SimpleFileOptions::default()).unwrap();
+            writer.write_all(b"x").unwrap();
+        }
+        writer.finish().unwrap().into_inner()
+    }
+
+    fn unpacked_paths(files: Vec<ArchiveFile>) -> Vec<String> {
+        files.into_iter().map(|file| file.path).collect()
+    }
+
+    #[test]
+    fn uploads_into_a_project_keep_the_shared_folder() {
+        let archive = zip_of(&["thesis/main.typ", "thesis/img/a.png"]);
+        let policy = ZipImportPolicy::default();
+        assert_eq!(unpacked_paths(unpack_keeping_folders(archive.clone(), &policy).unwrap()), vec!["thesis/main.typ", "thesis/img/a.png"]);
+        assert_eq!(unpacked_paths(unpack(archive, &policy).unwrap()), vec!["main.typ", "img/a.png"]);
     }
 
     #[test]

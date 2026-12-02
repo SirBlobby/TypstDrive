@@ -5,15 +5,17 @@ use axum::{
     Json,
 };
 use axum_extra::extract::cookie::SignedCookieJar;
+use std::collections::HashMap;
 use uuid::Uuid;
 
 use crate::{
     drive::projects::paths::clean_project_path,
     desktop::devices::{notify_devices, DeviceEvent},
-    models::{CreateProjectFileRequest, ProjectEntrypoint, ProjectFile, UpdateProjectFileRequest},
+    models::{CreateProjectFileRequest, Project, ProjectEntrypoint, ProjectFile, UpdateProjectFileRequest},
     AppState,
 };
 use crate::db::sql;
+use super::zip_import::{archive, policy::load_policy, ArchiveFile};
 use super::{
     can_edit_role, decode_text_blob, editable_project, encode_text_blob, is_text_path, project_entrypoint_after_removal, project_role,
     read_only,
@@ -97,6 +99,91 @@ async fn uploaded_text_content(state: &AppState, project_id: &str, path: &str, t
     }
 }
 
+struct ProjectUpload {
+    path: String,
+    mime_type: String,
+    data: Vec<u8>,
+}
+
+impl ProjectUpload {
+    fn from_archive(folder: &Option<String>, file: ArchiveFile) -> Result<Self, (StatusCode, String)> {
+        let path = clean_project_path(&within_folder(folder, &file.path))?;
+        Ok(Self { mime_type: crate::templates::create::mime_type(&path).to_string(), path, data: file.data })
+    }
+}
+
+fn within_folder(folder: &Option<String>, path: &str) -> String {
+    match folder {
+        Some(folder) => format!("{folder}/{path}"),
+        None => path.to_string(),
+    }
+}
+
+async fn stored_sizes(state: &AppState, project_id: &str) -> Result<HashMap<String, i64>, (StatusCode, String)> {
+    let rows = sqlx::query_as::<_, (String, i64)>(sql("SELECT path, CAST(COALESCE(LENGTH(content), 0) AS BIGINT) FROM project_files WHERE project_id = $1"))
+        .bind(project_id)
+        .fetch_all(&state.db)
+        .await
+        .map_err(crate::server_errors::hidden)?;
+    Ok(rows.into_iter().collect())
+}
+
+/// Writes uploaded files into a project, replacing files at the same paths, and returns the stored paths.
+async fn store_uploads(state: &AppState, project: &Project, uploads: Vec<ProjectUpload>) -> Result<Vec<String>, (StatusCode, String)> {
+    let existing = stored_sizes(state, &project.id).await?;
+    let mut added_bytes = 0i64;
+    for upload in &uploads {
+        let size = if is_text_path(&upload.path) { encode_text_blob(&String::from_utf8_lossy(&upload.data)).len() } else { upload.data.len() };
+        added_bytes += size as i64 - existing.get(&upload.path).copied().unwrap_or(0);
+    }
+    // Checked before writing anything, because replacing an open file's text changes its live document right away.
+    crate::accounts::storage::ensure_room(state, &project.owner_id, added_bytes).await?;
+
+    let mut rows = Vec::with_capacity(uploads.len());
+    for upload in uploads {
+        let (kind, content) = if is_text_path(&upload.path) {
+            let text = String::from_utf8_lossy(&upload.data);
+            let content = if existing.contains_key(&upload.path) {
+                uploaded_text_content(state, &project.id, &upload.path, &text).await
+            } else {
+                encode_text_blob(&text)
+            };
+            ("text", content)
+        } else {
+            ("binary", upload.data)
+        };
+        rows.push((upload.path, kind, content, upload.mime_type));
+    }
+
+    let mut transaction = state.db.begin().await.map_err(crate::server_errors::hidden)?;
+    let mut stored = Vec::with_capacity(rows.len());
+    for (path, kind, content, mime_type) in rows {
+        sqlx::query(
+            sql("INSERT INTO project_files (id, project_id, path, kind, content, mime_type, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7) \
+             ON CONFLICT (project_id, path) DO UPDATE SET content = excluded.content, kind = excluded.kind, mime_type = excluded.mime_type, updated_at = excluded.updated_at")
+        )
+        .bind(Uuid::new_v4().to_string())
+        .bind(&project.id)
+        .bind(&path)
+        .bind(kind)
+        .bind(content)
+        .bind(&mime_type)
+        .bind(crate::db::timestamp_now())
+        .execute(&mut *transaction)
+        .await
+        .map_err(crate::server_errors::hidden)?;
+        stored.push(path);
+    }
+    transaction.commit().await.map_err(crate::server_errors::hidden)?;
+    Ok(stored)
+}
+
+fn is_zip_name(name: &str) -> bool {
+    name.to_ascii_lowercase().ends_with(".zip")
+}
+
+/// Accepts any number of `file` parts. An optional `folder` text part sent before them places the files in that folder.
+/// ZIP archives are unpacked in place of being stored, unless the administrator turned ZIP import off.
 pub async fn upload_project_file(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -111,40 +198,39 @@ pub async fn upload_project_file(
         return Err(read_only());
     }
 
-    let mut uploaded = vec![];
+    let mut folder = None;
+    let mut uploads = vec![];
+    let mut zip_policy = None;
 
     while let Some(field) = multipart.next_field().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))? {
-        let path = clean_project_path(field.file_name().unwrap_or("unnamed"))?;
+        if field.name() == Some("folder") && field.file_name().is_none() {
+            let text = field.text().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
+            folder = if text.trim().is_empty() { None } else { Some(clean_project_path(&text)?) };
+            continue;
+        }
+        let name = field.file_name().unwrap_or("unnamed").to_string();
         let mime_type = field.content_type().unwrap_or("application/octet-stream").to_string();
         let data = field.bytes().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?.to_vec();
 
-        let (kind, content) = if is_text_path(&path) {
-            let text = String::from_utf8_lossy(&data).to_string();
-            ("text", uploaded_text_content(&state, &id, &path, &text).await)
-        } else {
-            ("binary", data)
-        };
-
-        let existing_size = crate::accounts::storage::project_file_size(&state, &id, &path).await;
-        crate::accounts::storage::ensure_room(&state, &project.owner_id, content.len() as i64 - existing_size).await?;
-
-        let _ = sqlx::query(
-            sql("INSERT INTO project_files (id, project_id, path, kind, content, mime_type, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7) \
-             ON CONFLICT (project_id, path) DO UPDATE SET content = excluded.content, kind = excluded.kind, mime_type = excluded.mime_type, updated_at = excluded.updated_at")
-        )
-        .bind(Uuid::new_v4().to_string())
-        .bind(&id)
-        .bind(&path)
-        .bind(kind)
-        .bind(content)
-        .bind(&mime_type)
-        .bind(crate::db::timestamp_now())
-        .execute(&state.db)
-        .await
-        .map_err(crate::server_errors::hidden)?;
-
-        uploaded.push(path);
+        if is_zip_name(&name) {
+            if zip_policy.is_none() {
+                zip_policy = Some(load_policy(&state).await);
+            }
+            let policy = zip_policy.clone().unwrap_or_default();
+            if policy.enabled {
+                let files = tokio::task::spawn_blocking(move || archive::unpack_keeping_folders(data, &policy))
+                    .await
+                    .map_err(crate::server_errors::hidden)??;
+                for file in files {
+                    uploads.push(ProjectUpload::from_archive(&folder, file)?);
+                }
+                continue;
+            }
+        }
+        uploads.push(ProjectUpload { path: clean_project_path(&within_folder(&folder, &name))?, mime_type, data });
     }
+
+    let uploaded = store_uploads(&state, &project, uploads).await?;
 
     notify_devices(&state, &project.owner_id, DeviceEvent::project(&id)).await;
 

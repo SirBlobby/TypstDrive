@@ -6,10 +6,10 @@
     import { teamIcon } from '#lib/ts/account/team-icons';
     import {
         activeTeamStore,
-        fetchTeamPolicy,
+        refreshTeamPolicy,
         refreshTeams,
+        teamPolicyStore as policy,
         teamsStore,
-        type TeamPolicy,
         type TeamSummary
     } from '#lib/ts/account/workspace';
 
@@ -20,20 +20,18 @@
         onTeamClosed: () => void;
     } = $props();
 
-    let policy = $state<TeamPolicy | null>(null);
     let showCreate = $state(false);
     let managedTeamId = $state<string | null>(null);
 
     async function load() {
-        policy = await fetchTeamPolicy().catch(() => null);
-        await refreshTeams();
+        await Promise.all([refreshTeamPolicy(), refreshTeams()]);
     }
 
     function created(team: TeamSummary) {
         showCreate = false;
         refreshTeams();
         onSelectTeam(team);
-        fetchTeamPolicy().then((latest) => (policy = latest)).catch(() => {});
+        refreshTeamPolicy();
     }
 
     function leftTeam() {
@@ -46,14 +44,14 @@
     onMount(load);
 </script>
 
-{#if policy?.enabled}
+{#if $policy?.enabled}
     <div class="space-y-0.5">
         {#if collapsed}
             <div class="mx-2 mb-1 h-px bg-[var(--color-line)]"></div>
         {:else}
             <div class="flex items-center justify-between px-2.5 pb-1">
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">Teams</p>
-                {#if policy.can_create}
+                {#if $policy.can_create}
                     <button onclick={() => (showCreate = true)} title="New team space" aria-label="New team space" class="rounded p-0.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]">
                         <Icon icon="mdi:plus" class="text-sm" />
                     </button>
@@ -81,7 +79,7 @@
             </div>
         {/each}
 
-        {#if !collapsed && $teamsStore.length === 0 && policy.can_create}
+        {#if !collapsed && $teamsStore.length === 0 && $policy.can_create}
             <button onclick={() => (showCreate = true)} class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]">
                 <Icon icon="mdi:account-multiple-plus-outline" class="text-lg flex-shrink-0" />
                 New team space

@@ -11,6 +11,7 @@ export interface OpenFile {
 	doc: Y.Doc;
 	text: Y.Text;
 	provider: WebsocketProvider;
+	undoManager: Y.UndoManager;
 }
 
 const open = new Map<string, OpenFile>();
@@ -49,7 +50,8 @@ export function openFile(fileId: string, path: string): OpenFile {
 	provider.awareness.on('change', () => publishPresence(presenceSources()));
 	reviewWatchers.set(fileId, watchLiveReview(provider.awareness));
 
-	const entry: OpenFile = { fileId, path, doc, text, provider };
+	const undoManager = new Y.UndoManager(text);
+	const entry: OpenFile = { fileId, path, doc, text, provider, undoManager };
 	open.set(fileId, entry);
 	return entry;
 }
@@ -77,6 +79,7 @@ export function closeFile(fileId: string) {
 	reviewWatchers.get(fileId)?.();
 	reviewWatchers.delete(fileId);
 	if (entry) {
+		entry.undoManager.destroy();
 		entry.provider.disconnect();
 		entry.provider.destroy();
 		entry.doc.destroy();
