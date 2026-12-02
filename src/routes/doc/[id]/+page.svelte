@@ -15,6 +15,7 @@
 	import { page } from '$app/state';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
 	import SlashCommandPalette from '#lib/components/editor/SlashCommandPalette.svelte';
+	import SelectionFormatBar from '#lib/components/editor/SelectionFormatBar.svelte';
 	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
 	import CommentHighlights from '#lib/components/comments/CommentHighlights.svelte';
 	import SuggestionHighlights from '#lib/components/suggestions/SuggestionHighlights.svelte';
@@ -283,4 +284,7 @@
 {#if initialized && !isViewer}
 	<EditorContextMenu {canComment} />
 	<SlashCommandPalette />
+	{#if typingInPreview && !typing.popup}
+		<SelectionFormatBar selection={typing.selection} insertDialogs={canEdit} embedDocuments={canEdit} {canComment} />
+	{/if}
 {/if}

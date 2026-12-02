@@ -22,6 +22,7 @@
 	import { setSearchQuery, SearchQuery, openSearchPanel } from '@codemirror/search';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
 	import SlashCommandPalette from '#lib/components/editor/SlashCommandPalette.svelte';
+	import SelectionFormatBar from '#lib/components/editor/SelectionFormatBar.svelte';
 	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
 	import CommentHighlights from '#lib/components/comments/CommentHighlights.svelte';
 	import CommentsPanel from '#lib/components/comments/CommentsPanel.svelte';
@@ -676,6 +677,9 @@
 {#if ready && !readOnly}
 	<EditorContextMenu canComment={!readOnly} />
 	<SlashCommandPalette />
+	{#if typingInPreview && !typing.popup}
+		<SelectionFormatBar selection={typing.selection} insertDialogs={canEdit} embedDocuments={false} canComment={!readOnly} />
+	{/if}
 {/if}
 
 {#if findInFilesOpen}

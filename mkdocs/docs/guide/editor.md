@@ -62,6 +62,8 @@ In **Preview only**, owners and editors of a Typst document or project can edit 
 | End a list | ++enter++ on an empty item |
 | Break the line inside a paragraph | ++shift+enter++ |
 
+Selecting text shows a small bar above it with formatting, **Comment** and more commands.
+
 Typst markup still works while you type, so `*bold*` becomes bold text. Find and replace opens in the source window.
 
 If an edit causes an error, the pages keep showing the last version that worked, the cursor turns red, and an error bar appears along the bottom of the preview. Click the error to open the source window at the error and fix it there. Press ++escape++ or the close button to close the source window.
