@@ -17,6 +17,7 @@
 
 	let { children } = $props();
 	let loaded = $state(false);
+	let brandingCreditWidth = $state(0);
 
 	onMount(async () => {
 		installWorkspaceHeader();
@@ -81,11 +82,14 @@
 </svelte:head>
 
 {#if loaded}
-	<div class="min-h-screen w-full flex flex-col bg-[var(--color-surface-muted)] text-[var(--color-ink)] font-sans transition-colors duration-200">
+	<div
+		class="min-h-screen w-full flex flex-col bg-[var(--color-surface-muted)] text-[var(--color-ink)] font-sans transition-colors duration-200"
+		style:--branding-credit-space={$brandingStore.customized ? `${brandingCreditWidth + 8}px` : '0px'}
+	>
 		{@render children()}
 	</div>
 	{#if $brandingStore.customized}
-		<BrandingCredit />
+		<BrandingCredit bind:width={brandingCreditWidth} />
 	{/if}
 {:else}
 	<div class="min-h-screen w-full flex items-center justify-center bg-[var(--color-surface-muted)]">
