@@ -1,5 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import { openSearchPanel } from '@codemirror/search';
+import { typstFigure } from './captions';
 
 export function insertAtCursor(view: EditorView, insertion: string) {
     const selection = view.state.selection.main;
@@ -80,9 +81,8 @@ export function buildTable(rowCount: number, columnCount: number, withHeader: bo
         lines.push(row('Cell', rowNumber));
     }
     lines.push(')');
-    const inner = lines.join('\n');
-    if (!caption) return '#' + inner;
-    return `#figure(\n  ${inner.replace(/\n/g, '\n  ')},\n  caption: [${caption}],\n)`;
+    const table = `#${lines.join('\n')}`;
+    return caption ? typstFigure(table, caption) : table;
 }
 
 export function openFind(view: EditorView) {

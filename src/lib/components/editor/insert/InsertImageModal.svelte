@@ -53,10 +53,7 @@
         try {
             const imageCode = format.build(await task(), width.trim());
             const captionText = caption.trim();
-            const code = captionText
-                ? `#figure(\n  ${imageCode.replace(/^#/, '')},\n  caption: [${captionText}],\n)`
-                : imageCode;
-            onInsert(code);
+            onInsert(captionText ? format.withCaption(imageCode, captionText) : imageCode);
         } catch (err) {
             errorMessage = (err as Error).message;
         }
