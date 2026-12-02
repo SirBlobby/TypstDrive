@@ -23,10 +23,10 @@ Choose **New → From ZIP** in the drive and pick a `.zip` file, for example a r
 The project editor looks like the document editor, with a file list on the left. Folders show as a tree you can open and close.
 
 - **New file** opens a window where you pick a type (Typst, LaTeX, Bibliography, Markdown or Text), a name and a folder. Typing your own extension, such as `data.csv`, overrides the type.
-- **New folder** makes an empty folder. **Upload file** adds files from your computer.
+- **New folder** makes an empty folder. **Upload file** adds files from your computer. A `.zip` file is unpacked, keeping its folders and skipping hidden files, within the same limits as [importing a ZIP archive](#importing-a-project-from-a-zip-archive). If your administrator turned ZIP import off, the `.zip` file is added as it is. When you have clicked a folder in the file list, uploads go into that folder; click a file or the empty space below the list to upload to the top of the project again. Files with the same path are replaced.
 - Hover over a folder to add a file or folder inside it, **rename** it or **delete** it. Renaming a folder moves everything inside it. Deleting a folder removes every file inside it.
-- Hover over a file to rename or delete it. Renaming accepts a new path, so it can also move the file to another folder.
-- Drag a file or folder onto another folder to move it there. Drop it on **Move to top level** to move it out of every folder.
+- Hover over a file to rename or delete it. Renaming accepts a new path, so it can also move the file to another folder. Press ++enter++ to rename or ++escape++ to cancel.
+- Drag a file or folder onto another folder to move it there. Drop it on **Move to top level** to move it out of every folder. Dropping files from your computer onto a folder uploads them into that folder.
 - Click an image or PDF to preview it in place of the editor, with zoom, download and open-in-new-tab buttons. Other uploaded files, such as fonts, offer a download instead. Click a text file, or the close button, to go back to editing.
 - The toolbar matches the open file: Typst and LaTeX files get their formatting buttons, Markdown files get headings, bold, italic, strikethrough, links, lists, task lists, quotes, code blocks, tables and images, and bibliography, data and text files get comments, find and replace.
 - While a Markdown file (`.md`) is open, the preview shows it rendered as you type, in place of the compiled project. Images with a path relative to the file, such as `![Figure](figures/plot.png)`, show the project's own files. Images from other websites are not loaded, so opening a shared file never contacts another server. Switch to a `.typ` or `.tex` file to see the compiled project again.
