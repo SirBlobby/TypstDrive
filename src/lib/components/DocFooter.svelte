@@ -15,7 +15,7 @@
     const projectShortcuts = [
         { label: 'File switcher',         keys: [`Ctrl+P`] },
         { label: 'Command palette',       keys: [`Ctrl+Shift+P`] },
-        { label: 'Find in Files',         keys: [isMac ? '⌘⇧F' : 'Ctrl+Shift+F'] },
+        { label: 'Find in Files',         keys: [isMac ? 'Cmd+Shift+F' : 'Ctrl+Shift+F'] },
         { label: 'Slash commands',        keys: ['/'] },
     ];
 
