@@ -50,6 +50,8 @@
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
+	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
+	import { paletteOpenStore, openFilePalette, openCommandPalette } from '#lib/ts/editor/palette';
 
 	const projectId = page.params.id as string;
 
@@ -457,6 +459,15 @@
 		setProject(projectId);
 		startProjectReview();
 		const stopFollowController = createFollowController({ sources: presenceSources, activeFileId: () => activeFileId, openFile: followIntoFile });
+
+		function handleGlobalKey(event: KeyboardEvent) {
+			const mod = event.ctrlKey || event.metaKey;
+			if (!mod) return;
+			if (event.key === 'p' && !event.shiftKey) { event.preventDefault(); openFilePalette(); }
+			if (event.key === 'p' && event.shiftKey) { event.preventDefault(); openCommandPalette(); }
+		}
+		window.addEventListener('keydown', handleGlobalKey);
+
 		fetch(`/api/projects/${projectId}`)
 			.then((r) => r.json())
 			.then((p) => {
@@ -472,6 +483,7 @@
 			.catch((e) => console.error('Failed to load project', e));
 
 		return () => {
+			window.removeEventListener('keydown', handleGlobalKey);
 			stopFollowController();
 			endReviewSession();
 			cleanupProject();
@@ -586,6 +598,10 @@
 {#if ready && !readOnly}
 	<EditorContextMenu canComment={!readOnly} />
 	<SlashCommandPalette />
+{/if}
+
+{#if $paletteOpenStore}
+	<CommandPalette {files} {openTabs} onSelectFile={selectFile} />
 {/if}
 
 {#if showPublish}
