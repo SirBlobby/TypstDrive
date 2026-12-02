@@ -19,7 +19,7 @@
 	import type { Diagnostic, PagePoint } from '#lib/ts/preview/typst-api';
 	import { locateError } from '#lib/ts/preview/error-location';
 	import { cursorClickSync, revealOffset } from '#lib/ts/editor/preview-sync';
-	import { setSearchQuery, SearchQuery } from '@codemirror/search';
+	import { setSearchQuery, SearchQuery, openSearchPanel } from '@codemirror/search';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
 	import SlashCommandPalette from '#lib/components/editor/SlashCommandPalette.svelte';
 	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
@@ -266,6 +266,7 @@
 		revealOffset(view, offset);
 		if (searchQuery) {
 			view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: searchQuery, caseSensitive: false })) });
+			openSearchPanel(view);
 		}
 	});
 
@@ -486,7 +487,8 @@
 			.catch((e) => console.error('Failed to load project', e));
 
 		function handleKeydown(event: KeyboardEvent) {
-			if (event.key === 'F' && event.shiftKey && event.ctrlKey && !event.metaKey) {
+			const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+			if (event.key === 'F' && event.shiftKey && (isMac ? event.metaKey : (event.ctrlKey && !event.metaKey))) {
 				event.preventDefault();
 				findInFilesOpen = true;
 			}
