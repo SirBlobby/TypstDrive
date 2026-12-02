@@ -14,11 +14,11 @@
 
 Administrators can always publish and delete packages and see private ones, but size and version limits apply to them too. The same rules apply when someone publishes a team's project, and they look at the person publishing, not the team.
 
-## Name spaces
+## Namespaces
 
-Every person and team publishes under their own [name space](../guide/packages.md#your-name-space), such as `@ana/my-letter:0.1.0`. It comes from the username or team name and is fixed at the first publish. Packages from before name spaces keep their `@typstdrive` import and also get the new one.
+Every person and team publishes under their own [namespace](../guide/packages.md#your-namespace), such as `@ana/my-letter:0.1.0`. It comes from the username or team name and is fixed at the first publish. Packages from before namespaces keep their `@typstdrive` import and also get the new one.
 
-Deleting an account or team deletes its packages and frees its name space, so someone else could later publish under the same name.
+Deleting an account or team deletes its packages and frees its namespace, so someone else could later publish under the same name.
 
 Packages with a `[template]` section are offered on the [New from template](../guide/templates.md) page to everyone who can use the package.
 

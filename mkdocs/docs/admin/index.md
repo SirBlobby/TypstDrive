@@ -24,7 +24,7 @@ The pages below follow the groups in the site settings sidebar.
 | Page | What you can do |
 |---|---|
 | [Storage and history](storage.md) | Set storage limits, how many versions each document keeps, and how long the trash keeps deleted items. |
-| [Packages](packages.md) | Control who can publish packages and templates and how big they can be, and see how name spaces work. |
+| [Packages](packages.md) | Control who can publish packages and templates and how big they can be, and see how namespaces work. |
 | [Public links](public-links.md) | Turn public PDFs, slides and speaker views on or off, limit them, and remove any link. |
 | [Citations](citations.md) | Turn reference lookups, ORCID lookups and Zotero sync on or off. |
 | [LaTeX](latex.md) | Turn LaTeX documents, projects and API renders on or off. |

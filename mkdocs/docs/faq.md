@@ -21,7 +21,7 @@
     Add a `[template]` section to a project's `typst.toml` and choose **File → Publish as Package**. See [Publishing a template](guide/packages.md#publishing-a-template).
 
 ??? question "Why does my package import start with a username?"
-    Every person and team has their own name space, so two people can use the same package name. Imports that start with `@typstdrive` still work for packages published before this. See [Packages](guide/packages.md#your-name-space).
+    Every person and team has their own namespace, so two people can use the same package name. Imports that start with `@typstdrive` still work for packages published before this. See [Packages](guide/packages.md#your-namespace).
 
 ??? question "My font is not working."
     Use the family name shown in the editor's font picker, not the file name. Upload every style you use, such as bold and italic. See [Fonts and images](guide/fonts-and-images.md).
