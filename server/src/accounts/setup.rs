@@ -9,18 +9,21 @@ use crate::{
 };
 use crate::db::sql;
 
-pub async fn setup_status(
-    State(state): State<AppState>,
-) -> Json<SetupStatus> {
-    let count: (i64,) = sqlx::query_as(sql("SELECT COUNT(*) FROM users"))
+async fn has_users(state: &AppState) -> Result<bool, (StatusCode, String)> {
+    let (user_count,): (i64,) = sqlx::query_as(sql("SELECT COUNT(*) FROM users"))
         .fetch_one(&state.db)
         .await
-        .unwrap_or((0,));
+        .map_err(crate::server_errors::hidden)?;
+    Ok(user_count > 0)
+}
 
-    Json(SetupStatus {
-        needs_setup: count.0 == 0,
+pub async fn setup_status(
+    State(state): State<AppState>,
+) -> Result<Json<SetupStatus>, (StatusCode, String)> {
+    Ok(Json(SetupStatus {
+        needs_setup: !has_users(&state).await?,
         registration_enabled: crate::accounts::policy::load_policy(&state).await.registration_enabled,
-    })
+    }))
 }
 
 pub async fn run_setup(
@@ -29,12 +32,7 @@ pub async fn run_setup(
     jar: CookieJar,
     Json(payload): Json<SetupRequest>,
 ) -> Result<(CookieJar, Json<User>), (StatusCode, String)> {
-    let count: (i64,) = sqlx::query_as(sql("SELECT COUNT(*) FROM users"))
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or((0,));
-
-    if count.0 > 0 {
+    if has_users(&state).await? {
         return Err((StatusCode::FORBIDDEN, "Setup has already been completed".to_string()));
     }
 
