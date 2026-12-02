@@ -317,6 +317,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/trash/{id}/restore", post(trash::handlers::restore_entry))
         .route("/search", get(drive::content_search::search_document_text))
         .route("/storage", get(accounts::storage::own_storage))
+        .route("/themes", get(themes::personal::list_desktop_themes))
         .route("/share-info/{kind}/{id}", get(sharing::ownership::share_info))
         .route("/share-links/{kind}/{id}", get(sharing::links::link_status).put(sharing::links::update_link))
         .route("/documents/{id}/collaborators", get(sharing::members::list_document_collaborators).post(sharing::members::invite_document_collaborator))

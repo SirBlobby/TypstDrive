@@ -24,12 +24,20 @@ fn personal_themes_off() -> ApiError {
 
 pub async fn list_themes(State(state): State<AppState>, jar: SignedCookieJar) -> Json<ThemeList> {
     let user_id = jar.get("session_user_id").map(|cookie| cookie.value().to_string());
+    Json(themes_for(&state, user_id.as_deref()).await)
+}
+
+pub async fn list_desktop_themes(State(state): State<AppState>, SignedInUser(user_id): SignedInUser) -> Json<ThemeList> {
+    Json(themes_for(&state, Some(&user_id)).await)
+}
+
+async fn themes_for(state: &AppState, user_id: Option<&str>) -> ThemeList {
     let cache = state.themes.read().await;
     let personal = match user_id {
-        Some(user_id) if cache.personal_enabled => cache.personal_for(&user_id).to_vec(),
+        Some(user_id) if cache.personal_enabled => cache.personal_for(user_id).to_vec(),
         _ => Vec::new(),
     };
-    Json(ThemeList { site: cache.site.clone(), personal, personal_enabled: cache.personal_enabled })
+    ThemeList { site: cache.site.clone(), personal, personal_enabled: cache.personal_enabled }
 }
 
 pub async fn create_theme(
