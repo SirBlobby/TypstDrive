@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::inputs::Drafts;
 use crate::compile::compiler::{ClickTarget, DocumentStats, PagePoint};
 use crate::compile::handlers::Diagnostic;
+use crate::compile::page_marks::{MarkPosition, MarkRequest};
 use crate::compile::page_text::{ClickSearch, SelectionBox};
 use crate::compile::positions::Caret;
 use crate::compile::speaker_notes::Note;
@@ -18,6 +19,7 @@ pub enum ClientMessage {
     Refresh,
     Jump { seq: u64, path: Option<String>, offset: usize },
     Cursor { path: Option<String>, offset: Option<usize>, anchor: Option<usize>, edited: bool },
+    Marks { marks: Vec<MarkRequest> },
     Click { seq: u64, page: usize, x: f64, y: f64, search: Option<ClickSearch> },
 }
 
@@ -49,6 +51,9 @@ pub enum ServerMessage<'a> {
     Caret {
         caret: Option<Caret>,
         selection: Vec<SelectionBox>,
+    },
+    Marks {
+        marks: Vec<MarkPosition>,
     },
     Click {
         seq: u64,

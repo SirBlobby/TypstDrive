@@ -1,4 +1,4 @@
-import type { Caret, ClickSearch, ClickTarget, Diagnostic, DocumentStats, PagePoint, PreviewPages, SelectionBox, SpeakerNote } from '../typst-api';
+import type { Caret, ClickSearch, ClickTarget, Diagnostic, DocumentStats, MarkPosition, MarkRequest, PagePoint, PreviewPages, SelectionBox, SpeakerNote } from '../typst-api';
 import { loadCachedPreview, saveCachedPreview } from '../cache';
 
 export type LiveTarget = { kind: 'document' | 'project'; id: string };
@@ -26,7 +26,9 @@ type ReplyMessage =
 
 type CaretMessage = { type: 'caret'; caret: Caret | null; selection: SelectionBox[] };
 
-type ServerMessage = UpdateMessage | MoreMessage | CaretMessage | ReplyMessage;
+type MarksMessage = { type: 'marks'; marks: MarkPosition[] };
+
+type ServerMessage = UpdateMessage | MoreMessage | CaretMessage | MarksMessage | ReplyMessage;
 
 type CursorPosition = { path: string | undefined; offset: number; anchor: number };
 
@@ -47,6 +49,7 @@ export class LivePreview {
 	notes = $state.raw<(SpeakerNote | null)[]>([]);
 	caret = $state.raw<Caret | null>(null);
 	selection = $state.raw<SelectionBox[]>([]);
+	markPositions = $state.raw<MarkPosition[]>([]);
 	entrypoint = $state('');
 	version = $state(0);
 	connected = $state(false);
@@ -63,6 +66,7 @@ export class LivePreview {
 	private drafts: string | null = null;
 	private viewport: number[] = [];
 	private cursor: CursorPosition | null = null;
+	private marks = '[]';
 	private receivedPages = false;
 
 	constructor(
@@ -123,6 +127,14 @@ export class LivePreview {
 		this.send({ type: 'cursor', edited: false });
 	}
 
+	setMarks(marks: MarkRequest[]) {
+		const serialized = JSON.stringify(marks);
+		if (serialized === this.marks) return;
+		this.marks = serialized;
+		if (marks.length === 0) this.markPositions = [];
+		this.send({ type: 'marks', marks });
+	}
+
 	async click({ page, x, y }: PagePoint, search?: ClickSearch): Promise<ClickTarget | null> {
 		const reply = await this.request({ type: 'click', page, x, y, search });
 		return reply?.type === 'click' ? reply.target : null;
@@ -138,6 +150,7 @@ export class LivePreview {
 			if (this.viewport.length > 0) this.send({ type: 'viewport', pages: this.viewport });
 			if (this.drafts) this.send({ type: 'drafts', files: JSON.parse(this.drafts) });
 			if (this.cursor) this.send({ type: 'cursor', ...this.cursor, edited: false });
+			if (this.marks !== '[]') this.send({ type: 'marks', marks: JSON.parse(this.marks) });
 		};
 		socket.onmessage = (event) => this.receive(String(event.data));
 		socket.onclose = () => {
@@ -191,6 +204,7 @@ export class LivePreview {
 		if (message.type === 'update') this.applyUpdate(message);
 		else if (message.type === 'more') this.applyMore(message);
 		else if (message.type === 'caret') this.showCaret(message);
+		else if (message.type === 'marks') this.markPositions = this.marks === '[]' ? [] : message.marks;
 		else this.answer(message.seq, message);
 	}
 

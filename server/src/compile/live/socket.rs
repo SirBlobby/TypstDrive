@@ -13,6 +13,7 @@ use super::pages::HeldPages;
 use super::session::{self, CompileSession, PreviewState, Snapshot};
 use super::{changes, LiveTarget, Viewer};
 use crate::compile::compiler::CompiledDocument;
+use crate::compile::page_marks::{self, MarkRequest};
 use crate::compile::page_text::{self, SelectionBox};
 use crate::compile::positions::{self, Caret};
 use crate::AppState;
@@ -38,6 +39,7 @@ struct Connection {
     held: HeldPages,
     visible: Vec<usize>,
     cursor: Option<Cursor>,
+    marks: Vec<MarkRequest>,
     sent_version: u64,
     sent_pages_version: u64,
 }
@@ -57,6 +59,7 @@ pub async fn run(socket: WebSocket, state: AppState, target: LiveTarget, viewer:
         held: HeldPages::default(),
         visible: Vec::new(),
         cursor: None,
+        marks: Vec::new(),
         sent_version: 0,
         sent_pages_version: 0,
     };
@@ -154,7 +157,22 @@ impl Connection {
         if !send(sender, update).await {
             return false;
         }
-        remaining.is_empty() || send(sender, ServerMessage::More { version: snapshot.version, pages: remaining }).await
+        if !remaining.is_empty() && !send(sender, ServerMessage::More { version: snapshot.version, pages: remaining }).await {
+            return false;
+        }
+        self.send_marks(&snapshot, sender).await
+    }
+
+    async fn send_marks(&self, snapshot: &Arc<Snapshot>, sender: &mut Sender) -> bool {
+        if self.marks.is_empty() {
+            return true;
+        }
+        let requests = self.marks.clone();
+        let found = locate(&self.slot, snapshot, None, move |compiled, entrypoint| page_marks::mark_positions(compiled, &entrypoint, requests)).await;
+        match found {
+            Some(marks) => send(sender, ServerMessage::Marks { marks }).await,
+            None => true,
+        }
     }
 
     async fn cursor_in(&self, snapshot: &Arc<Snapshot>) -> (Option<Caret>, Vec<SelectionBox>) {
@@ -210,6 +228,13 @@ impl Connection {
             ClientMessage::Cursor { path, offset, anchor, edited } => {
                 let cursor = offset.map(|offset| Cursor { path, offset, anchor: anchor.unwrap_or(offset) });
                 return self.move_cursor(cursor, edited, sender).await;
+            }
+            ClientMessage::Marks { mut marks } => {
+                marks.truncate(page_marks::MAX_MARKS);
+                self.marks = marks;
+                if let Some(snapshot) = self.current() {
+                    return self.send_marks(&snapshot, sender).await;
+                }
             }
             ClientMessage::Click { seq, page, x, y, search } => {
                 let target = self

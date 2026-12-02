@@ -1,4 +1,4 @@
-import { get } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import { closeSearchPanel, searchPanelOpen } from '@codemirror/search';
 import { EditorView } from '@codemirror/view';
 import { slashSessionStore } from '../../editor/slash/slash-session';
@@ -7,6 +7,8 @@ import type { LivePreview } from './live-preview.svelte';
 import type { VerticalDirection } from './typing-keys';
 
 export type SourcePopup = { reason: 'code' | 'error'; message: string };
+
+export const editorRevisionStore = writable(0);
 
 export type PageGesture = { extend: boolean; clicks: number };
 
@@ -19,6 +21,7 @@ type SourceTarget = Extract<ClickTarget, { kind: 'source' }>;
 
 export class PreviewTyping {
 	popup = $state.raw<SourcePopup | null>(null);
+	imageSelected = $state(false);
 
 	private moving = false;
 	private verticalGoal: { head: number; x: number } | null = null;
@@ -39,6 +42,7 @@ export class PreviewTyping {
 	}
 
 	followCursor(edited: boolean) {
+		editorRevisionStore.update((revision) => revision + 1);
 		const editor = this.editor();
 		const slash = get(slashSessionStore);
 		if (!editor || (!editor.view.hasFocus && !slash)) {
@@ -53,6 +57,7 @@ export class PreviewTyping {
 
 	reset() {
 		this.live()?.stopFollowingCursor();
+		this.imageSelected = false;
 		this.popup = null;
 	}
 

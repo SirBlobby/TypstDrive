@@ -65,52 +65,77 @@ impl NodeStarts<'_> {
 }
 
 pub fn selection_boxes(world: &MemoryWorld, document: &PagedDocument, path: &str, utf16_from: usize, utf16_to: usize) -> Vec<SelectionBox> {
+    boxes_in_ranges(world, document, path, &[(utf16_from, utf16_to)]).pop().unwrap_or_default()
+}
+
+pub fn boxes_in_ranges(world: &MemoryWorld, document: &PagedDocument, path: &str, utf16_ranges: &[(usize, usize)]) -> Vec<Vec<SelectionBox>> {
+    let mut boxes: Vec<Vec<SelectionBox>> = utf16_ranges.iter().map(|_| Vec::new()).collect();
     let Some(source) = world.project_source(path) else {
-        return Vec::new();
+        return boxes;
     };
-    let (Some(from), Some(to)) = (source.lines().utf16_to_byte(utf16_from), source.lines().utf16_to_byte(utf16_to)) else {
-        return Vec::new();
-    };
+    let lines = source.lines();
+    let ranges: Vec<(usize, usize, usize)> = utf16_ranges
+        .iter()
+        .enumerate()
+        .filter_map(|(index, &(from, to))| Some((index, lines.utf16_to_byte(from)?, lines.utf16_to_byte(to)?)))
+        .filter(|(_, from, to)| from < to)
+        .collect();
+    if ranges.is_empty() {
+        return boxes;
+    }
     let mut starts = NodeStarts { source: &source, last: None };
-    let mut boxes = Vec::new();
-    for (index, page) in document.pages().iter().enumerate() {
+    let mut box_count = 0;
+    for (page_index, page) in document.pages().iter().enumerate() {
         let size = page.frame.size();
         if size.x <= Abs::zero() || size.y <= Abs::zero() {
             continue;
         }
         visit_text(&page.frame, Transform::identity(), &mut |text, position, transform| {
-            if boxes.len() >= MAX_SELECTION_BOXES {
-                return;
-            }
-            let mut selected: Option<(Abs, Abs)> = None;
-            let mut x = position.x;
-            for glyph in &text.glyphs {
-                let next_x = x + glyph.x_advance.at(text.size);
-                if let Some(node_start) = starts.start_of(glyph.span.0) {
-                    let start = node_start + usize::from(glyph.span.1);
-                    let end = start + glyph.range().len().max(1);
-                    if start < to && end > from {
-                        let left = selected.map_or(x, |(left, _)| left);
-                        selected = Some((left, next_x));
-                    }
+            let glyphs = placed_glyphs(text, position.x, &mut starts);
+            for &(range_index, from, to) in &ranges {
+                if box_count >= MAX_SELECTION_BOXES {
+                    return;
                 }
-                x = next_x;
+                let mut selected = glyphs.iter().filter(|glyph| glyph.start < to && glyph.end > from);
+                let Some(first_glyph) = selected.next() else {
+                    continue;
+                };
+                let right = selected.last().unwrap_or(first_glyph).right;
+                let first = Point::new(first_glyph.left, position.y - text.size * BOX_ASCENT).transform(transform);
+                let second = Point::new(right, position.y + text.size * BOX_DESCENT).transform(transform);
+                box_count += 1;
+                boxes[range_index].push(SelectionBox {
+                    page: page_index + 1,
+                    x: first.x.min(second.x) / size.x,
+                    y: first.y.min(second.y) / size.y,
+                    width: (second.x - first.x).abs() / size.x,
+                    height: (second.y - first.y).abs() / size.y,
+                });
             }
-            let Some((left, right)) = selected else {
-                return;
-            };
-            let first = Point::new(left, position.y - text.size * BOX_ASCENT).transform(transform);
-            let second = Point::new(right, position.y + text.size * BOX_DESCENT).transform(transform);
-            boxes.push(SelectionBox {
-                page: index + 1,
-                x: first.x.min(second.x) / size.x,
-                y: first.y.min(second.y) / size.y,
-                width: (second.x - first.x).abs() / size.x,
-                height: (second.y - first.y).abs() / size.y,
-            });
         });
     }
     boxes
+}
+
+struct PlacedGlyph {
+    start: usize,
+    end: usize,
+    left: Abs,
+    right: Abs,
+}
+
+fn placed_glyphs(text: &TextItem, text_start: Abs, starts: &mut NodeStarts) -> Vec<PlacedGlyph> {
+    let mut placed = Vec::with_capacity(text.glyphs.len());
+    let mut left = text_start;
+    for glyph in &text.glyphs {
+        let right = left + glyph.x_advance.at(text.size);
+        if let Some(node_start) = starts.start_of(glyph.span.0) {
+            let start = node_start + usize::from(glyph.span.1);
+            placed.push(PlacedGlyph { start, end: start + glyph.range().len().max(1), left, right });
+        }
+        left = right;
+    }
+    placed
 }
 
 fn distance_outside(value: f64, low: f64, high: f64) -> f64 {

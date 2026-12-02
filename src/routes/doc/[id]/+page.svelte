@@ -26,7 +26,7 @@
 	import PreviewWindowHost from '#lib/components/editor/PreviewWindowHost.svelte';
 	import SplitDivider from '#lib/components/editor/SplitDivider.svelte';
 	import SourcePopupHeader from '#lib/components/editor/SourcePopupHeader.svelte';
-	import { reviewExtensions } from '#lib/ts/review/extensions';
+	import { openThread, reviewExtensions } from '#lib/ts/review/extensions';
 	import { suggestingModeStore, suggestionsStore } from '#lib/ts/review/suggestions';
 	import { liveDraftStore } from '#lib/ts/review/suggestion-drafts';
 	import { previewText } from '#lib/ts/review/suggestion-preview';
@@ -41,6 +41,10 @@
 	import { LivePreview } from '#lib/ts/preview/live/live-preview.svelte';
 	import { CODE_TEXT_MESSAGE, PreviewTyping, caretFollower, type PageGesture } from '#lib/ts/preview/live/preview-typing.svelte';
 	import { hiddenSourceClass, sourcePopupClass } from '#lib/ts/preview/live/hidden-source';
+	import { PageMarks, type MarkSource } from '#lib/ts/preview/live/page-marks.svelte';
+	import PageObjectBar from '#lib/components/preview/PageObjectBar.svelte';
+	import { startsImageCall } from '#lib/ts/editor/image-edit';
+	import PageMarkTracker from '#lib/components/preview/PageMarkTracker.svelte';
 	import { previewTypingKeys } from '#lib/ts/preview/live/typing-keys';
 
 	const DRAFT_KEY = 'main';
@@ -85,6 +89,12 @@
 	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret), previewTypingKeys((view, direction, extend) => typing.moveVertically(view, direction, extend))];
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
 
+	const pageMarks = new PageMarks(() => live);
+
+	function markSources(): MarkSource[] {
+		return doc && text ? [{ path: undefined, fileId: null, doc, text, awareness: provider?.awareness }] : [];
+	}
+
 	function followCaret(edited: boolean) {
 		if (typingInPreview) typing.followCursor(edited);
 	}
@@ -97,13 +107,16 @@
 
 	async function syncCursorToPreview(point: PagePoint, gesture?: PageGesture) {
 		if (!live || language === 'latex' || (!typingInPreview && !$editorSettingsStore.previewSync)) return;
+		typing.imageSelected = false;
 		const target = await live.click(point, typingInPreview ? 'nearest' : undefined);
 		if (typingInPreview && !target) typing.focusEnd();
 		if (target?.kind === 'page') jumpTo = { ...target, seq: (jumpTo?.seq ?? 0) + 1 };
 		if (target?.kind !== 'source' || !$editorViewStore) return;
 		if (typingInPreview && gesture && typing.applyGesture(target, gesture)) return;
 		revealOffset($editorViewStore, target.offset);
-		if (typingInPreview && !target.editable) typing.openPopup({ reason: 'code', message: CODE_TEXT_MESSAGE });
+		if (!typingInPreview || target.editable) return;
+		if (startsImageCall(text?.toString() ?? '', target.offset)) typing.imageSelected = true;
+		else typing.openPopup({ reason: 'code', message: CODE_TEXT_MESSAGE });
 	}
 
 	function locateInSource(error: Diagnostic) {
@@ -260,6 +273,8 @@
 				{jumpTo}
 				caret={typingInPreview ? typing.caret : null}
 				selection={typingInPreview ? typing.selection : []}
+				marks={typingInPreview ? pageMarks.shown : []}
+				onCommentClick={openThread}
 				onPageDrag={typingInPreview ? (start, end) => typing.selectBetween(start, end) : undefined}
 				caretWarning={errors.length > 0}
 				onPageClick={syncCursorToPreview}
@@ -284,7 +299,11 @@
 {#if initialized && !isViewer}
 	<EditorContextMenu {canComment} />
 	<SlashCommandPalette />
+	{#if typingInPreview}
+		<PageMarkTracker marks={pageMarks} sources={markSources} />
+	{/if}
 	{#if typingInPreview && !typing.popup}
+		<PageObjectBar {typing} />
 		<SelectionFormatBar selection={typing.selection} insertDialogs={canEdit} embedDocuments={canEdit} {canComment} />
 	{/if}
 {/if}

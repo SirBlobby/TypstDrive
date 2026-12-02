@@ -9,7 +9,7 @@ import { isLiveDraftSuggestion } from './suggestion-drafts';
 import { isRemoteDraftId } from './live';
 import { currentKeybind } from '../editor/keybinds/keybinds-store';
 
-function openThread(commentId: string) {
+export function openThread(commentId: string) {
     activeThreadStore.set(commentId);
     commentsSidebarOpen.set(true);
 }

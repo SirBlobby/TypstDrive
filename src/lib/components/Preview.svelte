@@ -4,6 +4,8 @@
 	import { safeSvg } from '#lib/ts/preview/safe-svg';
 	import { untrack } from 'svelte';
 	import type { Caret, PagePoint, SelectionBox } from '#lib/ts/preview/typst-api';
+	import PageMarkOverlay from './preview/PageMarkOverlay.svelte';
+	import type { PageMark } from '#lib/ts/preview/live/page-marks.svelte';
 	import type { PageGesture } from '#lib/ts/preview/live/preview-typing.svelte';
 
 	let {
@@ -11,18 +13,22 @@
 		jumpTo = null,
 		caret = null,
 		selection = [],
+		marks = [],
 		caretWarning = false,
 		onPageClick,
 		onPageDrag,
+		onCommentClick,
 		onVisiblePages
 	}: {
 		svgs?: string[];
 		jumpTo?: (PagePoint & { seq: number }) | null;
 		caret?: Caret | null;
 		selection?: SelectionBox[];
+		marks?: PageMark[];
 		caretWarning?: boolean;
 		onPageClick?: (point: PagePoint, gesture: PageGesture) => void;
 		onPageDrag?: (start: PagePoint, end: PagePoint) => void;
+		onCommentClick?: (threadId: string) => void;
 		onVisiblePages?: (pages: number[]) => void;
 	} = $props();
 
@@ -143,11 +149,25 @@
 		onPageDrag(dragStart.point, pointOnPage(event, pageElement));
 	}
 
+	function commentAt(point: PagePoint): string | null {
+		for (const mark of marks) {
+			if (mark.kind !== 'comment') continue;
+			const isInside = mark.boxes.some(
+				(box) => box.page === point.page && point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height
+			);
+			if (isInside) return mark.threadId;
+		}
+		return null;
+	}
+
 	function pageClick(event: MouseEvent) {
 		if (dragged) return;
 		if (!onPageClick || !window.getSelection()?.isCollapsed) return;
 		if ((event.target as Element).closest('a')) return;
-		onPageClick(pointOnPage(event, event.currentTarget as Element), { extend: event.shiftKey, clicks: event.detail });
+		const point = pointOnPage(event, event.currentTarget as Element);
+		const threadId = event.detail === 1 && !event.shiftKey ? commentAt(point) : null;
+		if (threadId) onCommentClick?.(threadId);
+		onPageClick(point, { extend: event.shiftKey, clicks: event.detail });
 	}
 </script>
 
@@ -168,6 +188,7 @@
 					style={page.size ? `width: ${page.size.width}px; aspect-ratio: ${page.size.width} / ${page.size.height};` : ''}
 				>
 					{@html page.svg}
+					<PageMarkOverlay {marks} page={i + 1} />
 					{#each selection as box}
 						{#if box.page === i + 1}
 							<span

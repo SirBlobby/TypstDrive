@@ -42,6 +42,20 @@ export interface SelectionBox extends PagePoint {
 	height: number;
 }
 
+export interface MarkRequest {
+	id: string;
+	path: string | undefined;
+	from: number;
+	to: number;
+	caret?: number;
+}
+
+export interface MarkPosition {
+	id: string;
+	caret: Caret | null;
+	boxes: SelectionBox[];
+}
+
 export type ClickSearch = 'nearest' | 'above' | 'below';
 
 export type ClickTarget = { kind: 'source'; path: string; offset: number; editable: boolean } | ({ kind: 'page' } & PagePoint);

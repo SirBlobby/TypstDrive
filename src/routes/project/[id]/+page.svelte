@@ -27,7 +27,7 @@
 	import CommentHighlights from '#lib/components/comments/CommentHighlights.svelte';
 	import CommentsPanel from '#lib/components/comments/CommentsPanel.svelte';
 	import SuggestionHighlights from '#lib/components/suggestions/SuggestionHighlights.svelte';
-	import { reviewExtensions } from '#lib/ts/review/extensions';
+	import { openThread, reviewExtensions } from '#lib/ts/review/extensions';
 	import { suggestingModeStore, suggestionsStore } from '#lib/ts/review/suggestions';
 	import { liveDraftStore } from '#lib/ts/review/suggestion-drafts';
 	import { previewText } from '#lib/ts/review/suggestion-preview';
@@ -47,6 +47,10 @@
 	import { LivePreview } from '#lib/ts/preview/live/live-preview.svelte';
 	import { CODE_TEXT_MESSAGE, PreviewTyping, caretFollower, type PageGesture } from '#lib/ts/preview/live/preview-typing.svelte';
 	import { hiddenSourceClass, sourcePopupClass } from '#lib/ts/preview/live/hidden-source';
+	import { PageMarks, type MarkSource } from '#lib/ts/preview/live/page-marks.svelte';
+	import PageObjectBar from '#lib/components/preview/PageObjectBar.svelte';
+	import { startsImageCall } from '#lib/ts/editor/image-edit';
+	import PageMarkTracker from '#lib/components/preview/PageMarkTracker.svelte';
 	import { previewTypingKeys } from '#lib/ts/preview/live/typing-keys';
 	import { LspSession } from '#lib/ts/editor/lsp/session.svelte';
 	import EditorTabs from '#lib/components/project/EditorTabs.svelte';
@@ -141,6 +145,15 @@
 		const path = resolveRelativePath(activePath, href);
 		const file = path ? files.find((candidate) => candidate.path === path) : undefined;
 		return file ? projectFileUrl(projectId, file) : null;
+	}
+
+	const pageMarks = new PageMarks(() => live);
+
+	function markSources(): MarkSource[] {
+		void files;
+		return openFiles()
+			.filter((entry) => entry.path.endsWith('.typ'))
+			.map((entry) => ({ path: entry.path, fileId: entry.fileId, doc: entry.doc, text: entry.text, awareness: entry.provider.awareness }));
 	}
 
 	function followCaret(edited: boolean) {
@@ -269,13 +282,16 @@
 
 	async function syncCursorToPreview(point: PagePoint, gesture?: PageGesture) {
 		if (!live || (!typingInPreview && !$editorSettingsStore.previewSync)) return;
+		typing.imageSelected = false;
 		const target = await live.click(point, typingInPreview ? 'nearest' : undefined);
 		if (typingInPreview && !target) typing.focusEnd();
 		if (target?.kind === 'page') jumpTo = { ...target, seq: (jumpTo?.seq ?? 0) + 1 };
 		if (target?.kind !== 'source') return;
 		if (typingInPreview && gesture && typing.applyGesture(target, gesture)) return;
 		revealInFile(target.path, target.offset);
-		if (typingInPreview && !target.editable) typing.openPopup({ reason: 'code', message: CODE_TEXT_MESSAGE });
+		if (!typingInPreview || target.editable) return;
+		if (startsImageCall(openFiles().find((entry) => entry.path === target.path)?.text.toString() ?? '', target.offset)) typing.imageSelected = true;
+		else typing.openPopup({ reason: 'code', message: CODE_TEXT_MESSAGE });
 	}
 
 	function locateInSource(error: Diagnostic) {
@@ -652,6 +668,8 @@
 						{jumpTo}
 						caret={typingInPreview ? typing.caret : null}
 						selection={typingInPreview ? typing.selection : []}
+						marks={typingInPreview ? pageMarks.shown : []}
+						onCommentClick={openThread}
 						onPageDrag={typingInPreview ? (start, end) => typing.selectBetween(start, end) : undefined}
 						caretWarning={errors.length > 0}
 						onPageClick={syncCursorToPreview}
@@ -677,7 +695,11 @@
 {#if ready && !readOnly}
 	<EditorContextMenu canComment={!readOnly} />
 	<SlashCommandPalette />
+	{#if typingInPreview}
+		<PageMarkTracker marks={pageMarks} sources={markSources} />
+	{/if}
 	{#if typingInPreview && !typing.popup}
+		<PageObjectBar {typing} />
 		<SelectionFormatBar selection={typing.selection} insertDialogs={canEdit} embedDocuments={false} canComment={!readOnly} />
 	{/if}
 {/if}
