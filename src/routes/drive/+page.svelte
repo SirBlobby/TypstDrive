@@ -6,12 +6,9 @@
     import { userStore } from '#lib/ts/account/auth';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import Navbar from '#lib/components/drive/Navbar.svelte';
-    import FolderRow from '#lib/components/drive/FolderRow.svelte';
-    import ProjectFolderRow from '#lib/components/drive/ProjectFolderRow.svelte';
-    import DocCard from '#lib/components/drive/DocCard.svelte';
-    import FileCard from '#lib/components/drive/FileCard.svelte';
     import FilePreviewModal from '#lib/components/drive/FilePreviewModal.svelte';
     import DriveFilters from '#lib/components/drive/DriveFilters.svelte';
+    import DriveGridView from '#lib/components/drive/DriveGridView.svelte';
     import DriveListView from '#lib/components/drive/DriveListView.svelte';
     import { driveViewModeStore } from '#lib/ts/store';
     import {
@@ -30,7 +27,6 @@
     import DriveHeader from '#lib/components/drive/DriveHeader.svelte';
     import IncomingTransfers from '#lib/components/drive/IncomingTransfers.svelte';
     import DriveEmptyState from '#lib/components/drive/DriveEmptyState.svelte';
-    import DriveSectionTitle from '#lib/components/drive/DriveSectionTitle.svelte';
     import StarredView from '#lib/components/drive/stars/StarredView.svelte';
     import { fetchStarred, starredStore } from '#lib/ts/drive/stars';
     import { saveFolderColor } from '#lib/ts/drive/folder-colors';
@@ -46,7 +42,8 @@
     import GitImportModal from '#lib/components/git/GitImportModal.svelte';
     import ZipImportModal from '#lib/components/drive/ZipImportModal.svelte';
     import { DriveSelection, entryKey, selectionKey } from '#lib/ts/drive/selection.svelte';
-    import { moveEntries } from '#lib/ts/drive/bulk';
+    import { itemEndpoint, moveEntries } from '#lib/ts/drive/bulk';
+    import { importWithPandoc, uploadToDrive } from '#lib/ts/drive/uploads';
     import { deletionNotice, trashRetentionStore } from '#lib/ts/drive/trash';
     import { duplicateItem, type DuplicateKind } from '#lib/ts/drive/duplicates';
 
@@ -85,12 +82,7 @@
         if (!deleteTarget) return;
         const { id, type } = deleteTarget;
         
-        let endpoint = `/api/docs/${id}`;
-        if (type === 'folder') endpoint = `/api/folders/${id}`;
-        if (type === 'file') endpoint = `/api/files/${id}`;
-        if (type === 'project') endpoint = `/api/projects/${id}`;
-
-        const res = await fetch(endpoint, { method: 'DELETE' });
+        const res = await fetch(itemEndpoint(type, id), { method: 'DELETE' });
         if (res.ok) {
             if (type === 'document') documents = documents.filter(d => d.id !== id);
             if (type === 'folder') folders = folders.filter(f => f.id !== id);
@@ -104,46 +96,9 @@
     async function handleFileUpload(e: Event) {
         const target = e.target as HTMLInputElement;
         if (!target.files || target.files.length === 0) return;
-
-        for (let i = 0; i < target.files.length; i++) {
-            const file = target.files[i];
-            
-            const sourceMatch = file.name.match($latexEnabledStore ? /\.(typ|tex)$/i : /\.(typ)$/i);
-            if (sourceMatch) {
-
-                const content = await file.text();
-
-                const title = file.name.slice(0, -sourceMatch[0].length);
-                const language: DocumentLanguage = sourceMatch[1].toLowerCase() === 'tex' ? 'latex' : 'typst';
-
-                await fetch('/api/docs', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        title: title,
-                        folder_id: currentFolderId || undefined,
-                        content: content,
-                        language: language
-                    })
-                });
-            } else {
-                
-                const formData = new FormData();
-                formData.append('file', file);
-                
-                const query = currentFolderId ? `?folder_id=${currentFolderId}` : '';
-                await fetch(`/api/files${query}`, {
-                    method: 'POST',
-                    body: formData
-                });
-            }
-        }
+        await uploadToDrive(target.files, currentFolderId, $latexEnabledStore);
         target.value = '';
         loadDocs();
-    }
-
-    function deleteProject(id: string, name: string) {
-        openDelete(id, 'project', name);
     }
 
     async function duplicate(id: string, kind: DuplicateKind) {
@@ -154,10 +109,6 @@
         } catch (err) {
             alert((err as Error).message);
         }
-    }
-
-    async function deleteFile(id: string, name: string) {
-        openDelete(id, 'file', name);
     }
 
     async function loadDocs() {
@@ -250,10 +201,6 @@
         loadDocs();
     }
 
-    async function deleteFolder(id: string, name: string) {
-        openDelete(id, 'folder', name);
-    }
-
     async function changeFolderColor(folder: any, color: string | null) {
         try {
             const savedColor = await saveFolderColor(folder.id, color);
@@ -309,54 +256,16 @@
     async function handleImportUpload(e: Event) {
         const target = e.target as HTMLInputElement;
         if (!target.files || target.files.length === 0) return;
-        const file = target.files[0];
-        
         isImporting = true;
-
         try {
-            const formData = new FormData();
-            formData.append('file', file);
-            
-            const res = await fetch('/api/import/pandoc', {
-                method: 'POST',
-                body: formData
-            });
-            
-            if (res.ok) {
-                const typstContent = await res.text();
-                const title = file.name.replace(/\.[^/.]+$/, "");
-                
-                const createRes = await fetch('/api/docs', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        title: title, 
-                        folder_id: currentFolderId || undefined,
-                        content: typstContent
-                    })
-                });
-                
-                if (createRes.ok) {
-                    const doc = await createRes.json();
-                    goto(`/doc/${doc.id}`);
-                } else {
-                    alert('Failed to create imported document.');
-                }
-            } else {
-                const err = await res.text();
-                alert(`Failed to import document: ${err}`);
-            }
+            goto(`/doc/${await importWithPandoc(target.files[0], currentFolderId)}`);
         } catch (err) {
             console.error(err);
-            alert('Network error during import.');
+            alert((err as Error).message);
         } finally {
             isImporting = false;
             target.value = '';
         }
-    }
-
-    async function deleteDoc(id: string, name: string) {
-        openDelete(id, 'document', name);
     }
 
     onMount(() => {
@@ -419,12 +328,7 @@
     async function handleRename(newTitle: string) {
         if (!newTitle.trim() || !renameId) return;
 
-        let endpoint = `/api/docs/${renameId}`;
-        if (renameType === 'folder') endpoint = `/api/folders/${renameId}`; 
-        if (renameType === 'project') endpoint = `/api/projects/${renameId}`;
-        if (renameType === 'file') endpoint = `/api/files/${renameId}`;
-
-        const res = await fetch(endpoint, {
+        const res = await fetch(itemEndpoint(renameType, renameId), {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ title: newTitle.trim(), name: newTitle.trim() })
@@ -729,57 +633,27 @@
                             onInfo={openInfo}
                         />
                     {:else}
-                        {#if visibleSharedFolders.length > 0 || visibleSharedProjects.length > 0}
-                            <section class="mb-8">
-                                <DriveSectionTitle title="Folders & projects" />
-                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
-                                    {#each visibleSharedFolders as folder (folder.id)}
-                                        <FolderRow
-                                            {folder}
-                                            {dragOverFolderId}
-                                            {navigateToFolder}
-                                            {handleDrop}
-                                            {deleteFolder}
-                                            setDragOverFolderId={(id) => dragOverFolderId = id}
-                                            {activeMenu}
-                                            setActiveMenu={(id) => activeMenu = id}
-                                            {openInfo}
-                                            readOnly
-                                        />
-                                    {/each}
-                                    {#each visibleSharedProjects as project (project.id)}
-                                        <ProjectFolderRow
-                                            {project}
-                                            {activeMenu}
-                                            setActiveMenu={(id) => activeMenu = id}
-                                            {openInfo}
-                                            {openRename}
-                                            {deleteProject}
-                                            readOnly
-                                        />
-                                    {/each}
-                                </div>
-                            </section>
-                        {/if}
-                        {#if visibleSharedDocs.length > 0}
-                            <section>
-                                <DriveSectionTitle title="Files" />
-                                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                    {#each visibleSharedDocs as doc}
-                                        <DocCard
-                                            {doc}
-                                            {activeMenu}
-                                            setActiveMenu={(id) => activeMenu = id}
-                                            {openInfo}
-                                            openRename={() => {}}
-                                            {shareItem}
-                                            deleteDoc={() => {}}
-                                            readOnly
-                                        />
-                                    {/each}
-                                </div>
-                            </section>
-                        {/if}
+                        <DriveGridView
+                            folders={visibleSharedFolders}
+                            projects={visibleSharedProjects}
+                            documents={visibleSharedDocs}
+                            readOnly
+                            {dragOverFolderId}
+                            setDragOverFolderId={(id) => dragOverFolderId = id}
+                            {activeMenu}
+                            setActiveMenu={(id) => activeMenu = id}
+                            {navigateToFolder}
+                            {handleDrop}
+                            {openInfo}
+                            {openRename}
+                            {openDelete}
+                            {shareItem}
+                            {duplicate}
+                            {changeFolderColor}
+                            replaceFile={replaceFileInList}
+                            openPreview={(file) => previewFileId = file.id}
+                            {selectionFor}
+                        />
                     {/if}
                 {/if}
 
@@ -814,79 +688,28 @@
                         selectionFor={(entry) => selectionFor(entry.category, entry.item)}
                     />
                 {:else}
-                    {#if visibleFolders.length > 0 || visibleProjects.length > 0}
-                        <section class="mb-8">
-                            <DriveSectionTitle title="Folders & projects" />
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
-                                {#each visibleFolders as folder}
-                                    <FolderRow
-                                        {folder}
-                                        {dragOverFolderId}
-                                        {navigateToFolder}
-                                        {handleDrop}
-                                        {deleteFolder}
-                                        setDragOverFolderId={(id) => dragOverFolderId = id}
-                                        {activeMenu}
-                                        setActiveMenu={(id) => activeMenu = id}
-                                        shareFolder={(target) => shareItem(target, 'folder')}
-                                        {openRename}
-                                        changeColor={changeFolderColor}
-                                        {openInfo}
-                                        readOnly={browsingSharedFolder}
-                                        selection={selectionFor('folder', folder)}
-                                    />
-                                {/each}
-                                {#each visibleProjects as project (project.id)}
-                                    <ProjectFolderRow
-                                        {project}
-                                        {activeMenu}
-                                        setActiveMenu={(id) => activeMenu = id}
-                                        {openInfo}
-                                        {openRename}
-                                        {deleteProject}
-                                        duplicateProject={(id) => duplicate(id, 'project')}
-                                        {shareItem}
-                                        readOnly={browsingSharedFolder}
-                                        selection={selectionFor('project', project)}
-                                    />
-                                {/each}
-                            </div>
-                        </section>
-                    {/if}
-
-                    {#if visibleDocuments.length > 0 || visibleFiles.length > 0}
-                        <section>
-                            <DriveSectionTitle title="Files" />
-                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-                                {#each visibleDocuments as doc}
-                                    <DocCard
-                                        {doc}
-                                        {activeMenu}
-                                        setActiveMenu={(id) => activeMenu = id}
-                                        {openInfo}
-                                        {openRename}
-                                        {shareItem}
-                                        {deleteDoc}
-                                        duplicateDoc={(id) => duplicate(id, 'document')}
-                                        readOnly={browsingSharedFolder}
-                                        selection={selectionFor('document', doc)}
-                                    />
-                                {/each}
-                                {#each visibleFiles as file}
-                                    <FileCard
-                                        {file}
-                                        {deleteFile}
-                                        {openRename}
-                                        {openInfo}
-                                        onReplaced={replaceFileInList}
-                                        openPreview={(target) => previewFileId = target.id}
-                                        readOnly={browsingSharedFolder}
-                                        selection={selectionFor('file', file)}
-                                    />
-                                {/each}
-                            </div>
-                        </section>
-                    {/if}
+                    <DriveGridView
+                        folders={visibleFolders}
+                        projects={visibleProjects}
+                        documents={visibleDocuments}
+                        files={visibleFiles}
+                        readOnly={browsingSharedFolder}
+                        {dragOverFolderId}
+                        setDragOverFolderId={(id) => dragOverFolderId = id}
+                        {activeMenu}
+                        setActiveMenu={(id) => activeMenu = id}
+                        {navigateToFolder}
+                        {handleDrop}
+                        {openInfo}
+                        {openRename}
+                        {openDelete}
+                        {shareItem}
+                        {duplicate}
+                        {changeFolderColor}
+                        replaceFile={replaceFileInList}
+                        openPreview={(file) => previewFileId = file.id}
+                        {selectionFor}
+                    />
                 {/if}
             {/if}
         </main>
