@@ -552,6 +552,7 @@
 			<input type="file" bind:this={fileInput} onchange={handleUpload} class="hidden" accept="image/*,.ttf,.otf" />
 			{#if directEditing}
 				<button onclick={() => insertDialogStore.set('image')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Insert image"><Icon icon="mdi:image-search-outline" class="text-lg" /></button>
+				<button onclick={() => insertDialogStore.set('table')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Insert table"><Icon icon="mdi:table" class="text-lg" /></button>
 				<button onclick={() => fileInput?.click()} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Upload Image / Font"><Icon icon="mdi:image-plus" class="text-lg" /></button>
 			{/if}
 		</div>
@@ -624,7 +625,7 @@
 {/if}
 
 {#if canEdit}
-	<InsertDialogs {imageLibrary} imageFormat={isLatexFile ? latexImageFormat : typstImageFormat} />
+	<InsertDialogs {imageLibrary} imageFormat={isLatexFile ? latexImageFormat : typstImageFormat} {activePath} />
 {/if}
 
 {#if showCitations}
