@@ -13,13 +13,14 @@
     import EmailCodeForm from '#lib/components/auth/EmailCodeForm.svelte';
     import SignInSteps from '#lib/components/auth/SignInSteps.svelte';
     import { fetchPendingStep, isPendingStep, type PendingStep, type SignInResult } from '#lib/ts/account/sign-in';
+    import { takeSignInError } from '#lib/ts/account/sign-in-error';
     import { safeRedirectPath } from '#lib/ts/site/links';
 
     const EMAIL_NOT_VERIFIED = 428;
 
     let email = $state('');
     let password = $state('');
-    let errorMsg = $state(page.url.searchParams.get('sso_error') ?? '');
+    let errorMsg = $state(takeSignInError());
     let infoMsg = $state('');
     let needsVerification = $state(false);
     let submitting = $state(false);

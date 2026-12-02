@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { page } from '$app/state';
+    import { takeSignInError } from '#lib/ts/account/sign-in-error';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import SettingsHeader from '#lib/components/settings/SettingsHeader.svelte';
     import ActiveSessions from '#lib/components/settings/security/ActiveSessions.svelte';
     import ConnectedAccounts from '#lib/components/settings/security/ConnectedAccounts.svelte';
     import TwoFactorCard from '#lib/components/settings/security/TwoFactorCard.svelte';
 
-    const signInError = page.url.searchParams.get('sso_error');
+    const signInError = takeSignInError();
 </script>
 
 <SettingsHeader
