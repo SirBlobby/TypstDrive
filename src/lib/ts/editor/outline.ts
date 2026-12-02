@@ -4,46 +4,83 @@ export interface OutlineEntry {
 	offset: number;
 }
 
+interface Heading {
+	depth: number;
+	title: string;
+}
+
+type LineReader = (line: string) => Heading | null;
+
+const LATEX_LEVELS = ['chapter', 'section', 'subsection', 'subsubsection'];
+const LATEX_HEADING = /\\(chapter|section|subsection|subsubsection)\*?(?:\[[^\]]*\])?\{([^}]+)\}/;
+const LATEX_CODE_START = /\\begin\{(verbatim|lstlisting|minted)\*?\}/;
+const LATEX_CODE_END = /\\end\{(verbatim|lstlisting|minted)\*?\}/;
+
 export function parseOutline(text: string, filePath: string): OutlineEntry[] {
 	const lower = filePath.toLowerCase();
-	if (lower.endsWith('.typ')) return parseTypst(text);
-	if (lower.endsWith('.tex')) return parseLatex(text);
-	if (lower.endsWith('.md') || lower.endsWith('.markdown')) return parseMarkdown(text);
+	if (lower.endsWith('.typ')) return collectHeadings(text, typstReader());
+	if (lower.endsWith('.tex')) return collectHeadings(text, latexReader());
+	if (lower.endsWith('.md') || lower.endsWith('.markdown')) return collectHeadings(text, markdownReader());
 	return [];
 }
 
-function parseTypst(text: string): OutlineEntry[] {
+function collectHeadings(text: string, readLine: LineReader): OutlineEntry[] {
 	const entries: OutlineEntry[] = [];
 	let offset = 0;
 	for (const line of text.split('\n')) {
-		const m = line.match(/^(=+)\s+(.+)/);
-		if (m) entries.push({ depth: m[1].length, title: m[2].trim(), offset });
+		const heading = readLine(line);
+		if (heading) entries.push({ ...heading, offset });
 		offset += line.length + 1;
 	}
 	return entries;
 }
 
-function parseLatex(text: string): OutlineEntry[] {
-	const entries: OutlineEntry[] = [];
-	let offset = 0;
-	for (const line of text.split('\n')) {
-		const m = line.match(/\\((?:sub)*(?:sub)?section)\*?\{([^}]+)\}/);
-		if (m) {
-			const depth = m[1] === 'section' ? 1 : m[1] === 'subsection' ? 2 : 3;
-			entries.push({ depth, title: m[2].trim(), offset });
+function markedHeading(line: string, pattern: RegExp): Heading | null {
+	const match = line.match(pattern);
+	return match ? { depth: match[1].length, title: match[2].trim() } : null;
+}
+
+function typstReader(): LineReader {
+	let openFenceLength = 0;
+	return (line) => {
+		const startedInCode = openFenceLength > 0;
+		for (const [fence] of line.matchAll(/`{3,}/g)) {
+			if (openFenceLength === 0) openFenceLength = fence.length;
+			else if (fence.length >= openFenceLength) openFenceLength = 0;
 		}
-		offset += line.length + 1;
-	}
-	return entries;
+		return startedInCode ? null : markedHeading(line, /^(=+)\s+(.+)/);
+	};
 }
 
-function parseMarkdown(text: string): OutlineEntry[] {
-	const entries: OutlineEntry[] = [];
-	let offset = 0;
-	for (const line of text.split('\n')) {
-		const m = line.match(/^(#{1,6})\s+(.+)/);
-		if (m) entries.push({ depth: m[1].length, title: m[2].trim(), offset });
-		offset += line.length + 1;
-	}
-	return entries;
+function markdownReader(): LineReader {
+	let openFence = '';
+	return (line) => {
+		const fence = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+		if (openFence) {
+			if (fence && fence[1].startsWith(openFence) && !fence[2].trim()) openFence = '';
+			return null;
+		}
+		if (fence) {
+			openFence = fence[1];
+			return null;
+		}
+		return markedHeading(line, /^(#{1,6})\s+(.+)/);
+	};
+}
+
+function latexReader(): LineReader {
+	let insideCode = false;
+	return (line) => {
+		if (insideCode) {
+			insideCode = !LATEX_CODE_END.test(line);
+			return null;
+		}
+		if (line.trimStart().startsWith('%')) return null;
+		if (LATEX_CODE_START.test(line)) {
+			insideCode = !LATEX_CODE_END.test(line);
+			return null;
+		}
+		const match = line.match(LATEX_HEADING);
+		return match ? { depth: LATEX_LEVELS.indexOf(match[1]) + 1, title: match[2].trim() } : null;
+	};
 }

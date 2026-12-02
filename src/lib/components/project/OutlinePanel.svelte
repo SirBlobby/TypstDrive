@@ -13,6 +13,7 @@
 
 	let entries = $state<OutlineEntry[]>([]);
 	let panelHeight = $state(200);
+	let topDepth = $derived(Math.min(...entries.map((entry) => entry.depth)));
 
 	$effect(() => {
 		void filePath;
@@ -91,7 +92,7 @@
 						onclick={() => jump(entry)}
 						title={entry.title}
 						class="w-full text-left flex items-center gap-1.5 py-1 pr-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
-						style="padding-left: {0.5 + (entry.depth - 1) * INDENT}rem"
+						style="padding-left: {0.5 + (entry.depth - topDepth) * INDENT}rem"
 					>
 						<span class="text-[9px] font-semibold uppercase tracking-wide opacity-50 w-5 flex-shrink-0 text-right">{levelLabel(entry.depth, filePath)}</span>
 						<span class="truncate">{entry.title}</span>
