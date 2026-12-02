@@ -337,6 +337,16 @@
 		openTabs = openTabs.filter((id) => id !== fileId);
 	}
 
+	function reorderTab(draggedId: string, targetId: string) {
+		const from = openTabs.indexOf(draggedId);
+		const to = openTabs.indexOf(targetId);
+		if (from === -1 || to === -1) return;
+		const next = [...openTabs];
+		next.splice(from, 1);
+		next.splice(from < to ? to - 1 : to, 0, draggedId);
+		openTabs = next;
+	}
+
 	let tabFiles = $derived(openTabs.map((id) => files.find((f) => f.id === id)).filter((f): f is ProjectFile => !!f));
 
 	$effect(() => {
@@ -534,7 +544,7 @@
 					<SourcePopupHeader popup={typing.popup} onClose={() => typing.closePopup()} />
 				{/if}
 				{#if !readOnly}
-					<EditorTabs tabs={tabFiles} activeId={previewFile ? '' : activeFileId} onSelect={selectFile} onClose={closeTab} />
+					<EditorTabs tabs={tabFiles} activeId={previewFile ? '' : activeFileId} onSelect={selectFile} onClose={closeTab} onReorder={reorderTab} />
 				{/if}
 				{#if previewFile}
 					<AssetPreview {projectId} file={previewFile} onClose={() => (previewFileId = '')} />

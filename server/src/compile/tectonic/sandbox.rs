@@ -115,7 +115,10 @@ fn choose_mode() -> SandboxMode {
     match latex_settings().sandbox {
         SandboxChoice::Off => SandboxMode::Unsandboxed,
         SandboxChoice::Automatic if effective_user() == 0 => SandboxMode::Chroot,
+        #[cfg(target_os = "linux")]
         SandboxChoice::Automatic => SandboxMode::UserNamespace,
+        #[cfg(not(target_os = "linux"))]
+        SandboxChoice::Automatic => SandboxMode::Unsandboxed,
     }
 }
 

@@ -79,6 +79,7 @@ fn drop_to_sandbox_user(setup: &ChildSetup) -> io::Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
 fn isolate_in_user_namespace(setup: &ChildSetup) -> io::Result<()> {
     check(unsafe { libc::unshare(libc::CLONE_NEWUSER) })?;
     write_proc_file(c"/proc/self/setgroups", b"deny")?;
@@ -98,13 +99,18 @@ fn lock_down_child(setup: &ChildSetup) -> io::Result<()> {
             enter_jail(setup)?;
             drop_to_sandbox_user(setup)?;
         }
+        #[cfg(target_os = "linux")]
         SandboxMode::UserNamespace => {
             isolate_in_user_namespace(setup)?;
             enter_jail(setup)?;
         }
+        #[cfg(not(target_os = "linux"))]
+        SandboxMode::UserNamespace => unreachable!("UserNamespace is Linux-only and choose_mode never returns it on other targets"),
         SandboxMode::Unsandboxed => {}
     }
-    check(unsafe { libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) })
+    #[cfg(target_os = "linux")]
+    check(unsafe { libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) })?;
+    Ok(())
 }
 
 fn c_string(value: &str) -> io::Result<CString> {
