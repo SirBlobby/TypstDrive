@@ -6,7 +6,7 @@
 	import { userStore } from '#lib/ts/account/auth';
 	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
-	import { undo, redo } from '@codemirror/commands';
+	import { redoEdit, undoEdit } from '#lib/ts/editor/undo';
 	import { editorViewStore, commentsSidebarOpen } from '../../ts/store';
 	import { suggestingModeStore } from '#lib/ts/review/suggestions';
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
@@ -390,8 +390,8 @@
 		handleSaveVersion();
 	}
 
-	function handleUndo() { activeMenu = null; if ($editorViewStore) undo($editorViewStore); }
-	function handleRedo() { activeMenu = null; if ($editorViewStore) redo($editorViewStore); }
+	function handleUndo() { activeMenu = null; if ($editorViewStore) undoEdit($editorViewStore); }
+	function handleRedo() { activeMenu = null; if ($editorViewStore) redoEdit($editorViewStore); }
 </script>
 
 <svelte:window onclick={handleWindowClick} onkeydown={handleShortcut} />
