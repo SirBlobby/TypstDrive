@@ -92,7 +92,7 @@
                 onkeydown={handleKeydown}
                 onfocus={() => (focused = true)}
                 onblur={() => (focused = false)}
-                placeholder={search.tokens.length === 0 ? 'Search, or type doc:, type:, is:, before:, after:' : ''}
+                placeholder={search.tokens.length === 0 ? 'Search, or click to see every filter' : ''}
                 aria-label="Search drive"
                 aria-autocomplete="list"
                 aria-expanded={showSuggestions}

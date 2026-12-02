@@ -1,9 +1,9 @@
-import { fileType, type DriveCategory } from './filters';
+import { fileType, itemName, type DriveCategory } from './filters';
+import { periodStart, shiftDay } from './search-dates';
+import { searchFilters, type SearchFilterDefinition, type SearchFilterKey } from './search-filters';
 import { starKey } from './stars';
 
 export const MINIMUM_CONTENT_QUERY_LENGTH = 2;
-
-export type SearchFilterKey = 'doc' | 'type' | 'is' | 'before' | 'after';
 
 export interface SearchToken {
     key: SearchFilterKey;
@@ -13,21 +13,6 @@ export interface SearchToken {
 export interface DriveSearch {
     text: string;
     tokens: SearchToken[];
-}
-
-export interface SearchFilterValue {
-    value: string;
-    description: string;
-}
-
-export interface SearchFilterDefinition {
-    key: SearchFilterKey;
-    description: string;
-    icon: string;
-    hint: string;
-    values?: SearchFilterValue[];
-    isDate?: boolean;
-    allowsSpaces?: boolean;
 }
 
 export interface ContentSearchResult {
@@ -41,40 +26,8 @@ export interface ContentSearchResult {
     snippet: string;
 }
 
-export const searchFilters: SearchFilterDefinition[] = [
-    { key: 'doc', description: 'Text inside documents', icon: 'mdi:text-search', hint: 'Type a phrase, then press Enter', allowsSpaces: true },
-    {
-        key: 'type',
-        description: 'Kind of item',
-        icon: 'mdi:shape-outline',
-        hint: 'Pick a type',
-        values: [
-            { value: 'document', description: 'Any document' },
-            { value: 'typst', description: 'Typst documents' },
-            { value: 'latex', description: 'LaTeX documents' },
-            { value: 'project', description: 'Projects' },
-            { value: 'folder', description: 'Folders' },
-            { value: 'file', description: 'Any uploaded file' },
-            { value: 'image', description: 'Images' },
-            { value: 'pdf', description: 'PDF files' },
-            { value: 'font', description: 'Font files' }
-        ]
-    },
-    {
-        key: 'is',
-        description: 'Item state',
-        icon: 'mdi:tag-outline',
-        hint: 'Pick a state',
-        values: [
-            { value: 'starred', description: 'Starred documents and projects' },
-            { value: 'shared', description: 'Shared with you' }
-        ]
-    },
-    { key: 'before', description: 'Modified before a date', icon: 'mdi:calendar-arrow-left', hint: 'YYYY-MM-DD', isDate: true },
-    { key: 'after', description: 'Modified after a date', icon: 'mdi:calendar-arrow-right', hint: 'YYYY-MM-DD', isDate: true }
-];
-
-const DOCUMENT_TYPES = ['document', 'typst', 'latex'];
+const DOCUMENT_EXTENSIONS: Record<string, string> = { typ: 'typst', tex: 'latex' };
+const SIZE_UNITS: Record<string, number> = { b: 1, kb: 1024, mb: 1024 ** 2, gb: 1024 ** 3 };
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TOKEN_PATTERN = /^([a-z]+):(.*)$/i;
 
@@ -97,6 +50,7 @@ export function parseTokenDraft(text: string): { filter: SearchFilterDefinition;
 export function isValidTokenValue(filter: SearchFilterDefinition, value: string) {
     if (filter.values) return filter.values.some((option) => option.value === value);
     if (filter.isDate) return DATE_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
+    if (filter.pattern) return filter.pattern.test(value);
     return value.length >= MINIMUM_CONTENT_QUERY_LENGTH;
 }
 
@@ -125,6 +79,23 @@ function itemDay(item: any) {
     return String(item.updated_at ?? item.created_at ?? '').slice(0, 10);
 }
 
+function sizeInBytes(value: string) {
+    return Math.round(parseFloat(value) * (SIZE_UNITS[value.replace(/[\d.]/g, '')] ?? 1));
+}
+
+function plainExtension(value: string) {
+    return value.replace(/^\./, '');
+}
+
+function matchesExtension(extension: string, item: any, category: DriveCategory) {
+    if (category === 'document') return DOCUMENT_EXTENSIONS[extension] === (item.language ?? 'typst');
+    return category === 'file' && itemName(item).toLowerCase().endsWith(`.${extension}`);
+}
+
+function matchesSize(item: any, isWanted: (bytes: number) => boolean) {
+    return typeof item.size_bytes === 'number' && isWanted(item.size_bytes);
+}
+
 function matchesType(type: string, item: any, category: DriveCategory) {
     if (type === 'folder' || type === 'project' || type === 'document') return category === type;
     if (type === 'typst') return category === 'document' && item.language !== 'latex';
@@ -138,7 +109,9 @@ function matchesState(state: string, item: any, category: DriveCategory, starred
         if (category !== 'document' && category !== 'project') return false;
         return starredKeys.has(starKey(category, item.id));
     }
-    return Boolean(item.effective_role) && item.effective_role !== 'owner';
+    if (state === 'public') return Boolean(item.public_role);
+    const isShared = Boolean(item.effective_role) && item.effective_role !== 'owner';
+    return state === 'shared' ? isShared : !isShared;
 }
 
 export function matchesItem(search: DriveSearch, item: any, category: DriveCategory, starredKeys: Set<string>) {
@@ -148,24 +121,56 @@ export function matchesItem(search: DriveSearch, item: any, category: DriveCateg
     for (const token of search.tokens) {
         if (token.key === 'type' && !matchesType(token.value, item, category)) return false;
         if (token.key === 'is' && !matchesState(token.value, item, category, starredKeys)) return false;
+        if (token.key === 'ext' && !matchesExtension(plainExtension(token.value), item, category)) return false;
+        if (token.key === 'role' && item.effective_role !== token.value) return false;
+        if (token.key === 'larger' && !matchesSize(item, (bytes) => bytes > sizeInBytes(token.value))) return false;
+        if (token.key === 'smaller' && !matchesSize(item, (bytes) => bytes < sizeInBytes(token.value))) return false;
+        if (token.key === 'modified' && itemDay(item) < periodStart(token.value)) return false;
+        if (token.key === 'on' && itemDay(item) !== token.value) return false;
         if (token.key === 'before' && !(itemDay(item) < token.value)) return false;
         if (token.key === 'after' && !(itemDay(item) > token.value)) return false;
     }
     return true;
 }
 
-export function contentTypeAllowed(search: DriveSearch) {
+function contentLanguages(search: DriveSearch): string[] {
     const type = tokenValue(search, 'type');
-    return type === null || DOCUMENT_TYPES.includes(type);
+    const extension = tokenValue(search, 'ext');
+    return Object.entries(DOCUMENT_EXTENSIONS)
+        .filter(([documentExtension]) => extension === null || plainExtension(extension) === documentExtension)
+        .map(([, language]) => language)
+        .filter((language) => type === null || type === 'document' || type === language);
+}
+
+export function contentTypeAllowed(search: DriveSearch) {
+    return contentLanguages(search).length > 0;
+}
+
+function contentDateRange(search: DriveSearch) {
+    const on = tokenValue(search, 'on');
+    const period = tokenValue(search, 'modified');
+    const starts = [tokenValue(search, 'after'), on && shiftDay(on, -1), period && shiftDay(periodStart(period), -1)];
+    const ends = [tokenValue(search, 'before'), on && shiftDay(on, 1)];
+    return {
+        after: starts.filter((day): day is string => !!day).sort().at(-1),
+        before: ends.filter((day): day is string => !!day).sort().at(0)
+    };
 }
 
 export function contentSearchParams(search: DriveSearch, text: string) {
     const params = new URLSearchParams({ q: text });
-    const type = tokenValue(search, 'type');
-    if (type === 'typst' || type === 'latex') params.set('language', type);
-    if (tokenValue(search, 'is') === 'shared') params.set('shared', 'true');
-    const before = tokenValue(search, 'before');
-    const after = tokenValue(search, 'after');
+    const languages = contentLanguages(search);
+    const state = tokenValue(search, 'is');
+    const role = tokenValue(search, 'role');
+    const larger = tokenValue(search, 'larger');
+    const smaller = tokenValue(search, 'smaller');
+    const { before, after } = contentDateRange(search);
+    if (languages.length === 1) params.set('language', languages[0]);
+    if (state === 'shared' || state === 'owned') params.set('shared', String(state === 'shared'));
+    if (state === 'public') params.set('public', 'true');
+    if (role) params.set('role', role);
+    if (larger) params.set('larger', String(sizeInBytes(larger)));
+    if (smaller) params.set('smaller', String(sizeInBytes(smaller)));
     if (before) params.set('before', before);
     if (after) params.set('after', after);
     return params;

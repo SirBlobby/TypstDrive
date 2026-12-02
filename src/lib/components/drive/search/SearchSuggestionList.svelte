@@ -9,7 +9,7 @@
     } = $props();
 </script>
 
-<div role="listbox" class="absolute left-0 right-0 top-full mt-1 z-[100] rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] shadow-xl py-1">
+<div role="listbox" class="absolute left-0 right-0 top-full mt-1 z-[100] rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] shadow-xl py-1 max-h-[70vh] overflow-y-auto">
     <p class="px-3 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">Search options</p>
     {#each suggestions as suggestion (suggestion.label)}
         {#if suggestion.action.kind === 'hint'}
