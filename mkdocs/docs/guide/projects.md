@@ -41,6 +41,12 @@ The project editor looks like the document editor, with a file list on the left.
 
 The project editor has the same formatting tools, page settings, preview, view modes, presentation mode and export options as the document editor. The toolbar follows the open file: `.tex` files get the LaTeX toolbar, and **Page settings** is hidden for them.
 
+## Find in Files
+
+Choose **File > Find in Files**, or press **Cmd+Shift+F** on macOS or **Ctrl+Shift+F** on Windows/Linux, to search all open text files at once. The search panel replaces the file tree. Type at least two characters to show matches grouped by file, with their line numbers.
+
+Click a result to open its file, jump to the match, and highlight the search term in the editor. Press Escape or use the close button to return to the file tree.
+
 ## Version history
 
 A project version is a snapshot of every file in the project, including images, and which file is the main file.
