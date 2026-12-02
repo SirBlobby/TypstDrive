@@ -57,6 +57,12 @@ The **Outline** panel below the file tree lists headings in the active Typst, Ma
 
 Drag the panel's top edge to resize it, or use its chevron to collapse and expand it. The outline updates as the file changes.
 
+## Find in Files
+
+Choose **Find in Files** from the editor's slash commands, choose **File > Find in Files**, or press **Cmd+Shift+F** on macOS or **Ctrl+Shift+F** on Windows/Linux to search all project text files. A floating search palette opens near the top of the window, including when the file tree is collapsed. The editor stays visible without dimming or blur, and typing stays inside the search field.
+
+Type at least two characters to show compact matches grouped by file, with their line numbers. The palette grows with its results up to a maximum height, then scrolls; an empty search stays compact. Use the arrow keys and Enter, or click a result, to close the palette, open its file, jump to the match, and highlight the search term in the editor. Press Escape, click outside the palette, or use its close button to dismiss it.
+
 ## Version history
 
 A project version is a snapshot of every file in the project, including images, and which file is the main file.

@@ -22,6 +22,7 @@ export interface PageActionHandlers {
     openInfo?: () => void;
     openHistory?: () => void;
     openGit?: () => void;
+    openFindInFiles?: () => void;
     saveVersion?: () => void;
     makeCopy?: () => void;
     rename?: () => void;
@@ -157,6 +158,7 @@ export function buildPageActions(handlers: PageActionHandlers): SlashCommand[] {
         ...optionalCommand(handlers.openInfo, { id: 'info', label: 'Info', description: 'Size, owner and dates', icon: 'mdi:information-outline', group: 'File', keywords: ['details', 'properties'] }),
         ...optionalCommand(handlers.openPageSettings, { id: 'page-settings', label: 'Page settings', description: 'Paper size, margins and font', icon: 'mdi:file-cog-outline', group: 'Tools', keywords: ['margins', 'paper', 'size', 'orientation'] }),
         ...optionalCommand(handlers.openCitations, { id: 'citations', label: 'Citations', description: 'Add and manage references', icon: 'ph:quotes', group: 'Tools', keywords: ['bibliography', 'zotero', 'doi', 'references'] }),
+        ...optionalCommand(handlers.openFindInFiles, { id: 'find-in-files', label: 'Find in Files', description: 'Search text across the project', icon: 'mdi:file-search-outline', group: 'Tools', keywords: ['search', 'project search', 'all files', 'workspace'] }),
         ...optionalCommand(handlers.openGit, { id: 'git', label: 'Git sync', description: 'Pull and push to a repository', icon: 'mdi:git', group: 'Tools', keywords: ['github', 'gitlab', 'repository', 'push', 'pull'] })
     ];
 }

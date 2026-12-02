@@ -54,7 +54,8 @@
 		activePath = '',
 		getAllText,
 		onPublish,
-		onFilesChanged
+		onFilesChanged,
+		onFindInFiles
 	}: {
 		projectName?: string;
 		projectId: string;
@@ -65,11 +66,13 @@
 		getAllText: () => Record<string, string>;
 		onPublish: () => void;
 		onFilesChanged: () => void;
+		onFindInFiles?: () => void;
 	} = $props();
 
 	let isViewer = $derived(role === 'viewer');
 	let canEdit = $derived(role === 'owner' || role === 'editor');
 	let directEditing = $derived(canEdit && !$suggestingModeStore);
+	const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 	let imageLibrary = $derived(projectImageLibrary(projectId, onFilesChanged));
 	let isLatexFile = $derived(activePath.toLowerCase().endsWith('.tex'));
 	let isTypstFile = $derived(activePath.toLowerCase().endsWith('.typ'));
@@ -347,6 +350,7 @@
 			openPageSettings: directEditing && !isLatexFile ? () => (isPageSettingsOpen = true) : undefined,
 			openCitations: canEdit ? () => (showCitations = true) : undefined,
 			openInfo: () => (showInfoModal = true),
+			openFindInFiles: onFindInFiles,
 			openGit: canEdit && $userStore ? () => (showGit = true) : undefined,
 			makeCopy: $userStore ? makeCopy : undefined,
 			rename: canEdit ? () => { renameName = projectName; showRenameModal = true; } : undefined,
@@ -419,8 +423,11 @@
 					<div class="relative">
 						<button onclick={(e) => { e.stopPropagation(); activeMenu = activeMenu === 'file' ? null : 'file'; }} class="px-2 py-0.5 rounded transition-colors {activeMenu === 'file' ? 'bg-[var(--theme-border)]' : 'hover:bg-[var(--theme-border)]'}">File</button>
 						{#if activeMenu === 'file'}
-							<div class="absolute left-0 top-full mt-1 w-48 bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100] max-h-[calc(100vh-8rem)] overflow-y-auto">
+							<div class="absolute left-0 top-full mt-1 w-64 bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100] max-h-[calc(100vh-8rem)] overflow-y-auto">
 								<button onclick={() => { activeMenu = null; goto('/drive'); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Back to Drive</button>
+								{#if onFindInFiles}
+									<button onclick={() => { activeMenu = null; onFindInFiles?.(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between gap-2"><span class="flex items-center gap-2"><Icon icon="mdi:file-search-outline" class="text-base" /> Find in Files</span><span class="text-xs opacity-60">{isMac ? 'Cmd+Shift+F' : 'Ctrl+Shift+F'}</span></button>
+								{/if}
 								<button onclick={() => { activeMenu = null; showInfoModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Project Info</button>
 								<button onclick={() => { activeMenu = null; downloadProject(projectId); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Download Project (.zip)</button>
 								{#if $userStore}
