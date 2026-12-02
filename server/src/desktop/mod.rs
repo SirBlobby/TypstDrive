@@ -1,8 +1,11 @@
+use std::collections::HashMap;
+
 use axum::{
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     Json,
 };
+use axum_extra::extract::cookie::SignedCookieJar;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -108,6 +111,19 @@ pub async fn authenticate(
 pub(crate) async fn device_token_for(state: &AppState, token: &str) -> Option<(String, String)> {
     let device = tokens::find_device_token(state, &hash_token(token)).await.ok()??;
     Some((device.id, device.user_id))
+}
+
+pub async fn socket_user(state: &AppState, jar: &SignedCookieJar, params: &HashMap<String, String>) -> (Option<String>, Option<String>) {
+    if let Some(cookie) = jar.get("session_user_id") {
+        return (Some(cookie.value().to_string()), None);
+    }
+    let Some(token) = params.get("token") else {
+        return (None, None);
+    };
+    match device_token_for(state, token).await {
+        Some((token_id, user_id)) => (Some(user_id), Some(token_id)),
+        None => (None, None),
+    }
 }
 
 type DesktopError = (StatusCode, String);

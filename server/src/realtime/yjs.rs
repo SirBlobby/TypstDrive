@@ -243,16 +243,7 @@ pub async fn yjs_handler(
     jar: axum_extra::extract::cookie::SignedCookieJar,
     login: ConnectionLogin,
 ) -> Response {
-    let (user_id, device_token_id) = match jar.get("session_user_id").map(|c| c.value().to_string()) {
-        Some(uid) => (Some(uid), None),
-        None => match params.get("token") {
-            Some(token) => match crate::desktop::device_token_for(&state, token).await {
-                Some((token_id, uid)) => (Some(uid), Some(token_id)),
-                None => (None, None),
-            },
-            None => (None, None),
-        },
-    };
+    let (user_id, device_token_id) = crate::desktop::socket_user(&state, &jar, &params).await;
 
     let YjsRoom { resource, role, save_target } = match resolve_room(&state, &room_id, &user_id).await {
         Some(room) => room,
