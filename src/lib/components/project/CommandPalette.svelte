@@ -102,9 +102,9 @@
 			/>
 		</div>
 
-		<ul class="h-96 min-h-0 overflow-y-auto py-1" role="listbox">
+		<ul class="max-h-96 min-h-0 overflow-y-auto py-1" role="listbox">
 			{#if items.length === 0}
-				<li class="px-4 py-6 text-center text-sm text-[var(--color-ink-muted)]">No results.</li>
+				<li class="px-4 py-3 text-center text-sm text-[var(--color-ink-muted)]">No results.</li>
 			{/if}
 			{#each items as item, i (item.kind + item.id)}
 				{@const active = i === selectedIndex}

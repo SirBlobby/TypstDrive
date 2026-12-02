@@ -47,7 +47,7 @@ Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the file switche
 
 The switcher includes all project files: text, images, PDFs, fonts and other assets. Selecting an image or PDF opens its preview; other assets offer a download. Open editor tabs appear first when the search is empty.
 
-The switcher appears near the top of the window without dimming or blurring the editor. Compact, single-line results show filenames alongside their folders, or commands alongside their descriptions. Its results area keeps a steady height as you type, with scrolling for longer lists, and fits within shorter windows.
+The switcher appears near the top of the window without dimming or blurring the editor. Compact, single-line results show filenames alongside their folders, or commands alongside their descriptions. Its results area grows with the visible results up to a maximum height, then scrolls for longer lists, and fits within shorter windows. Empty results stay compact.
 
 Type **/** at the start of the file switcher's input to show the same commands as the editor's slash palette. For example, **/bold** filters to Bold. Use the arrow keys to choose a command and press Enter to run it at the editor's current selection. Delete the leading slash to return to searching files. Typing **/** directly in the editor also opens its slash command palette.
 
