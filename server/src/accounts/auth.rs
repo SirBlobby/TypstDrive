@@ -18,7 +18,7 @@ type ApiError = (StatusCode, String);
 
 const LOGIN_SCOPE: &str = "login";
 const REGISTER_SCOPE: &str = "register";
-const EMAIL_CHANGE_SCOPE: &str = "email_change";
+const CURRENT_PASSWORD_SCOPE: &str = "current_password";
 
 const REGISTER_RULES: LockoutRules = LockoutRules {
     max_failures: 15,
@@ -130,6 +130,17 @@ pub async fn login(
     sign_in::complete(&state, jar, &user, sign_in::FirstStep::Password, change_password, &client).await
 }
 
+async fn check_current_password(state: &AppState, user: &User, password: &str, client: &ClientInfo) -> Result<(), ApiError> {
+    state.login_guard.ensure_allowed(CURRENT_PASSWORD_SCOPE, &user.id, &client.ip_address)?;
+    if !passwords::verify_password(password, &user.password_hash).await {
+        let rules = auth_settings::load(state).await.lockout_rules();
+        state.login_guard.record_failure(CURRENT_PASSWORD_SCOPE, &user.id, &client.ip_address, rules);
+        return Err((StatusCode::FORBIDDEN, "Invalid current password".to_string()));
+    }
+    state.login_guard.record_success(CURRENT_PASSWORD_SCOPE, &user.id);
+    Ok(())
+}
+
 async fn confirm_password_for_email_change(state: &AppState, user: &User, password: Option<&str>, client: &ClientInfo) -> Result<(), ApiError> {
     if !passwords::has_password(&user.password_hash) {
         return Ok(());
@@ -137,14 +148,7 @@ async fn confirm_password_for_email_change(state: &AppState, user: &User, passwo
     let password = password
         .filter(|password| !password.is_empty())
         .ok_or((StatusCode::FORBIDDEN, "Enter your current password to change your email".to_string()))?;
-    state.login_guard.ensure_allowed(EMAIL_CHANGE_SCOPE, &user.id, &client.ip_address)?;
-    if !passwords::verify_password(password, &user.password_hash).await {
-        let rules = auth_settings::load(state).await.lockout_rules();
-        state.login_guard.record_failure(EMAIL_CHANGE_SCOPE, &user.id, &client.ip_address, rules);
-        return Err((StatusCode::FORBIDDEN, "Invalid current password".to_string()));
-    }
-    state.login_guard.record_success(EMAIL_CHANGE_SCOPE, &user.id);
-    Ok(())
+    check_current_password(state, user, password, client).await
 }
 
 pub async fn update_profile(
@@ -227,15 +231,14 @@ pub async fn me(
 pub async fn change_password(
     State(state): State<AppState>,
     sessions::CurrentSession(session): sessions::CurrentSession,
+    client: ClientInfo,
     Json(payload): Json<ChangePasswordRequest>,
 ) -> Result<StatusCode, ApiError> {
     passwords::check_account_password(&state, &payload.new_password).await?;
 
     let user = current_user(&state, &session.user_id).await?;
-    if passwords::has_password(&user.password_hash)
-        && !passwords::verify_password(&payload.current_password, &user.password_hash).await
-    {
-        return Err((StatusCode::UNAUTHORIZED, "Invalid current password".to_string()));
+    if passwords::has_password(&user.password_hash) {
+        check_current_password(&state, &user, &payload.current_password, &client).await?;
     }
 
     let new_password_hash = passwords::hash_password(&payload.new_password)
