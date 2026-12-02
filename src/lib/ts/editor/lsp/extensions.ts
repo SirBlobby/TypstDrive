@@ -8,55 +8,51 @@ import {
 } from '@codemirror/lsp-client';
 import { keymap, ViewPlugin, EditorView } from '@codemirror/view';
 
-function processHoverTooltip(el: HTMLElement) {
-	// Set safe links to open in a new tab; drop any non-http(s) anchors
-	el.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
+function processHoverTooltip(tooltip: HTMLElement) {
+	tooltip.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((anchor) => {
 		try {
-			const u = new URL(a.href, location.href);
-			if (u.protocol !== 'https:' && u.protocol !== 'http:') { a.removeAttribute('href'); return; }
-		} catch { a.removeAttribute('href'); return; }
-		a.target = '_blank';
-		a.rel = 'noopener noreferrer';
+			const url = new URL(anchor.href, location.href);
+			if (url.protocol !== 'https:' && url.protocol !== 'http:') { anchor.removeAttribute('href'); return; }
+		} catch { anchor.removeAttribute('href'); return; }
+		anchor.target = '_blank';
+		anchor.rel = 'noopener noreferrer';
 	});
 
-	// Find the last standalone link (the "Open docs" link tinymist puts at the end)
-	const paragraphs = el.querySelectorAll('p');
+	const paragraphs = tooltip.querySelectorAll('p');
 	let docsAnchor: HTMLAnchorElement | null = null;
 	let docsParent: HTMLElement | null = null;
 	for (let i = paragraphs.length - 1; i >= 0; i--) {
-		const p = paragraphs[i] as HTMLElement;
-		const links = p.querySelectorAll('a[href]');
-		if (links.length === 1 && p.textContent?.trim() === (links[0] as HTMLAnchorElement).textContent?.trim()) {
+		const paragraph = paragraphs[i] as HTMLElement;
+		const links = paragraph.querySelectorAll('a[href]');
+		if (links.length === 1 && paragraph.textContent?.trim() === (links[0] as HTMLAnchorElement).textContent?.trim()) {
 			docsAnchor = links[0] as HTMLAnchorElement;
-			docsParent = p;
+			docsParent = paragraph;
 			break;
 		}
 	}
 	if (!docsAnchor) return;
 
-	// Validate URL scheme before creating the button — drop javascript: and other non-web schemes
 	let safeHref: string;
 	try {
-		const u = new URL(docsAnchor.href, location.href);
-		if (u.protocol !== 'https:' && u.protocol !== 'http:') return;
-		safeHref = u.href;
+		const url = new URL(docsAnchor.href, location.href);
+		if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+		safeHref = url.href;
 	} catch {
 		return;
 	}
 
-	// Build a header bar with the docs button on the right
 	const header = document.createElement('div');
 	header.className = 'cm-lsp-tooltip-header';
 
-	const btn = document.createElement('a');
-	btn.href = safeHref;
-	btn.target = '_blank';
-	btn.rel = 'noopener noreferrer';
-	btn.textContent = 'Open docs';
-	btn.className = 'cm-lsp-docs-btn';
-	header.appendChild(btn);
+	const docsButton = document.createElement('a');
+	docsButton.href = safeHref;
+	docsButton.target = '_blank';
+	docsButton.rel = 'noopener noreferrer';
+	docsButton.textContent = 'Open docs';
+	docsButton.className = 'cm-lsp-docs-btn';
+	header.appendChild(docsButton);
 
-	el.prepend(header);
+	tooltip.prepend(header);
 	docsParent?.remove();
 }
 
@@ -116,7 +112,6 @@ const hoverTooltipTheme = EditorView.baseTheme({
 	'.cm-lsp-docs-btn:hover': {
 		backgroundColor: 'color-mix(in srgb, var(--color-accent) 22%, transparent)',
 	},
-	// Markdown content styling
 	'.cm-lsp-hover-tooltip p': {
 		margin: '4px 0',
 	},

@@ -80,6 +80,12 @@ The formatting toolbar sits above the text:
 
 Hover over any button to see what it does and its keyboard shortcut.
 
+## Function documentation
+
+In a Typst file with the language server connected, hold the mouse over a function such as image or text to see its signature and documentation. The highlighted **Open docs** button at the top right opens the full documentation in a new tab. Longer documentation scrolls inside the tooltip.
+
+Hover documentation uses the same language-server connection as autocomplete. In development, the Vite proxy forwards the language-server WebSocket connection to the backend.
+
 ## Insert
 
 The **Insert** button adds things at the cursor:
