@@ -1,6 +1,6 @@
 # Packages
 
-A package is a reusable piece of Typst, such as a letter template or a set of helper functions, that other people can pull into their own documents with one line. TypstDrive has its own package library for everyone on your server.
+A package is a reusable piece of Typst, such as a letter template or a set of helper functions, that other people can pull into their own documents with one line. Typserif has its own package library for everyone on your server.
 
 ![The packages page](../assets/previews/packages.png)
 

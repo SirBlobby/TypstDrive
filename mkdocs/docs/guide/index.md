@@ -1,6 +1,6 @@
 # User Guide
 
-This guide explains everything you can do in TypstDrive, one topic at a time. You do not need to read it in order.
+This guide explains everything you can do in Typserif, one topic at a time. You do not need to read it in order.
 
 ## Writing
 

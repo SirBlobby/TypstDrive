@@ -1,6 +1,6 @@
 # Learn Typst and LaTeX
 
-TypstDrive writes and compiles two languages: **Typst** and **LaTeX**. These guides teach both from the beginning. Each one starts with plain text and ends with templates and your own commands, and every example can be pasted into a TypstDrive document and compiled as it is.
+Typserif writes and compiles two languages: **Typst** and **LaTeX**. These guides teach both from the beginning. Each one starts with plain text and ends with templates and your own commands, and every example can be pasted into a Typserif document and compiled as it is.
 
 ## Which one should I learn?
 
@@ -44,8 +44,8 @@ For examples that use several files, such as a main file and chapters, create a 
 | [Math](latex/math.md) | Inline and display formulas, `amsmath` environments, matrices and numbering. |
 | [Page layout and fonts](latex/layout.md) | Margins with `geometry`, fonts with `fontspec`, spacing, columns, headers and footers. |
 | [Images, tables and references](latex/figures.md) | `graphicx`, floating figures, `tabular` and `booktabs`, labels, references and links. |
-| [Bibliographies](latex/bibliography.md) | BibTeX, `natbib` and BibLaTeX, and how they work in TypstDrive. |
+| [Bibliographies](latex/bibliography.md) | BibTeX, `natbib` and BibLaTeX, and how they work in Typserif. |
 | [Commands, packages and drawings](latex/macros.md) | Your own commands and environments, useful packages, TikZ, plots and multi-file projects. |
 
 !!! note
-    These guides teach the parts you need for real documents. For every option of every function, see the [official Typst documentation](https://typst.app/docs/) and, for LaTeX, the [LaTeX Wikibook](https://en.wikibooks.org/wiki/LaTeX). Those links go to outside websites. TypstDrive is not part of the Typst project.
+    These guides teach the parts you need for real documents. For every option of every function, see the [official Typst documentation](https://typst.app/docs/) and, for LaTeX, the [LaTeX Wikibook](https://en.wikibooks.org/wiki/LaTeX). Those links go to outside websites. Typserif is not part of the Typst project.

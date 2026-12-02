@@ -8,7 +8,7 @@ Upload from the drive with **Upload**, or with the upload button in the editor t
 
 ## Fonts
 
-Upload `.ttf` or `.otf` font files. TypstDrive reads the font's family name from the file, and the font then appears in the editor's font picker. Use it by that name:
+Upload `.ttf` or `.otf` font files. Typserif reads the font's family name from the file, and the font then appears in the editor's font picker. Use it by that name:
 
 ```typst
 #set text(font: "Noto Sans")

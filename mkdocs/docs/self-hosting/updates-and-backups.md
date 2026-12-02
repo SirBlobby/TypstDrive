@@ -13,7 +13,7 @@ If you use [PostgreSQL or MySQL](databases.md), your data is in that database in
 
 ### Built-in database
 
-The simplest safe backup is to stop TypstDrive for a moment and copy the folder:
+The simplest safe backup is to stop Typserif for a moment and copy the folder:
 
 ```bash
 docker compose stop typstdrive
@@ -21,7 +21,7 @@ cp -r data "backup-$(date +%F)"
 docker compose start typstdrive
 ```
 
-To back up without stopping, use SQLite's own backup command inside the container. It makes a consistent copy while TypstDrive keeps running, and saves it as `data/typstdrive-backup.db`:
+To back up without stopping, use SQLite's own backup command inside the container. It makes a consistent copy while Typserif keeps running, and saves it as `data/typstdrive-backup.db`:
 
 ```bash
 docker compose exec typstdrive sqlite3 /data/typstdrive.db ".backup '/data/typstdrive-backup.db'"
@@ -44,9 +44,9 @@ docker compose exec mysql mysqldump -u typstdrive -p typstdrive > typstdrive-bac
 
 ## Restoring
 
-1. Stop TypstDrive with `docker compose down`.
+1. Stop Typserif with `docker compose down`.
 2. Put the backup back: copy the folder or `typstdrive.db` back into `data`, or load the SQL file into an empty database.
-3. Start TypstDrive with `docker compose up -d`.
+3. Start Typserif with `docker compose up -d`.
 
 Keep the same `COOKIE_SECRET`, or everyone has to sign in again and enter their Zotero keys and Git tokens again, because those are encrypted with it.
 
@@ -60,6 +60,6 @@ Keep the same `COOKIE_SECRET`, or everyone has to sign in again and enter their 
     docker compose up -d
     ```
 
-TypstDrive upgrades its database automatically when it starts. Older versions may not work with an upgraded database, so go back to an older version only together with a backup made before the update. **Site Settings → System → About** shows the version you are running, and the drive sidebar tells you when a newer release is available.
+Typserif upgrades its database automatically when it starts. Older versions may not work with an upgraded database, so go back to an older version only together with a backup made before the update. **Site Settings → System → About** shows the version you are running, and the drive sidebar tells you when a newer release is available.
 
 To stay on a specific version instead of always the newest, replace `latest` in the image name with a version tag from the [releases page](https://github.com/SirBlobby/TypstDrive/releases).

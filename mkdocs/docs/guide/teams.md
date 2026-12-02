@@ -38,7 +38,7 @@ A bar with **Save changes** and **Discard** appears once you change something. T
 
 **Members** lists everyone in the team. Larger teams get a search box.
 
-- **Invite** someone by the email of their TypstDrive account and choose a role. If email is set up, they get a message with a link.
+- **Invite** someone by the email of their Typserif account and choose a role. If email is set up, they get a message with a link.
 - **Change** someone's role or **remove** them.
 - **Make owner** hands the team to another member. You stay on as an admin.
 

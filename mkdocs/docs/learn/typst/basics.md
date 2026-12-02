@@ -142,7 +142,7 @@ This text is visible. // So is this, but not the comment.
 ![Result of the example above](../../assets/learn/typst-basics-08.png){ .learn-result loading=lazy }
 
 
-In TypstDrive, press ++ctrl+slash++ to turn the selected lines into comments and back.
+In Typserif, press ++ctrl+slash++ to turn the selected lines into comments and back.
 
 ## Special characters
 

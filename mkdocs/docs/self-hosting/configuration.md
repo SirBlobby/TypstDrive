@@ -1,6 +1,6 @@
 # Settings reference
 
-TypstDrive is configured with environment variables kept in a `.env` file next to `docker-compose.yml`. Restart the container after changing them with `docker compose up -d`.
+Typserif is configured with environment variables kept in a `.env` file next to `docker-compose.yml`. Restart the container after changing them with `docker compose up -d`.
 
 ## Using a .env file
 
@@ -30,9 +30,9 @@ Only `COOKIE_SECRET` and `PUBLIC_URL` matter for most installs. Everything else 
 |---|---|---|
 | `COOKIE_SECRET` | random on every start | Keeps people signed in across restarts, and encrypts saved Zotero keys, Git tokens and authenticator app secrets. Use 64 or more random bytes, from `openssl rand -hex 64`. Authenticator apps cannot be set up without it. Changing it later means people with an authenticator app must sign in with a backup code and set it up again. |
 | `PUBLIC_URL` | not set | The address people use, such as `https://typst.example.com`, without a slash at the end. Needed for sign-in providers and links in emails. When it starts with `https://`, cookies are marked secure and browsers are told to always use HTTPS. Live editing and the language server accept connections only from this address or from the address in the request's `Host` header. |
-| `TRUST_PROXY_HEADERS` | `false` | Set to `true` behind a [reverse proxy](reverse-proxy.md) so TypstDrive sees visitors' real addresses. |
-| `TWO_FACTOR_RESET_EMAIL` | not set | Turns off two-factor authentication for the account with this email address when TypstDrive starts. For an administrator who lost their authenticator app and backup codes. Remove it after signing in. |
-| `PORT` | `3000` | The port TypstDrive listens on inside the container. |
+| `TRUST_PROXY_HEADERS` | `false` | Set to `true` behind a [reverse proxy](reverse-proxy.md) so Typserif sees visitors' real addresses. |
+| `TWO_FACTOR_RESET_EMAIL` | not set | Turns off two-factor authentication for the account with this email address when Typserif starts. For an administrator who lost their authenticator app and backup codes. Remove it after signing in. |
+| `PORT` | `3000` | The port Typserif listens on inside the container. |
 | `RUST_LOG` | `server=debug,tower_http=debug` | How much is written to the logs. `info` is quieter. |
 | `STATIC_DIR` | `/app/build` | Where the web app files are. Only change this outside Docker. |
 
@@ -58,7 +58,7 @@ See [Email](email.md).
 | `SMTP_SECURITY` | `starttls`, or `tls` on port 465 | `starttls`, `tls` or `none`. |
 | `SMTP_USERNAME` | not set | Account to send from. |
 | `SMTP_PASSWORD` | not set | Password for that account. |
-| `SMTP_FROM` | the username, if it is an email address | Sender name and address, such as `TypstDrive <typst@example.com>`. Required when the username is not an email address. |
+| `SMTP_FROM` | the username, if it is an email address | Sender name and address, such as `Typserif <typst@example.com>`. Required when the username is not an email address. |
 
 ## Single sign-on
 
@@ -71,7 +71,7 @@ See [Sign-in and single sign-on](sign-in.md).
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Sign in with GitHub. |
 | `OIDC_PROVIDERS` | Names of your own providers, separated by commas, such as `company,school`. |
 | `OIDC_<NAME>_ISSUER` | The provider's issuer address. |
-| `OIDC_<NAME>_CLIENT_ID`, `OIDC_<NAME>_CLIENT_SECRET` | The client made for TypstDrive. |
+| `OIDC_<NAME>_CLIENT_ID`, `OIDC_<NAME>_CLIENT_SECRET` | The client made for Typserif. |
 | `OIDC_<NAME>_NAME` | Text on the sign-in button. Defaults to the name. |
 | `OIDC_<NAME>_SCOPES` | Defaults to `openid email profile`. |
 | `OIDC_<NAME>_TRUST_EMAIL` | `true` treats emails from this provider as confirmed even if it does not say so. Only for providers you control. Such emails can create new accounts but are never matched to an existing account; people connect the provider from **Settings** instead. |
@@ -85,8 +85,8 @@ See [Bigger installs](scaling.md).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `REDIS_URL` | not set | A Redis or Valkey server, so several copies of TypstDrive can work together. |
-| `REDIS_CHANNEL_PREFIX` | `typstdrive` | Lets several TypstDrive servers share one Redis. |
+| `REDIS_URL` | not set | A Redis or Valkey server, so several copies of Typserif can work together. |
+| `REDIS_CHANNEL_PREFIX` | `typstdrive` | Lets several Typserif servers share one Redis. |
 | `S3_BUCKET` | not set | Store uploaded files in S3-compatible object storage. |
 | `S3_REGION` | `us-east-1` | Bucket region. |
 | `S3_ENDPOINT` | Amazon S3 | Address of other services such as RustFS, Cloudflare R2 or Backblaze B2. |
@@ -113,7 +113,7 @@ Linking over SSH needs the OpenSSH client (`ssh` and `ssh-keyscan`) on the serve
 
 ## Typst compiles
 
-Typst keeps in memory what it learnt from earlier compiles, so an edit recompiles only what changed. TypstDrive drops what no document has used for a while, and trims it when the server uses too much memory.
+Typst keeps in memory what it learnt from earlier compiles, so an edit recompiles only what changed. Typserif drops what no document has used for a while, and trims it when the server uses too much memory.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -127,14 +127,14 @@ Typst keeps in memory what it learnt from earlier compiles, so an edit recompile
 
 ## Typst previews
 
-TypstDrive keeps the last preview of each document and project on disk. After a restart, a document that has not changed shows its preview at once instead of waiting for a full compile, and is compiled again in the background so the next edit is quick. A preview is reused only when everything it was made from is unchanged: every file of the project, its fonts and packages, and the TypstDrive version. Documents that load web addresses are not kept.
+Typserif keeps the last preview of each document and project on disk. After a restart, a document that has not changed shows its preview at once instead of waiting for a full compile, and is compiled again in the background so the next edit is quick. A preview is reused only when everything it was made from is unchanged: every file of the project, its fonts and packages, and the Typserif version. Documents that load web addresses are not kept.
 
 | Setting | Default | What it does |
 |---|---|---|
 | `PREVIEW_CACHE_DIR` | `preview-cache` in the working folder | Where the previews are kept. The Docker image uses `/data/preview-cache`. A page shared by several previews is stored once. |
 | `PREVIEW_CACHE_MB` | `2000` | Disk space for the previews. The least recently used go first when it is full. `0` turns the store off. |
 
-After a start, TypstDrive also compiles the most recently edited projects and documents in the background, at low priority, so their first edit is quick too.
+After a start, Typserif also compiles the most recently edited projects and documents in the background, at low priority, so their first edit is quick too.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -143,7 +143,7 @@ After a start, TypstDrive also compiles the most recently edited projects and do
 | `TYPST_WARMUP_PARALLEL` | `1` | How many of these compiles run at the same time. |
 | `TYPST_WARMUP_DELAY_SECONDS` | `10` | How long to wait after the start. |
 
-The warm-up stops early once TypstDrive uses 70 % of `TYPST_CACHE_MAX_MEMORY_MB`. Previews of documents and projects deleted from the trash are removed from the store.
+The warm-up stops early once Typserif uses 70 % of `TYPST_CACHE_MAX_MEMORY_MB`. Previews of documents and projects deleted from the trash are removed from the store.
 
 ## Language server
 
@@ -172,8 +172,8 @@ Owners and editors get completions and go to definition from [tinymist](https://
 
 LaTeX can read any file it is given a path to, so a shared document could otherwise read server secrets. Every compile therefore runs as a separate program locked in a folder that holds only the LaTeX packages and that compile's own files:
 
-- In Docker, where TypstDrive runs as root, the compile runs in a chroot jail as the unprivileged `nobody` user. This needs the `CHOWN`, `SETUID`, `SETGID` and `SYS_CHROOT` capabilities, which Docker gives containers by default. If you drop capabilities, keep these four.
-- Outside Docker, the compile runs in a chroot jail inside a user namespace. Some systems, such as Ubuntu 24.04, block these for normal users; run TypstDrive in Docker there.
+- In Docker, where Typserif runs as root, the compile runs in a chroot jail as the unprivileged `nobody` user. This needs the `CHOWN`, `SETUID`, `SETGID` and `SYS_CHROOT` capabilities, which Docker gives containers by default. If you drop capabilities, keep these four.
+- Outside Docker, the compile runs in a chroot jail inside a user namespace. Some systems, such as Ubuntu 24.04, block these for normal users; run Typserif in Docker there.
 - Each compile gets an empty environment, no shell escape, limits on time, memory and file size, and is stopped completely when it runs out of time.
 
 If the sandbox cannot start, LaTeX documents show an error instead of compiling, and **Site Settings → System → About** shows why. `LATEX_SANDBOX=off` runs Tectonic without the sandbox. Only use it when every account on the server is trusted, because LaTeX files could then read the database and secrets.

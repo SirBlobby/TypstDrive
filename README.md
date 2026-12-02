@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="mkdocs/docs/assets/logo.svg" width="96" alt="TypstDrive logo" />
+  <img src="mkdocs/docs/assets/logo.svg" width="96" alt="Typserif logo" />
 </p>
 
-# TypstDrive
+# Typserif
 
 [![Version](https://img.shields.io/badge/version-2.3.3-blue.svg)](https://github.com/SirBlobby/TypstDrive/releases)
 [![Typst](https://img.shields.io/badge/Typst-0.15.1-239dad?logo=typst&logoColor=white)](https://typst.app/)
@@ -15,12 +15,15 @@
 [![License](https://img.shields.io/badge/license-Apache_2.0-green.svg)](LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/gRsKdTYj7A)
 
-TypstDrive is a self-hosted place to write, organize and share [Typst](https://typst.app/) documents in your browser. Write on one side, see the finished pages on the other, and work on the same document with other people at the same time.
+Typserif is a self-hosted place to write, organize and share [Typst](https://typst.app/) documents in your browser. Write on one side, see the finished pages on the other, and work on the same document with other people at the same time.
+
+> [!WARNING]
+> Everything will be renamed from TypstDrive to Typserif in a couple of days. If you have any recommendations, post them in [issue #43](https://github.com/SirBlobby/TypstDrive/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
 
 > [!NOTE]
-> TypstDrive is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler, and links to Typst documentation and Typst Universe open the official Typst website. Please report problems on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
+> Typserif is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler, and links to Typst documentation and Typst Universe open the official Typst website. Please report problems on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
 
-Questions and ideas are welcome on the [TypstDrive Discord](https://discord.gg/gRsKdTYj7A).
+Questions and ideas are welcome on the [Typserif Discord](https://discord.gg/gRsKdTYj7A).
 
 Full documentation, including a user guide, self-hosting, administration and the API reference, is at **[sirblobby.github.io/TypstDrive](https://sirblobby.github.io/TypstDrive/)**.
 
@@ -88,7 +91,7 @@ Full documentation, including a user guide, self-hosting, administration and the
 
 ## Self-Hosting
 
-TypstDrive runs as a single Docker container.
+Typserif runs as a single Docker container.
 
 1. Generate a secret that keeps people signed in across restarts:
 
@@ -126,7 +129,7 @@ Keep passwords and keys, such as email or sign-in provider secrets, in a `.env` 
 
 Everything is stored in `./data`, so that is the folder to back up. To update, run `docker compose pull` and `docker compose up -d`; the database is upgraded automatically.
 
-Before opening TypstDrive to the internet, put it behind a reverse proxy with HTTPS and set `PUBLIC_URL` to your domain. The documentation covers each step:
+Before opening Typserif to the internet, put it behind a reverse proxy with HTTPS and set `PUBLIC_URL` to your domain. The documentation covers each step:
 
 - [Install with Docker](https://sirblobby.github.io/TypstDrive/self-hosting/install/)
 - [HTTPS and reverse proxies](https://sirblobby.github.io/TypstDrive/self-hosting/reverse-proxy/)
@@ -147,7 +150,7 @@ Before opening TypstDrive to the internet, put it behind a reverse proxy with HT
 
 ## Contributors
 
-Thanks to everyone who has contributed to TypstDrive:
+Thanks to everyone who has contributed to Typserif:
 
 | [<img src="https://github.com/SirBlobby.png?size=128" width="64" alt="SirBlobby"><br>SirBlobby](https://github.com/SirBlobby) | [<img src="https://github.com/nikhilweee.png?size=128" width="64" alt="Nikhil Verma"><br>Nikhil Verma](https://github.com/nikhilweee) | [<img src="https://github.com/douxev.png?size=128" width="64" alt="douxev"><br>douxev](https://github.com/douxev) | [<img src="https://github.com/oskardotglobal.png?size=128" width="64" alt="oskardotglobal"><br>oskardotglobal](https://github.com/oskardotglobal) | [<img src="https://github.com/h4ckua11.png?size=128" width="64" alt="h4ckua11"><br>h4ckua11](https://github.com/h4ckua11) |
 |:-:|:-:|:-:|:-:|:-:|
@@ -156,10 +159,10 @@ See the [Contributing guide](https://sirblobby.github.io/TypstDrive/development/
 
 ## Acknowledgements
 
-TypstDrive is built on the work of many open-source projects and services:
+Typserif is built on the work of many open-source projects and services:
 
 - [Typst](https://typst.app/) and its open-source [compiler](https://github.com/typst/typst), which turns documents into PDF, PNG, SVG and HTML (Apache License 2.0). Thanks to the Typst team and contributors for making it possible to build tools like this.
-- The authors of the packages and templates on [Typst Universe](https://typst.app/universe), which TypstDrive downloads and offers as templates.
+- The authors of the packages and templates on [Typst Universe](https://typst.app/universe), which Typserif downloads and offers as templates.
 - [tinymist](https://github.com/Myriad-Dreamin/tinymist) for language server features such as completions and hover help.
 - [Tectonic](https://tectonic-typesetting.github.io/) for compiling LaTeX documents.
 - [Hayagriva](https://github.com/typst/hayagriva), Typst's bibliography format, used for `.yml` reference files.
@@ -173,17 +176,17 @@ TypstDrive is built on the work of many open-source projects and services:
 - The services behind the citation tools: [doi.org](https://www.doi.org/), [Crossref](https://www.crossref.org/), [DataCite](https://datacite.org/), [arXiv](https://arxiv.org/), the [National Library of Medicine](https://www.ncbi.nlm.nih.gov/) for PubMed and PMC, [Semantic Scholar](https://www.semanticscholar.org/), [ORCID](https://orcid.org/) and [Zotero](https://www.zotero.org/).
 - [Git](https://git-scm.com/), and the GitHub and GitLab APIs used by Git sync.
 
-Each project keeps its own license. TypstDrive is not affiliated with any of them.
+Each project keeps its own license. Typserif is not affiliated with any of them.
 
 ## License
 
-TypstDrive is released under the [Apache License 2.0](LICENSE).
+Typserif is released under the [Apache License 2.0](LICENSE).
 
-TypstDrive uses the [Typst](https://github.com/typst/typst) compiler, which is also released under the Apache License 2.0.
+Typserif uses the [Typst](https://github.com/typst/typst) compiler, which is also released under the Apache License 2.0.
 
 ## Disclaimer
 
-TypstDrive is a community application and is not affiliated with, endorsed by, or supported by the official Typst project. "Typst" is used only to describe the document language TypstDrive works with. Links to Typst documentation and Typst Universe open the official Typst website.
+Typserif is a community application and is not affiliated with, endorsed by, or supported by the official Typst project. "Typst" is used only to describe the document language Typserif works with. Links to Typst documentation and Typst Universe open the official Typst website.
 
 ## Previews
 

@@ -7,7 +7,7 @@ Mathematics is what LaTeX is famous for. Load `amsmath` in every document with f
 \usepackage{amssymb}
 ```
 
-`amssymb` adds extra symbols such as `\mathbb{R}`. In TypstDrive, inserting a command that needs `amsmath` from the toolbar adds it for you.
+`amssymb` adds extra symbols such as `\mathbb{R}`. In Typserif, inserting a command that needs `amsmath` from the toolbar adds it for you.
 
 ## Inline and display math
 

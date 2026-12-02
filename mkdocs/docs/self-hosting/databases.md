@@ -1,6 +1,6 @@
 # Databases
 
-TypstDrive stores everything in a database. You have three choices:
+Typserif stores everything in a database. You have three choices:
 
 | Database | Good for |
 |---|---|
@@ -8,7 +8,7 @@ TypstDrive stores everything in a database. You have three choices:
 | **PostgreSQL** | Larger installs, or if you already run PostgreSQL. |
 | **MySQL** or **MariaDB** | If you already run one of them. |
 
-You do not need to create tables. TypstDrive sets up the database on first start and upgrades it automatically after updates.
+You do not need to create tables. Typserif sets up the database on first start and upgrades it automatically after updates.
 
 ## SQLite
 
@@ -20,7 +20,7 @@ DATABASE_URL=sqlite:///data/typstdrive.db?mode=rwc
 
 ## PostgreSQL
 
-Add a database container and point TypstDrive at it:
+Add a database container and point Typserif at it:
 
 ```yaml
 services:
@@ -86,8 +86,8 @@ Uploaded files are stored in the database unless you use [object storage](scalin
 
 ## Switching later
 
-TypstDrive does not move data between database types for you. Pick the one you want before people start using the server.
+Typserif does not move data between database types for you. Pick the one you want before people start using the server.
 
 ## Upgrades
 
-When a new version needs database changes, TypstDrive makes them on startup. Make a [backup](updates-and-backups.md) before every update, just in case.
+When a new version needs database changes, Typserif makes them on startup. Make a [backup](updates-and-backups.md) before every update, just in case.

@@ -59,10 +59,10 @@ A function receives the element (usually called `it`) and returns what to show i
 A show rule can also match a word or a regular expression.
 
 ```typst
-#show "TypstDrive": name => text(fill: rgb("#1e66f5"), weight: "bold", name)
+#show "Typserif": name => text(fill: rgb("#1e66f5"), weight: "bold", name)
 #show regex("\d+%"): it => text(fill: green, it)
 
-TypstDrive makes collaboration easy, and 90% of users agree.
+Typserif makes collaboration easy, and 90% of users agree.
 ```
 
 ![Result of the example above](../../assets/learn/typst-templates-04.png){ .learn-result loading=lazy }
@@ -157,7 +157,7 @@ This keeps your writing short and lets everyone on a team share the same look. T
 
 ## Starting from someone else's template
 
-TypstDrive can create a document or project from any template on your server or Typst Universe, with the authors filled in for you. See [Templates](../../guide/templates.md). Open the template's main file to see how it uses `set`, `show` and `#show: template.with(...)`, exactly as on this page.
+Typserif can create a document or project from any template on your server or Typst Universe, with the authors filled in for you. See [Templates](../../guide/templates.md). Open the template's main file to see how it uses `set`, `show` and `#show: template.with(...)`, exactly as on this page.
 
 ## A complete letter template
 

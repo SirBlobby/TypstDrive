@@ -1,6 +1,6 @@
 # Questions and answers
 
-## Using TypstDrive
+## Using Typserif
 
 ??? question "Do I need to know Typst?"
     No. The toolbar has buttons for headings, bold, lists, math, tables and images, and the preview shows the result straight away. [A short Typst primer](start/typst-primer.md) covers the basics in a few minutes, and the [Learn](learn/index.md) guides teach Typst and LaTeX step by step.
@@ -69,11 +69,11 @@
 
 ## About the project
 
-??? question "Is TypstDrive made by the Typst team?"
-    No. TypstDrive is a community project and is not affiliated with, endorsed by, or supported by the official Typst project. Please report problems on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues). See [About and disclaimer](about.md).
+??? question "Is Typserif made by the Typst team?"
+    No. Typserif is a community project and is not affiliated with, endorsed by, or supported by the official Typst project. Please report problems on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues). See [About and disclaimer](about.md).
 
 ??? question "Where can I ask questions or talk to other users?"
-    Join the [TypstDrive Discord](https://discord.gg/gRsKdTYj7A). Report bugs on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
+    Join the [Typserif Discord](https://discord.gg/gRsKdTYj7A). Report bugs on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
 
 ??? question "Is it free?"
-    Yes. TypstDrive is open source under the Apache License 2.0.
+    Yes. Typserif is open source under the Apache License 2.0.

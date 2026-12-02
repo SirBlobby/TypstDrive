@@ -20,7 +20,7 @@ Upload the picture first: in a document, use **Document files** or **Upload imag
 | `fit` | What to do when both are given. | `"cover"`, `"contain"`, `"stretch"` |
 | `alt` | A description for screen readers. | `"A red bicycle"` |
 
-PNG, JPG, GIF, WebP, SVG and PDF files all work. In TypstDrive, typing `/image` opens a picker with every picture you can use.
+PNG, JPG, GIF, WebP, SVG and PDF files all work. In Typserif, typing `/image` opens a picker with every picture you can use.
 
 ## Figures and captions
 
@@ -213,7 +213,7 @@ cannot be solved by any machine.
 - `@knuth1984[p. 7]` adds a page number to the citation.
 - Only cited entries appear in the list. Add `full: true` to `#bibliography` to list everything.
 
-TypstDrive can fill a `.bib` file for you from DOIs, arXiv IDs and Zotero. See [Citations](../../guide/citations.md).
+Typserif can fill a `.bib` file for you from DOIs, arXiv IDs and Zotero. See [Citations](../../guide/citations.md).
 
 ## Next steps
 

@@ -24,7 +24,7 @@ Load `graphicx` and use `\includegraphics`. Upload the picture first: with **Doc
 | `angle=90` | Rotate. |
 | `keepaspectratio` | With both width and height, fit inside without stretching. |
 
-PNG, JPG and PDF images work. SVG, GIF and WebP do not: convert them to PNG or PDF first. In TypstDrive, the image picker and **Upload image** insert `\includegraphics` and add `graphicx` to the preamble for you.
+PNG, JPG and PDF images work. SVG, GIF and WebP do not: convert them to PNG or PDF first. In Typserif, the image picker and **Upload image** insert `\includegraphics` and add `graphicx` to the preamble for you.
 
 ## Figures and captions
 
@@ -187,7 +187,7 @@ As stated in Section~\ref{sec:intro}, equation~\eqref{eq:energy} holds.
 ![Result of the example above](../../assets/learn/latex-figures-07.png){ .learn-result loading=lazy }
 
 
-References need a second LaTeX run to settle. TypstDrive runs LaTeX as many times as needed, so you never see `??` for long.
+References need a second LaTeX run to settle. Typserif runs LaTeX as many times as needed, so you never see `??` for long.
 
 For "Figure 1" and "Section 2" written for you, load `cleveref` after `hyperref` and use `\cref{fig:observatory}`.
 
@@ -209,12 +209,12 @@ Visit \url{https://typst.app} or read the
 ![Result of the example above](../../assets/learn/latex-figures-08.png){ .learn-result loading=lazy }
 
 
-Load `hyperref` near the end of the preamble; it works best after the other packages. In TypstDrive, inserting a link from the toolbar adds `hyperref` for you.
+Load `hyperref` near the end of the preamble; it works best after the other packages. In Typserif, inserting a link from the toolbar adds `hyperref` for you.
 
 ## Footnotes
 
 ```latex
-TypstDrive compiles LaTeX with Tectonic.\footnote{A TeX engine based on XeTeX.}
+Typserif compiles LaTeX with Tectonic.\footnote{A TeX engine based on XeTeX.}
 Footnotes are numbered automatically.\footnote{And placed at the bottom of the page.}
 ```
 

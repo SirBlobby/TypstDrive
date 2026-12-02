@@ -1,6 +1,6 @@
 # LaTeX: the basics
 
-A LaTeX document is plain text with **commands** that start with a backslash, such as `\section{Introduction}`. You write the text and the commands, and the TeX engine lays out the pages. In TypstDrive, LaTeX is compiled by [Tectonic](https://tectonic-typesetting.github.io/), a modern TeX engine based on XeTeX.
+A LaTeX document is plain text with **commands** that start with a backslash, such as `\section{Introduction}`. You write the text and the commands, and the TeX engine lays out the pages. In Typserif, LaTeX is compiled by [Tectonic](https://tectonic-typesetting.github.io/), a modern TeX engine based on XeTeX.
 
 ## The shape of every document
 
@@ -59,7 +59,7 @@ A quotation, indented on both sides.
 ![Result of the example above](../../assets/learn/latex-basics-03.png){ .learn-result loading=lazy }
 
 
-Every `\begin` needs a matching `\end`. In TypstDrive, typing `\begin{itemize}` adds the `\end{itemize}` for you, and the editor warns you when they do not match.
+Every `\begin` needs a matching `\end`. In Typserif, typing `\begin{itemize}` adds the `\end{itemize}` for you, and the editor warns you when they do not match.
 
 ## Paragraphs and line breaks
 
@@ -90,7 +90,7 @@ This line starts after a forced line break.
 ![Result of the example above](../../assets/learn/latex-basics-05.png){ .learn-result loading=lazy }
 
 
-Sections are numbered automatically. Add `*` for an unnumbered one: `\section*{Acknowledgements}`. Classes `report` and `book` add `\chapter{...}` above `\section`. `\tableofcontents` prints a table of contents; it needs a second pass, which TypstDrive runs for you.
+Sections are numbered automatically. Add `*` for an unnumbered one: `\section*{Acknowledgements}`. Classes `report` and `book` add `\chapter{...}` above `\section`. `\tableofcontents` prints a table of contents; it needs a second pass, which Typserif runs for you.
 
 ## Emphasis and text styles
 
@@ -115,7 +115,7 @@ Normal text, {\large larger text}, and normal again.
 
 For colour, load `xcolor`: `\usepackage{xcolor}`, then `\textcolor{red}{red text}`.
 
-In TypstDrive, the toolbar and ++ctrl+b++, ++ctrl+i++ and ++ctrl+e++ insert `\textbf`, `\textit` and `\texttt` for you.
+In Typserif, the toolbar and ++ctrl+b++, ++ctrl+i++ and ++ctrl+e++ insert `\textbf`, `\textit` and `\texttt` for you.
 
 ## Lists
 
@@ -171,7 +171,7 @@ Because Tectonic uses XeTeX, you can type accented letters and symbols such as Ã
 
 ## Comments
 
-A `%` starts a comment that runs to the end of the line. In TypstDrive, ++ctrl+slash++ comments the selected lines out.
+A `%` starts a comment that runs to the end of the line. In Typserif, ++ctrl+slash++ comments the selected lines out.
 
 ```latex
 This text is visible. % This note is not.
@@ -183,7 +183,7 @@ This text is visible. % This note is not.
 
 ## Code listings
 
-`verbatim` shows text exactly as typed. For syntax colours, use the `listings` package. (`minted` does not work in TypstDrive, because it needs to run an outside program.)
+`verbatim` shows text exactly as typed. For syntax colours, use the `listings` package. (`minted` does not work in Typserif, because it needs to run an outside program.)
 
 ```latex
 \documentclass{article}

@@ -34,7 +34,7 @@ Inside code, square brackets `[...]` go back to markup, and curly braces `{...}`
 `#let` gives a value a name. The name can be used anywhere after it.
 
 ```typst
-#let project = "TypstDrive"
+#let project = "Typserif"
 #let version = 2.2
 #let release = [*#project #version*]
 
@@ -278,7 +278,7 @@ For example, a project with three files:
 
 ## Packages
 
-Packages from [Typst Universe](https://typst.app/universe/) add diagrams, charts, slides and much more. Import them by name and version; TypstDrive downloads them the first time.
+Packages from [Typst Universe](https://typst.app/universe/) add diagrams, charts, slides and much more. Import them by name and version; Typserif downloads them the first time.
 
 ```typst
 #import "@preview/cetz:0.3.4"

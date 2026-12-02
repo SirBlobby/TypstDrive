@@ -1,6 +1,6 @@
 # Examples
 
-Replace `https://typst.example.com` with the address of your TypstDrive instance and `td_your_api_key_here` with one of your keys.
+Replace `https://typst.example.com` with the address of your Typserif instance and `td_your_api_key_here` with one of your keys.
 
 ## cURL
 
