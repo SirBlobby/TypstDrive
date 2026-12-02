@@ -22,11 +22,13 @@
             description: source.description ?? '',
             icon: teamIcon(source.icon),
             color: source.color ?? null,
+            namespace: source.namespace ?? '',
             default_role: source.default_role ?? ('member' as const)
         };
     }
 
     let form = $state(untrack(() => formFor(team)));
+    let namespaceLocked = $derived(team.overview.packages > 0);
     let saving = $state(false);
     let message = $state<{ kind: 'success' | 'error'; text: string } | null>(null);
 
@@ -72,6 +74,31 @@
                         </span>
                         <textarea rows="2" maxlength={MAX_DESCRIPTION_LENGTH} bind:value={form.description} placeholder="What is this team for?" class="{fieldClass} block resize-none"></textarea>
                     </label>
+                    <div>
+                        <label class={labelClass}>
+                            Name space
+                            <span class="mt-1.5 flex items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] focus-within:border-[var(--color-accent)] {namespaceLocked ? 'opacity-60' : ''}">
+                                <span class="pl-3 text-sm font-normal text-[var(--color-ink-muted)]" aria-hidden="true">@</span>
+                                <input
+                                    type="text"
+                                    required
+                                    maxlength="60"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                    disabled={namespaceLocked}
+                                    bind:value={form.namespace}
+                                    class="w-full min-w-0 rounded-md bg-transparent py-2 pl-0.5 pr-3 font-mono text-sm font-normal text-[var(--color-ink)] focus:outline-none"
+                                />
+                            </span>
+                        </label>
+                        <p class="mt-1.5 text-xs text-[var(--color-ink-muted)]">
+                            The team's username for packages. Members publish under it, and others import them as
+                            <code class="font-mono">@{form.namespace || 'name'}/package:version</code>.
+                            {namespaceLocked
+                                ? 'It is fixed now that the team has published packages.'
+                                : 'Lowercase letters, digits, - and _. It is fixed once the team publishes its first package.'}
+                        </p>
+                    </div>
                 </div>
             </TeamSettingsSection>
             <hr class="border-[var(--color-line)]" />

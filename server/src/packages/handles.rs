@@ -1,4 +1,5 @@
 use axum::http::StatusCode;
+use sqlx::AnyConnection;
 
 use crate::accounts::usernames::{handle_from_username, is_reserved_handle, TakenUsernames};
 use crate::db::sql;
@@ -36,7 +37,11 @@ async fn free_handle(state: &AppState, account_id: &str) -> Result<String, ApiEr
         .fetch_one(&state.db)
         .await
         .map_err(internal_error)?;
-    let base = handle_from_username(&username).unwrap_or_else(|| "user".to_string());
+    free_handle_for(state, account_id, &username).await
+}
+
+pub async fn free_handle_for(state: &AppState, account_id: &str, username: &str) -> Result<String, ApiError> {
+    let base = handle_from_username(username).unwrap_or_else(|| "user".to_string());
     if !is_reserved_handle(&base) && !is_claimed(state, &base).await? {
         return Ok(base);
     }
@@ -79,18 +84,95 @@ pub async fn claim(state: &AppState, account_id: &str) -> Result<String, ApiErro
     Err((StatusCode::CONFLICT, "Could not reserve your package name space. Try again.".to_string()))
 }
 
-pub async fn claim_for_existing_publishers(state: &AppState) {
-    let publishers = sqlx::query_as::<_, (String,)>(sql(
-        "SELECT DISTINCT p.owner_id FROM packages p \
-         LEFT JOIN package_handles h ON h.account_id = p.owner_id \
-         WHERE h.account_id IS NULL ORDER BY p.owner_id",
+pub fn clean_handle(requested: &str) -> Result<String, ApiError> {
+    let handle = requested.trim().trim_start_matches('@').to_lowercase();
+    if handle_from_username(&handle).as_deref() != Some(handle.as_str()) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "A name space uses lowercase letters, digits, '-' and '_', starts with a letter and ends with a letter or digit".to_string(),
+        ));
+    }
+    if is_reserved_handle(&handle) {
+        return Err((StatusCode::CONFLICT, "That name space is reserved".to_string()));
+    }
+    Ok(handle)
+}
+
+async fn published_package_count(state: &AppState, account_id: &str) -> Result<i64, ApiError> {
+    let (count,) = sqlx::query_as::<_, (i64,)>(sql("SELECT CAST(COUNT(*) AS BIGINT) FROM packages WHERE owner_id = $1"))
+        .bind(account_id)
+        .fetch_one(&state.db)
+        .await
+        .map_err(internal_error)?;
+    Ok(count)
+}
+
+/// Validates a requested name space for an account and returns it when it differs from the current one.
+/// The name space is locked once the account has published, because `@old/name` imports would stop resolving.
+pub async fn check_change(state: &AppState, account_id: &str, requested: &str) -> Result<Option<String>, ApiError> {
+    let handle = clean_handle(requested)?;
+    if handle_for(state, account_id).await? == handle {
+        return Ok(None);
+    }
+    if published_package_count(state, account_id).await? > 0 {
+        return Err((StatusCode::CONFLICT, "The name space cannot change after the first package is published".to_string()));
+    }
+    if TakenUsernames::load(state, account_id).await?.contains(&handle) {
+        return Err((StatusCode::CONFLICT, "That name space is taken, reserved or too similar to a username".to_string()));
+    }
+    Ok(Some(handle))
+}
+
+pub async fn store(connection: &mut AnyConnection, account_id: &str, handle: &str) -> Result<(), ApiError> {
+    sqlx::query(sql("DELETE FROM package_handles WHERE account_id = $1"))
+        .bind(account_id)
+        .execute(&mut *connection)
+        .await
+        .map_err(internal_error)?;
+    let inserted = sqlx::query(sql("INSERT INTO package_handles (handle, account_id) VALUES ($1, $2)"))
+        .bind(handle)
+        .bind(account_id)
+        .execute(&mut *connection)
+        .await;
+    match inserted {
+        Ok(_) => Ok(()),
+        Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
+            Err((StatusCode::CONFLICT, "That name space was just taken. Choose another one.".to_string()))
+        }
+        Err(error) => Err(internal_error(error)),
+    }
+}
+
+pub async fn claim_for_existing_accounts(state: &AppState) {
+    let accounts = sqlx::query_as::<_, (String,)>(sql(
+        "SELECT u.id FROM users u LEFT JOIN package_handles h ON h.account_id = u.id \
+         WHERE h.account_id IS NULL \
+         AND (u.account_kind = 'team' OR EXISTS (SELECT 1 FROM packages p WHERE p.owner_id = u.id)) \
+         ORDER BY u.created_at, u.id",
     ))
     .fetch_all(&state.db)
     .await
     .unwrap_or_default();
-    for (account_id,) in publishers {
+    for (account_id,) in accounts {
         if let Err((_, message)) = claim(state, &account_id).await {
             tracing::warn!("Could not reserve a package name space for {account_id}: {message}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::clean_handle;
+
+    #[test]
+    fn name_spaces_must_already_be_normalized() {
+        assert_eq!(clean_handle(" @Research ").unwrap(), "research");
+        assert_eq!(clean_handle("lab_2").unwrap(), "lab_2");
+        assert!(clean_handle("my lab").is_err());
+        assert!(clean_handle("-lab").is_err());
+        assert!(clean_handle("2lab").is_err());
+        assert!(clean_handle("").is_err());
+        assert!(clean_handle("preview").is_err());
+        assert!(clean_handle(&"a".repeat(61)).is_err());
     }
 }

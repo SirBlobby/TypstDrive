@@ -31,8 +31,9 @@ Hover over the team in the sidebar and choose the gear button.
 
 - **Icon and color**: pick from a searchable list of icons. They show in the sidebar and at the top of the team's drive for everyone in the team.
 - **Name** and a short **description**. Hover over the team in the sidebar to read the description.
+- **Name space**: the team's username for [packages](packages.md#a-teams-name-space), such as `@research-lab`. Members publish under it. It is fixed once the team has published a package.
 - **Role for new members**: member or viewer, chosen for you when you add someone.
-- An **overview** of the storage used and the limit, with the number and size of the team's documents, files and projects.
+- An **overview** of the storage used and the limit, with the number and size of the team's documents, files and projects, and the number of packages it has published.
 
 A bar with **Save changes** and **Discard** appears once you change something. The number of members and your own role are shown under the team's name.
 

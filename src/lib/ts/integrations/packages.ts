@@ -29,8 +29,17 @@ export interface PackagePolicy {
     default_visibility: PackageVisibility;
 }
 
+export interface Publisher {
+    account_id: string;
+    handle: string;
+    name: string;
+    is_team: boolean;
+}
+
 export interface UserPackagePolicy extends PackagePolicy {
     handle: string;
+    publisher_id: string;
+    publishers: Publisher[];
     can_publish: boolean;
     can_delete_own: boolean;
     can_publish_private: boolean;

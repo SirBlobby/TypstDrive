@@ -20,6 +20,9 @@
 	let error = $state('');
 	let success = $state('');
 	let policy = $state<UserPackagePolicy | null>(null);
+	let publisherId = $state('');
+
+	let handle = $derived(policy?.publishers.find((publisher) => publisher.account_id === publisherId)?.handle ?? policy?.handle ?? 'username');
 
 	let blockedReason = $derived.by(() => {
 		if (!policy || policy.can_publish) return '';
@@ -37,6 +40,7 @@
 
 	onMount(async () => {
 		policy = await fetchUserPackagePolicy(projectId);
+		publisherId = policy?.publisher_id ?? '';
 		if (policy?.can_publish_private && policy.default_visibility === 'private') visibility = 'private';
 	});
 
@@ -48,7 +52,12 @@
 			const res = await fetch('/api/packages/publish', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ project_id: projectId, version: version.trim() || undefined, visibility })
+				body: JSON.stringify({
+					project_id: projectId,
+					version: version.trim() || undefined,
+					visibility,
+					publisher_id: publisherId || undefined
+				})
 			});
 			if (!res.ok) {
 				error = await res.text();
@@ -66,9 +75,25 @@
 <Modal title="Publish as package" icon="ph:package" onclose={onClose}>
 	<p class="text-sm text-[var(--color-ink-muted)] mb-4">
 		Snapshots this project's files into an immutable package version, importable as
-		<code class="font-mono text-xs bg-[var(--color-surface-sunken)] px-1.5 py-0.5 rounded">@{policy?.handle ?? 'username'}/&lt;name&gt;:&lt;version&gt;</code>.
+		<code class="font-mono text-xs bg-[var(--color-surface-sunken)] px-1.5 py-0.5 rounded">@{handle}/&lt;name&gt;:&lt;version&gt;</code>.
 		The name, version and entrypoint come from your <code class="font-mono text-xs bg-[var(--color-surface-sunken)] px-1.5 py-0.5 rounded">typst.toml</code>.
 	</p>
+
+	{#if policy && policy.publishers.length > 1}
+		<label class="block text-xs font-medium text-[var(--color-ink-muted)] mb-1" for="pkg-publisher">Publish under</label>
+		<select
+			id="pkg-publisher"
+			bind:value={publisherId}
+			class="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm mb-1 focus:border-[var(--color-accent)] focus:outline-none"
+		>
+			{#each policy.publishers as publisher (publisher.account_id)}
+				<option value={publisher.account_id}>@{publisher.handle} ({publisher.is_team ? `team ${publisher.name}` : 'you'})</option>
+			{/each}
+		</select>
+		<p class="text-xs text-[var(--color-ink-muted)] mb-3">
+			A package under a team's name space belongs to the team, so its members can publish new versions.
+		</p>
+	{/if}
 
 	<label class="block text-xs font-medium text-[var(--color-ink-muted)] mb-1" for="pkg-version">Version override (optional)</label>
 	<input
