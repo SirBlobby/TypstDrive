@@ -14,10 +14,11 @@
 	let itemElements = $state<HTMLButtonElement[]>([]);
 
 	let results = $derived.by(() => {
-		const q = query.trim().toLowerCase();
-		if (q.length < 2) return [];
+		const searchText = query.trim();
+		if (searchText.length < 2) return [];
+		const pattern = new RegExp(searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
 		return openFiles
-			.map((file) => ({ file, matches: searchFile(file.text.toString(), q) }))
+			.map((file) => ({ file, matches: searchFile(file.text.toString(), pattern) }))
 			.filter((r) => r.matches.length > 0);
 	});
 	let matches = $derived(results.flatMap(({ file, matches }) => matches.map((match) => ({ ...match, file }))));
@@ -31,16 +32,13 @@
 		itemElements[selectedIndex]?.scrollIntoView({ block: 'nearest' });
 	});
 
-	function searchFile(text: string, q: string): Match[] {
+	function searchFile(text: string, pattern: RegExp): Match[] {
 		const matches: Match[] = [];
 		const lines = text.split('\n');
 		let offset = 0;
 		for (let i = 0; i < lines.length; i++) {
-			const lower = lines[i].toLowerCase();
-			let col = lower.indexOf(q);
-			while (col !== -1) {
-				matches.push({ line: lines[i].trimStart(), offset: offset + col, lineNumber: i + 1 });
-				col = lower.indexOf(q, col + 1);
+			for (const match of lines[i].matchAll(pattern)) {
+				matches.push({ line: lines[i].trimStart(), offset: offset + match.index, lineNumber: i + 1 });
 			}
 			offset += lines[i].length + 1;
 		}
