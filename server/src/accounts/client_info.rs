@@ -29,7 +29,7 @@ pub fn client_ip(headers: &HeaderMap, socket: Option<SocketAddr>) -> String {
             return address;
         }
     }
-    socket.map(|address| address.ip().to_string()).unwrap_or_else(|| "unknown".to_string())
+    socket.map(|address| address.ip().to_canonical().to_string()).unwrap_or_else(|| "unknown".to_string())
 }
 
 pub fn user_agent(headers: &HeaderMap) -> String {
