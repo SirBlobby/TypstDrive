@@ -104,10 +104,6 @@ pub async fn authenticate(
     Ok(device.user_id)
 }
 
-pub(crate) async fn user_id_for_token(state: &AppState, token: &str) -> Option<String> {
-    device_token_for(state, token).await.map(|(_, user_id)| user_id)
-}
-
 pub(crate) async fn device_token_for(state: &AppState, token: &str) -> Option<(String, String)> {
     let device = tokens::find_device_token(state, &hash_token(token)).await.ok()??;
     Some((device.id, device.user_id))

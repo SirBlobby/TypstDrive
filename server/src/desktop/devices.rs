@@ -82,6 +82,11 @@ impl DeviceEvent {
 }
 
 pub async fn notify_devices(state: &AppState, user_id: &str, event: DeviceEvent) {
+    crate::compile::live::changes::files_changed(state, &event);
+    notify_devices_of_save(state, user_id, event).await;
+}
+
+pub async fn notify_devices_of_save(state: &AppState, user_id: &str, event: DeviceEvent) {
     let mut recipients = vec![user_id.to_string()];
     for collaborator in collaborators_of(state, &event).await {
         if !recipients.contains(&collaborator) {

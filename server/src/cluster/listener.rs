@@ -62,7 +62,11 @@ async fn apply_event(state: &AppState, event: ClusterEvent) {
         ClusterEvent::RevokeDevice { device_token_id } => {
             access::revoke_device_sessions_local(state, &device_token_id).await
         }
+        ClusterEvent::RevokeLogin { login_session_id } => {
+            crate::sharing::live_sessions::revoke_login_local(state, &login_session_id).await
+        }
         ClusterEvent::DeviceNotification { user_id, event } => devices::deliver_local(state, &user_id, event).await,
+        ClusterEvent::PreviewFilesChanged { event } => crate::compile::live::changes::notify_device_event(&event),
         ClusterEvent::ReloadThemes { owner_id } => crate::themes::cache::reload(state, owner_id.as_deref()).await,
         ClusterEvent::LoginFailure { scope, account, ip_address, max_failures, lockout_seconds } => {
             let rules = LockoutRules { max_failures, lockout: Duration::from_secs(lockout_seconds) };
@@ -73,6 +77,7 @@ async fn apply_event(state: &AppState, event: ClusterEvent) {
             crate::admin::site_settings::forget_cached();
             crate::compile::latex::policy::reload(state).await;
             crate::compile::lsp::policy::reload(state).await;
+            crate::compile::live::policy::reload(state).await;
         }
     }
 }

@@ -11,6 +11,7 @@ use uuid::Uuid;
 use crate::accounts::client_info::ClientInfo;
 use crate::accounts::cookies;
 use crate::db::sql;
+use crate::sharing::live_sessions::revoke_login;
 use crate::AppState;
 
 pub const SESSION_COOKIE: &str = "typstdrive_session";
@@ -115,19 +116,47 @@ pub async fn end_session(state: &AppState, headers: &HeaderMap) {
     let Some(token) = cookies::read(headers, SESSION_COOKIE) else {
         return;
     };
+    let token_hash = hash_token(&token);
+    let session = sqlx::query_as::<_, (String,)>(sql("SELECT id FROM user_sessions WHERE token_hash = $1"))
+        .bind(&token_hash)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten();
     let _ = sqlx::query(sql("DELETE FROM user_sessions WHERE token_hash = $1"))
-        .bind(hash_token(&token))
+        .bind(&token_hash)
         .execute(&state.db)
         .await;
+    if let Some((session_id,)) = session {
+        revoke_login(state, &session_id).await;
+    }
+}
+
+pub async fn is_active(state: &AppState, session_id: &str) -> Result<bool, sqlx::Error> {
+    sqlx::query_as::<_, (String,)>(sql("SELECT id FROM user_sessions WHERE id = $1 AND expires_at > $2"))
+        .bind(session_id)
+        .bind(format_time(Utc::now()))
+        .fetch_optional(&state.db)
+        .await
+        .map(|session| session.is_some())
 }
 
 pub async fn end_all_sessions(state: &AppState, user_id: &str, keep_session_id: Option<&str>) -> Result<u64, ApiError> {
+    let ended = sqlx::query_as::<_, (String,)>(sql("SELECT id FROM user_sessions WHERE user_id = $1 AND id <> $2"))
+        .bind(user_id)
+        .bind(keep_session_id.unwrap_or(""))
+        .fetch_all(&state.db)
+        .await
+        .map_err(internal_error)?;
     let result = sqlx::query(sql("DELETE FROM user_sessions WHERE user_id = $1 AND id <> $2"))
         .bind(user_id)
         .bind(keep_session_id.unwrap_or(""))
         .execute(&state.db)
         .await
         .map_err(internal_error)?;
+    for (session_id,) in ended {
+        revoke_login(state, &session_id).await;
+    }
     Ok(result.rows_affected())
 }
 
@@ -192,6 +221,8 @@ pub async fn revoke_session(
     if result.rows_affected() == 0 {
         return Err((StatusCode::NOT_FOUND, "Session not found".to_string()));
     }
+
+    revoke_login(&state, &session_id).await;
 
     let jar = if session_id == session.session_id { jar.remove(cleared_cookie()) } else { jar };
     Ok((jar, StatusCode::NO_CONTENT))

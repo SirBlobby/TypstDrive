@@ -5,12 +5,24 @@ export type ImageResolver = (href: string) => string | null;
 
 const EXTERNAL_LINK = /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i;
 
+const SANITIZER_OPTIONS = {
+	USE_PROFILES: { html: true },
+	FORBID_TAGS: ['style', 'form', 'input', 'button', 'picture', 'source', 'video', 'audio', 'track'],
+	FORBID_ATTR: ['style', 'srcset', 'poster', 'background']
+};
+
 const REMOTE_IMAGE_NOTE = 'Images from other websites are not loaded';
 
 let hooksAdded = false;
 
 function isLocalImageSource(source: string): boolean {
-	return (source.startsWith('/') && !source.startsWith('//')) || source.startsWith('blob:') || source.startsWith('data:image/');
+	if (source.startsWith('blob:') || source.startsWith('data:image/')) return true;
+	if (!source.startsWith('/')) return false;
+	try {
+		return new URL(source, window.location.origin).origin === window.location.origin;
+	} catch {
+		return false;
+	}
 }
 
 function addSanitizerHooks() {
@@ -22,7 +34,6 @@ function addSanitizerHooks() {
 		}
 		if (node.tagName === 'IMG' && !isLocalImageSource(node.getAttribute('src') ?? '')) {
 			node.removeAttribute('src');
-			node.removeAttribute('srcset');
 			node.setAttribute('title', REMOTE_IMAGE_NOTE);
 		}
 	});
@@ -56,5 +67,5 @@ export function renderMarkdown(source: string, resolveImage?: ImageResolver): st
 		}
 	});
 	const html = parser.parse(source, { async: false });
-	return DOMPurify.sanitize(html, { FORBID_TAGS: ['style', 'form', 'input', 'button'] });
+	return DOMPurify.sanitize(html, SANITIZER_OPTIONS);
 }

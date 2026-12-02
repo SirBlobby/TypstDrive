@@ -165,6 +165,8 @@ pub async fn move_project(
     .await
     .map_err(crate::server_errors::hidden)?;
 
+    crate::sharing::access::revalidate_resource(&state, crate::sharing::access::Resource::Project(project_id.clone())).await;
+
     let row = sqlx::query_as::<_, (String, String, String, Option<String>, String)>(sql("SELECT id, name, entrypoint, folder_id, updated_at FROM projects WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL"))
     .bind(&project_id)
     .bind(&user_id)

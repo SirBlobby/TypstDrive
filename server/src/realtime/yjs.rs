@@ -19,7 +19,8 @@ use yrs_axum::ws::AxumSink;
 use crate::realtime::presence::PresenceGuard;
 use crate::realtime::{relay, rooms};
 use crate::sharing::access::{self, AccessRole, Resource};
-use crate::desktop::devices::{notify_devices, DeviceEvent};
+use crate::sharing::live_sessions::{ConnectionLogin, LiveClient};
+use crate::desktop::devices::{notify_devices_of_save, DeviceEvent};
 use crate::AppState;
 use crate::db::sql;
 
@@ -178,7 +179,7 @@ async fn save_content(state: &AppState, target: &YjsSaveTarget, content: &[u8]) 
         Some(project_id) => crate::drive::activity::mark_project_edited(state, project_id, editor.as_deref()).await,
         None => crate::drive::activity::mark_document_edited(state, &target.row_id, editor.as_deref()).await,
     }
-    notify_devices(state, &target.owner_id, target.event.clone()).await;
+    notify_devices_of_save(state, &target.owner_id, target.event.clone()).await;
     true
 }
 
@@ -240,6 +241,7 @@ pub async fn yjs_handler(
     Query(params): Query<HashMap<String, String>>,
     State(state): State<AppState>,
     jar: axum_extra::extract::cookie::SignedCookieJar,
+    login: ConnectionLogin,
 ) -> Response {
     let (user_id, device_token_id) = match jar.get("session_user_id").map(|c| c.value().to_string()) {
         Some(uid) => (Some(uid), None),
@@ -263,7 +265,14 @@ pub async fn yjs_handler(
 
     ws.on_upgrade(move |socket| async move {
         let bcast = join_room(&state, &room_id, save_target).await;
-        let session = access::register_session(&state, resource, user_id.clone(), device_token_id, role.can_edit()).await;
+        let client = LiveClient {
+            user_id: user_id.clone(),
+            device_token_id,
+            login_session_id: login.session_id,
+            grants: login.grants,
+            can_edit: role.can_edit(),
+        };
+        let session = access::register_session(&state, resource, client).await;
 
         let (sink, stream) = socket.split();
         let sink = Arc::new(Mutex::new(AxumSink(sink)));
