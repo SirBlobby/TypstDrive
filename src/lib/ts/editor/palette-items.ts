@@ -1,4 +1,4 @@
-import type { ProjectFile } from '../drive/project-tree';
+import { isPlaceholder, type ProjectFile } from '../drive/project-tree';
 import { fuzzyMatch } from './slash/fuzzy-match';
 import { rankCommands } from './slash/slash-commands';
 import type { SlashCommand } from './slash/slash-command-types';
@@ -17,15 +17,15 @@ export function paletteItems(files: ProjectFile[], openTabs: string[], config: S
         );
     }
 
-    const textFiles = files.filter((file) => file.kind === 'text');
+    const projectFiles = files.filter((file) => !isPlaceholder(file.path));
     if (!q) {
         const tabSet = new Set(openTabs);
-        const recent = openTabs.map((id) => textFiles.find((file) => file.id === id)).filter((file): file is ProjectFile => !!file);
-        return [...recent, ...textFiles.filter((file) => !tabSet.has(file.id))].map(
+        const recent = openTabs.map((id) => projectFiles.find((file) => file.id === id)).filter((file): file is ProjectFile => !!file);
+        return [...recent, ...projectFiles.filter((file) => !tabSet.has(file.id))].map(
             (file) => ({ kind: 'file', id: file.id, file })
         );
     }
-    return textFiles
+    return projectFiles
         .map((file) => ({ file, match: fuzzyMatch(q, file.path) }))
         .filter((result): result is { file: ProjectFile; match: NonNullable<ReturnType<typeof fuzzyMatch>> } => result.match !== null)
         .sort((a, b) => b.match.score - a.match.score)

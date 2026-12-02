@@ -3,6 +3,7 @@
 	import { get } from 'svelte/store';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import type { ProjectFile } from '#lib/ts/drive/project-tree';
+	import { previewKindFor } from '#lib/ts/drive/file-preview';
 	import { closePalette } from '#lib/ts/editor/palette';
 	import { paletteItems, type PaletteItem } from '#lib/ts/editor/palette-items';
 	import type { SlashConfig } from '#lib/ts/editor/slash/slash-session';
@@ -67,6 +68,13 @@
 		return slash === -1 ? '' : path.slice(0, slash);
 	}
 
+	function fileIcon(file: ProjectFile) {
+		const preview = previewKindFor(file.mime_type, file.path);
+		if (preview === 'image') return 'mdi:image-outline';
+		if (preview === 'pdf') return 'mdi:file-pdf-box';
+		return file.kind === 'text' ? 'mdi:file-document-outline' : 'mdi:file-outline';
+	}
+
 	function startsGroup(index: number) {
 		const item = items[index];
 		const previous = items[index - 1];
@@ -100,21 +108,23 @@
 			{/if}
 			{#each items as item, i (item.kind + item.id)}
 				{@const active = i === selectedIndex}
+				{@const detail = item.kind === 'command' ? item.command.description : fileFolder(item.file.path)}
 				{#if item.kind === 'command' && startsGroup(i)}
-					<li class="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]" role="presentation">{item.command.group}</li>
+					<li class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]" role="presentation">{item.command.group}</li>
 				{/if}
 				<li role="option" aria-selected={active}>
 					<button
-						class="w-full flex items-center gap-3 px-3 py-2 text-sm text-left {active ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]'}"
+						class="w-full flex items-center gap-2 px-3 py-1.5 text-[13px] leading-4 text-left {active ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]'}"
+						title={item.kind === 'command' ? `${item.command.label}: ${detail}` : item.file.path}
 						onmouseenter={() => (selectedIndex = i)}
 						onmousedown={(event) => event.preventDefault()}
 						onclick={() => selectItem(item)}
 					>
-						<Icon icon={item.kind === 'command' ? item.command.icon : 'mdi:file-document-outline'} class="text-base flex-shrink-0 text-[var(--color-ink-muted)]" />
-						<span class="flex-1 min-w-0">
-							<span class="block truncate">{item.kind === 'command' ? item.command.label : fileName(item.file.path)}</span>
-							{#if item.kind === 'command' || fileFolder(item.file.path)}
-								<span class="text-xs text-[var(--color-ink-muted)] truncate">{item.kind === 'command' ? item.command.description : fileFolder(item.file.path)}</span>
+						<Icon icon={item.kind === 'command' ? item.command.icon : fileIcon(item.file)} class="text-sm flex-shrink-0 text-[var(--color-ink-muted)]" />
+						<span class="flex flex-1 min-w-0 items-baseline gap-2">
+							<span class="truncate {detail ? 'max-w-[65%] shrink-0' : 'flex-1'}">{item.kind === 'command' ? item.command.label : fileName(item.file.path)}</span>
+							{#if detail}
+								<span class="min-w-0 flex-1 text-xs text-[var(--color-ink-muted)] truncate">{detail}</span>
 							{/if}
 						</span>
 					</button>
