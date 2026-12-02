@@ -57,7 +57,7 @@ fn open(
     };
     let compile_owner = match &user_id {
         Some(user_id) => format!("user:{user_id}"),
-        None => format!("address:{}", client.ip_address),
+        None => format!("address:{}", crate::accounts::login_guard::address_group(&client.ip_address)),
     };
     let Some(slot) = ConnectionSlot::acquire(&compile_owner, user_id.is_some()) else {
         return (StatusCode::TOO_MANY_REQUESTS, "Too many open previews").into_response();

@@ -6,7 +6,7 @@ use std::net::SocketAddr;
 
 use axum::extract::ConnectInfo;
 
-use crate::accounts::{client_info, cookies, sessions};
+use crate::accounts::{client_info, cookies, login_guard, sessions};
 use crate::compile::limits;
 use crate::AppState;
 
@@ -14,7 +14,7 @@ const SESSION_AWARE_PREFIXES: &[&str] = &["/api/", "/yjs/", "/v1/"];
 
 pub async fn attach_request_context(State(state): State<AppState>, mut request: Request, next: Next) -> Response {
     let socket = request.extensions().get::<ConnectInfo<SocketAddr>>().map(|info| info.0);
-    let address_owner = format!("address:{}", client_info::client_ip(request.headers(), socket));
+    let address_owner = format!("address:{}", login_guard::address_group(&client_info::client_ip(request.headers(), socket)));
     let path = request.uri().path();
     if !SESSION_AWARE_PREFIXES.iter().any(|prefix| path.starts_with(prefix)) {
         return limits::for_owner(address_owner, next.run(request)).await;

@@ -37,7 +37,7 @@ fn account_key(scope: &str, account: &str) -> String {
     format!("{scope}:account:{}", account.trim().to_lowercase())
 }
 
-fn address_group(ip_address: &str) -> String {
+pub fn address_group(ip_address: &str) -> String {
     match ip_address.parse::<std::net::IpAddr>() {
         Ok(std::net::IpAddr::V6(address)) if address.to_ipv4_mapped().is_none() => {
             let [first, second, third, fourth, ..] = address.segments();
