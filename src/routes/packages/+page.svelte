@@ -78,7 +78,7 @@
 	<div class="flex flex-1 min-h-0">
 		<DriveSidebar activeView="packages" />
 
-		<main class="flex-1 min-w-0 overflow-y-auto px-6 lg:px-8 py-6">
+		<main class="flex-1 min-w-0 overflow-y-auto px-6 lg:px-10 py-6">
 			<header class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-6">
 				<div>
 					<h1 class="text-2xl font-bold text-[var(--color-ink)]">Packages</h1>

@@ -83,7 +83,7 @@
 <svelte:window onclick={handleWindowClick} />
 
 <header class="mb-6">
-    {#if showActions || showPath}
+    {#if (showActions || showPath) && folderPath.length > 0}
         <nav class="flex items-center gap-1 text-xs text-[var(--color-ink-muted)] mb-2 flex-wrap" aria-label="Folder path">
             <button
                 onclick={() => onNavigate(-1)}
@@ -113,7 +113,7 @@
     <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <h1 class="min-w-0 text-2xl font-bold text-[var(--color-ink)] truncate">{title}</h1>
 
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap min-h-9.5">
             {#if controls}
                 {@render controls()}
             {/if}
