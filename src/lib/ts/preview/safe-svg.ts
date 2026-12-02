@@ -33,7 +33,7 @@ function cleanAttributes(element: Element) {
 			element.removeAttributeNode(attribute);
 		} else if (isLinkAttribute(attribute) && !isSafeLink(attribute.value)) {
 			attribute.value = '#';
-		} else if (name === 'style' && UNSAFE_STYLE.test(attribute.value)) {
+		} else if (!isLinkAttribute(attribute) && UNSAFE_STYLE.test(attribute.value)) {
 			element.removeAttributeNode(attribute);
 		}
 	}
