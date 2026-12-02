@@ -53,7 +53,7 @@
 	import FindInFilesPalette from '#lib/components/project/FindInFilesPalette.svelte';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
-	import { paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
+	import { closePalette, paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
 	import OutlinePanel from '#lib/components/project/OutlinePanel.svelte';
 
 	const projectId = page.params.id as string;
@@ -198,16 +198,27 @@
 		untrack(updateDrafts);
 	});
 
+	function connectTextFile(file: ProjectFile) {
+		if (getOpenFile(file.id)) return;
+		openFile(file.id, file.path).text.observe(updateDrafts);
+	}
+
+	function openFindInFiles() {
+		closePalette();
+		findInFilesOpen = true;
+	}
+
+	$effect(() => {
+		if ($paletteOpenStore) findInFilesOpen = false;
+	});
+
 	async function loadFiles(): Promise<boolean> {
 		const res = await fetch(`/api/projects/${projectId}/files`);
 		if (!res.ok) return false;
 		files = await res.json();
 
 		for (const f of files) {
-			if (f.kind === 'text' && !isPlaceholder(f.path)) {
-				const entry = openFile(f.id, f.path);
-				entry.text.observe(updateDrafts);
-			}
+			if (f.kind === 'text' && !isPlaceholder(f.path)) connectTextFile(f);
 		}
 
 		if (!activeFileId) {
@@ -222,8 +233,7 @@
 
 	async function syncPreviewToCursor(offset: number) {
 		if (!$editorSettingsStore.previewSync || !live || typingInPreview || !activePath.endsWith('.typ')) return;
-		const [position] = await live.jump(activePath, offset);
-		if (position) jumpTo = { ...position, seq: (jumpTo?.seq ?? 0) + 1 };
+		await revealInPreview(activePath, offset);
 	}
 
 	function revealInFile(path: string, offset: number) {
@@ -233,10 +243,23 @@
 		selectFile(file);
 	}
 
+	async function revealInPreview(path: string, offset: number) {
+		if (!live) return;
+		const [position] = await live.jump(path, offset);
+		if (position) jumpTo = { ...position, seq: (jumpTo?.seq ?? 0) + 1 };
+	}
+
+	function jumpInActiveFile(offset: number) {
+		const view = $editorViewStore;
+		if (readOnly) revealInPreview(activePath, offset);
+		else if (view) revealOffset(view, offset);
+	}
+
 	function revealInOpenFile(fileId: string, offset: number, searchQuery: string) {
 		const file = files.find((f) => f.id === fileId);
 		if (!file) return;
-		pendingSelection = { path: file.path, offset, searchQuery };
+		if (readOnly) revealInPreview(file.path, offset);
+		else pendingSelection = { path: file.path, offset, searchQuery };
 		selectFile(file);
 		findInFilesOpen = false;
 	}
@@ -292,8 +315,7 @@
 		if (res.ok) {
 			const file = await res.json();
 			files = [...files, file].sort((a, b) => a.path.localeCompare(b.path));
-			const entry = openFile(file.id, file.path);
-			entry.text.observe(updateDrafts);
+			connectTextFile(file);
 			activeFileId = file.id;
 			previewFileId = '';
 		}
@@ -520,7 +542,7 @@
 			if (event.key.toLowerCase() === 'f' && event.shiftKey && (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) {
 				event.preventDefault();
 				event.stopPropagation();
-				findInFilesOpen = true;
+				openFindInFiles();
 			}
 		}
 		window.addEventListener('keydown', handleKeydown, { capture: true });
@@ -550,7 +572,7 @@
 		{getAllText}
 		onPublish={() => (showPublish = true)}
 		onFilesChanged={loadFiles}
-		onFindInFiles={() => (findInFilesOpen = true)}
+		onFindInFiles={openFindInFiles}
 	/>
 
 	<main class="flex-1 flex overflow-hidden relative" style="--editor-grow: {$splitRatioStore}; --preview-grow: {1 - $splitRatioStore}">
@@ -582,7 +604,7 @@
 					/>
 				</div>
 				{#if activeEntry && (activePath.endsWith('.typ') || activePath.endsWith('.tex') || activePath.endsWith('.md'))}
-					<OutlinePanel text={activeEntry.text} filePath={activePath} bind:collapsed={outlineCollapsed} />
+					<OutlinePanel text={activeEntry.text} filePath={activePath} onJump={jumpInActiveFile} bind:collapsed={outlineCollapsed} />
 				{/if}
 			</aside>
 		{/if}

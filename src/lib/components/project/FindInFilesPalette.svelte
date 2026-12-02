@@ -9,12 +9,14 @@
 	} = $props();
 
 	type Match = { line: string; offset: number; lineNumber: number };
+	const SEARCH_DELAY_MS = 150;
+
 	let query = $state('');
+	let searchText = $state('');
 	let selectedIndex = $state(0);
 	let itemElements = $state<HTMLButtonElement[]>([]);
 
 	let results = $derived.by(() => {
-		const searchText = query.trim();
 		if (searchText.length < 2) return [];
 		const pattern = new RegExp(searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
 		return openFiles
@@ -22,6 +24,12 @@
 			.filter((r) => r.matches.length > 0);
 	});
 	let matches = $derived(results.flatMap(({ file, matches }) => matches.map((match) => ({ ...match, file }))));
+
+	$effect(() => {
+		const nextSearchText = query.trim();
+		const searchTimer = setTimeout(() => (searchText = nextSearchText), SEARCH_DELAY_MS);
+		return () => clearTimeout(searchTimer);
+	});
 
 	$effect(() => {
 		void matches;
@@ -47,7 +55,7 @@
 
 	function revealMatch(index: number) {
 		const match = matches[index];
-		if (match) onReveal(match.file.fileId, match.offset, query.trim());
+		if (match) onReveal(match.file.fileId, match.offset, searchText);
 	}
 
 	function handleKey(event: KeyboardEvent) {
@@ -88,7 +96,7 @@
 		</div>
 
 		<ul class="max-h-96 min-h-0 overflow-y-auto py-1" role="listbox" aria-label="Search results">
-			{#if query.trim().length < 2}
+			{#if searchText.length < 2}
 				<li class="px-3 py-3 text-center text-sm text-[var(--color-ink-muted)]">Type at least 2 characters to search.</li>
 			{:else if matches.length === 0}
 				<li class="px-3 py-3 text-center text-sm text-[var(--color-ink-muted)]">No results.</li>

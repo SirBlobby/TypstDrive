@@ -2,14 +2,15 @@
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import type * as Y from 'yjs';
 	import { parseOutline, type OutlineEntry } from '#lib/ts/editor/outline';
-	import { editorViewStore } from '#lib/ts/store';
-	import { revealOffset } from '#lib/ts/editor/preview-sync';
 
-	let { text, filePath, collapsed = $bindable(false) }: {
+	let { text, filePath, onJump, collapsed = $bindable(false) }: {
 		text: Y.Text;
 		filePath: string;
+		onJump: (offset: number) => void;
 		collapsed?: boolean;
 	} = $props();
+
+	const REFRESH_DELAY_MS = 200;
 
 	let entries = $state<OutlineEntry[]>([]);
 	let panelHeight = $state(200);
@@ -19,17 +20,20 @@
 		void filePath;
 		void text;
 		refresh();
-		text.observe(refresh);
-		return () => text.unobserve(refresh);
+		let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+		const scheduleRefresh = () => {
+			clearTimeout(refreshTimer);
+			refreshTimer = setTimeout(refresh, REFRESH_DELAY_MS);
+		};
+		text.observe(scheduleRefresh);
+		return () => {
+			clearTimeout(refreshTimer);
+			text.unobserve(scheduleRefresh);
+		};
 	});
 
 	function refresh() {
 		entries = parseOutline(text.toString(), filePath);
-	}
-
-	function jump(entry: OutlineEntry) {
-		const view = $editorViewStore;
-		if (view) revealOffset(view, entry.offset);
 	}
 
 	function startResize(event: MouseEvent) {
@@ -89,7 +93,7 @@
 			{:else}
 				{#each entries as entry (entry.offset)}
 					<button
-						onclick={() => jump(entry)}
+						onclick={() => onJump(entry.offset)}
 						title={entry.title}
 						class="w-full text-left flex items-center gap-1.5 py-1 pr-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
 						style="padding-left: {0.5 + (entry.depth - topDepth) * INDENT}rem"
