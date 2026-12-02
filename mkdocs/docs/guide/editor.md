@@ -80,6 +80,12 @@ The formatting toolbar sits above the text:
 
 Hover over any button to see what it does and its keyboard shortcut.
 
+## Function documentation
+
+In a Typst file with the language server connected, hold the mouse over a function such as image or text to see its signature and documentation. The colored external-link icon floats in the top-right corner and opens the full documentation in a new tab; hover over it to see **Open documentation**. Longer documentation scrolls in a single area inside the tooltip while the icon stays visible. The tooltip uses a slightly contrasting shade of your editor theme, with a border and shadow to separate it from the code.
+
+Hover documentation uses the same language-server connection as autocomplete. In development, the Vite proxy forwards the language-server WebSocket connection to the backend.
+
 ## Insert
 
 The **Insert** button adds things at the cursor:
@@ -87,10 +93,14 @@ The **Insert** button adds things at the cursor:
 | Item | What it does |
 |---|---|
 | Image | Search the images in your drive (and, in a project, the project's own images), or upload a new one with the button, by dropping it in, or by pasting it. Picking a drive image in a project copies it into the project. Type to search, use the arrow keys to pick, and press ++enter++ to insert. |
-| Table | Choose how many rows and columns, with an optional header row. |
+| Table | Choose how many rows and columns, with an optional header row and caption. |
 | Document | Include another document you own or that is shared with you. |
 | Symbol | Search math and text symbols by name, such as "arrow" or "alpha". |
 | Emoji | Search emoji by name. |
+
+In a Typst file, the image and table dialogs have an optional **Caption** field. A caption wraps the insert in a figure; leaving it empty inserts the image or table on its own. The project toolbar also has an **Insert table** button.
+
+In a project, inserted image paths are relative to the open file. For example, inserting an image stored as images/plot.png while editing chapters/intro.typ uses ../images/plot.png.
 
 ## Slash commands
 

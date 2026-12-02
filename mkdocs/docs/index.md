@@ -48,7 +48,7 @@ You run Typserif on your own server, so your documents stay with you.
 :   Team spaces are shared drives that belong to a group instead of one person, with their own icon and color.
 
 **Take it offline**
-:   The [Typst Desktop](guide/desktop.md) app keeps your Typserif documents in sync on your computer.
+:   The [Typserif Desktop](guide/desktop.md) app keeps your Typserif documents in sync on your computer.
 
 ## Where to go next
 

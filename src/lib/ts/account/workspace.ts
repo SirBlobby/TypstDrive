@@ -127,6 +127,15 @@ export async function refreshTeams(): Promise<TeamSummary[]> {
 }
 
 export const fetchTeamPolicy = () => requestJson<TeamPolicy>('/api/teams/policy');
+
+// Last known policy, kept across sidebar mounts so the Teams section doesn't vanish while it reloads.
+export const teamPolicyStore = writable<TeamPolicy | null>(null);
+
+export async function refreshTeamPolicy(): Promise<TeamPolicy | null> {
+    const policy = await fetchTeamPolicy().catch(() => null);
+    teamPolicyStore.set(policy);
+    return policy;
+}
 export const createTeam = (name: string) => requestJson<TeamSummary>('/api/teams', 'POST', { name });
 export const fetchTeam = (id: string) => requestJson<TeamDetail>(`/api/teams/${id}`);
 export const updateTeam = (id: string, changes: TeamChanges) => requestJson<TeamSummary>(`/api/teams/${id}`, 'PATCH', changes);

@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import { activeTeamStore, teamsStore } from './workspace';
+import { activeTeamStore, teamPolicyStore, teamsStore } from './workspace';
 
 export type User = {
     id: string;
@@ -34,6 +34,7 @@ export async function signOut() {
     } finally {
         activeTeamStore.set(null);
         teamsStore.set([]);
+        teamPolicyStore.set(null);
         userStore.set(null);
     }
 }

@@ -48,7 +48,7 @@ export default defineConfig({
 	plugins: [tailwindcss(), sveltekit(svelteKitOptions), usedIcons(fileURLToPath(new URL('./src', import.meta.url)))],
 	server: {
 		proxy: {
-			'/api': 'http://127.0.0.1:3000',
+			'/api': { target: 'http://127.0.0.1:3000', ws: true },
 			'/pdf': 'http://127.0.0.1:3000',
 			'/yjs': {
 				target: 'ws://127.0.0.1:3000',

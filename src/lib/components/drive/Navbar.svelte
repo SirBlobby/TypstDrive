@@ -42,7 +42,7 @@
 
 <svelte:window onclick={handleWindowClick} onkeydown={handleWindowKeydown} />
 
-<nav class="bg-[var(--color-surface)] shadow-sm border-b border-[var(--color-line)] px-4 py-2 flex justify-between items-center gap-4 sticky top-0 z-10 transition-colors duration-200">
+<nav class="bg-[var(--color-surface)] shadow-sm border-b border-[var(--color-line)] h-14 shrink-0 px-4 flex justify-between items-center gap-4 sticky top-0 z-10 transition-colors duration-200">
     <h1 class="text-lg font-bold text-[var(--color-ink)] flex items-center gap-2 shrink-0">
         <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-accent)]">
             <img src={logoUrl($brandingStore)} alt={$brandingStore.site_name} class="h-6 w-6 object-contain" />

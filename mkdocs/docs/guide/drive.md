@@ -49,7 +49,7 @@ Folders hold documents, projects, files and other folders. Every action is in th
 - **View Info** shows details about the folder.
 - **Share** gives someone access to everything inside it. See [Sharing](sharing.md#sharing-folders).
 - **Rename** gives the folder a new name.
-- **Color** picks a color for the folder. The color also shows in [Typst Desktop](desktop.md).
+- **Color** picks a color for the folder. The color also shows in [Typserif Desktop](desktop.md).
 - **Delete** deletes the folder and everything inside it. You are asked to confirm first.
 
 Move something into a folder by dragging it onto the folder, or onto a folder name in the path at the top.
@@ -110,7 +110,7 @@ Deleting a document, project, folder or file moves it to the **Trash** in the si
 - Items in the trash still count toward your storage until they are gone.
 - Files you uploaded into a document stay in your drive when the document is deleted. Delete them separately if you no longer need them.
 
-Team spaces have their own trash, shown while you are working in the team. Viewers can look but not restore or delete. Items deleted from Typst Desktop go to the trash too.
+Team spaces have their own trash, shown while you are working in the team. Viewers can look but not restore or delete. Items deleted from Typserif Desktop go to the trash too.
 
 ## Details about an item
 
