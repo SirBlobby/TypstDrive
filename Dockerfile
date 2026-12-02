@@ -23,20 +23,21 @@ COPY server/src src
 RUN touch src/main.rs && cargo build --release && cp target/release/server /app/server-binary
 
 # Final Runtime Image
-FROM alpine:3.19
+FROM alpine:3.22
 # Provided automatically by buildx (e.g. "amd64", "arm64").
 ARG TARGETARCH
 WORKDIR /app
-RUN apk add --no-cache libgcc openssl pandoc curl sqlite font-noto-emoji git openssh-client ca-certificates
+RUN apk add --no-cache libgcc openssl pandoc-cli curl sqlite font-noto-emoji git openssh-client ca-certificates
 RUN mkdir -p /data
 # Install tinymist for the target architecture.
 ARG TINYMIST_VERSION=v0.15.12
 RUN case "$TARGETARCH" in \
-        amd64) TINYMIST_TRIPLE="x86_64-unknown-linux-musl" ;; \
-        arm64) TINYMIST_TRIPLE="aarch64-unknown-linux-musl" ;; \
+        amd64) TINYMIST_TRIPLE="x86_64-unknown-linux-musl"; TINYMIST_SHA256="bb9c73151dd16864f5bb2c426aa990de424985969bea54b5c4a7d5373cedcab2" ;; \
+        arm64) TINYMIST_TRIPLE="aarch64-unknown-linux-musl"; TINYMIST_SHA256="9dfdd715cfa3e6636ba8e59df445bdbc70a45cdb6710d0ff3d61c4a948912db6" ;; \
         *) echo "Unsupported TARGETARCH: $TARGETARCH" && exit 1 ;; \
     esac && \
     curl -fL "https://github.com/Myriad-Dreamin/tinymist/releases/download/${TINYMIST_VERSION}/tinymist-${TINYMIST_TRIPLE}.tar.gz" -o /tmp/tinymist.tar.gz && \
+    echo "${TINYMIST_SHA256}  /tmp/tinymist.tar.gz" | sha256sum -c - && \
     tar -xzf /tmp/tinymist.tar.gz -C /usr/local/bin --strip-components=1 "tinymist-${TINYMIST_TRIPLE}/tinymist" && \
     chmod +x /usr/local/bin/tinymist && \
     rm /tmp/tinymist.tar.gz
