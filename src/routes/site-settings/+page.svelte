@@ -14,6 +14,8 @@
     import CitationSettings from '#lib/components/site-settings/CitationSettings.svelte';
     import LatexSettings from '#lib/components/site-settings/LatexSettings.svelte';
     import LanguageServerSettings from '#lib/components/site-settings/LanguageServerSettings.svelte';
+    import LivePreviewSettings from '#lib/components/site-settings/LivePreviewSettings.svelte';
+    import ZipImportSettings from '#lib/components/site-settings/ZipImportSettings.svelte';
     import GitSettings from '#lib/components/site-settings/GitSettings.svelte';
     import ServerSettings from '#lib/components/site-settings/ServerSettings.svelte';
     import AuthenticationSettings from '#lib/components/site-settings/AuthenticationSettings.svelte';
@@ -57,6 +59,8 @@
                 { id: 'citations', label: 'Citations', icon: 'ph:quotes' },
                 { id: 'latex', label: 'LaTeX', icon: 'mdi:sigma' },
                 { id: 'language-server', label: 'Editor Suggestions', icon: 'mdi:lightbulb-on-outline' },
+                { id: 'live-preview', label: 'Live Preview', icon: 'mdi:lightning-bolt-outline' },
+                { id: 'zip-import', label: 'ZIP Import', icon: 'mdi:folder-zip-outline' },
                 { id: 'git', label: 'Git', icon: 'mdi:git' }
             ]
         },
@@ -146,6 +150,10 @@
                     <LatexSettings />
                 {:else if activeSection === 'language-server'}
                     <LanguageServerSettings />
+                {:else if activeSection === 'live-preview'}
+                    <LivePreviewSettings />
+                {:else if activeSection === 'zip-import'}
+                    <ZipImportSettings />
                 {:else if activeSection === 'git'}
                     <GitSettings />
                 {:else if activeSection === 'api-access'}
