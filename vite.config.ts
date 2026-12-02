@@ -36,7 +36,8 @@ const svelteKitOptions = {
 	},
 	csp: contentSecurityPolicy,
 	adapter: adapter({
-		fallback: 'index.html'
+		fallback: 'index.html',
+		precompress: true
 	}),
 	prerender: {
 		entries: ['*' as const],

@@ -3,11 +3,10 @@ use axum::{
     routing::{delete, get, patch, post, put},
     Router,
 };
-use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 
 use crate::{
-    accounts, admin, api, citations, compile, desktop, drive, git, metrics, origin_guard, packages, realtime, request_context, security_headers, sharing, teams, templates, themes, trash, upload_limits, AppState,
+    accounts, admin, api, citations, compile, desktop, drive, git, metrics, origin_guard, packages, realtime, request_context, request_trace::request_span, security_headers, sharing, static_files, teams, templates, themes, trash, upload_limits, AppState,
 };
 
 pub fn build_router(state: AppState) -> Router {
@@ -342,15 +341,16 @@ pub fn build_router(state: AppState) -> Router {
             api_routes
                 .nest("/desktop", desktop_routes)
                 .layer(axum::middleware::from_fn(metrics::middleware::time_requests))
-                .layer(TraceLayer::new_for_http()),
+                .layer(TraceLayer::new_for_http().make_span_with(request_span)),
         )
         .nest(
             "/v1",
-            v1_routes.layer(axum::middleware::from_fn(metrics::middleware::time_requests)).layer(TraceLayer::new_for_http()),
+            v1_routes.layer(axum::middleware::from_fn(metrics::middleware::time_requests)).layer(TraceLayer::new_for_http().make_span_with(request_span)),
         )
-        .nest("/yjs", yjs_routes.layer(TraceLayer::new_for_http()))
-        .route("/pdf/{slug}", get(sharing::public_links::serve::serve_pdf).layer(TraceLayer::new_for_http()))
-        .fallback_service(ServeDir::new(&static_dir).fallback(ServeFile::new(format!("{}/index.html", static_dir))))
+        .nest("/yjs", yjs_routes.layer(TraceLayer::new_for_http().make_span_with(request_span)))
+        .route("/pdf/{slug}", get(sharing::public_links::serve::serve_pdf).layer(TraceLayer::new_for_http().make_span_with(request_span)))
+        .route("/_app/immutable/{*asset}", static_files::hashed_assets(&static_dir))
+        .fallback_service(static_files::web_app(&static_dir))
         .layer(axum::middleware::from_fn_with_state(state.clone(), request_context::attach_request_context))
         .layer(axum::middleware::from_fn(security_headers::add_security_headers))
         .with_state(state)
