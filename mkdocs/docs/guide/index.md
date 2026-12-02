@@ -40,7 +40,7 @@ This guide explains everything you can do in Typserif, one topic at a time. You 
 | Page | What it covers |
 |---|---|
 | [Git sync](git.md) | Linking a project to a Git repository, pulling changes and pushing your own as commits. |
-| [Typst Desktop](desktop.md) | The desktop app that keeps your documents on your computer. |
+| [Typserif Desktop](desktop.md) | The desktop app that keeps your documents on your computer. |
 
 ## Account
 
