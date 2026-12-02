@@ -13,8 +13,7 @@
     const mod = isMac ? '⌘' : 'Ctrl';
 
     const projectShortcuts = [
-        { label: 'File switcher',         keys: [`Ctrl+P`] },
-        { label: 'Command palette',       keys: [`Ctrl+Shift+P`] },
+        { label: 'File switcher',         keys: [shortcutText('Mod-p')] },
         { label: 'Find in Files',         keys: [isMac ? 'Cmd+Shift+F' : 'Ctrl+Shift+F'] },
         { label: 'Slash commands',        keys: ['/'] },
     ];
