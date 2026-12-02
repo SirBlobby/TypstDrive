@@ -19,6 +19,9 @@ const SYMLINK_MODE: &str = "120000";
 const REMOVED_ENTRY: &str = "0 0000000000000000000000000000000000000000";
 const PREFETCH_BATCH: usize = 500;
 
+const PREVIEW_CACHE_PREFIX: &str = "preview-";
+const UNUSED_CACHE_AGE: std::time::Duration = std::time::Duration::from_secs(60 * 60);
+
 fn cache_root() -> PathBuf {
     std::env::var("GIT_CACHE_DIR")
         .map(PathBuf::from)
@@ -38,6 +41,25 @@ fn create_cache_root() -> Result<(), ApiError> {
         std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).map_err(crate::server_errors::hidden)?;
     }
     Ok(())
+}
+
+fn is_repository_cache(name: &str) -> bool {
+    uuid::Uuid::parse_str(name.strip_prefix(PREVIEW_CACHE_PREFIX).unwrap_or(name)).is_ok()
+}
+
+pub fn idle_caches() -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(cache_root()) else {
+        return Vec::new();
+    };
+    entries
+        .flatten()
+        .filter(|entry| {
+            let modified = entry.metadata().and_then(|metadata| metadata.modified()).ok();
+            modified.and_then(|time| time.elapsed().ok()).is_some_and(|age| age > UNUSED_CACHE_AGE)
+        })
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| is_repository_cache(name))
+        .collect()
 }
 
 pub fn remove_cache(cache_name: &str) {

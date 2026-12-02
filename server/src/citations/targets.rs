@@ -147,7 +147,7 @@ async fn write_document_file(state: &AppState, document: &Document, name: &str, 
     let stored = state.file_storage.store(data).await?;
 
     match existing {
-        Some((file_id, _, _, _)) => {
+        Some((file_id, _, previous_key, _)) => {
             sqlx::query(sql("UPDATE files SET data = $1, storage_key = $2, size_bytes = $3, updated_at = $4, last_edited_by = $5 WHERE id = $6"))
                 .bind(&stored.inline_data)
                 .bind(&stored.storage_key)
@@ -158,6 +158,7 @@ async fn write_document_file(state: &AppState, document: &Document, name: &str, 
                 .execute(&state.db)
                 .await
                 .map_err(internal_error)?;
+            crate::file_storage::cleanup::remove_unused(state, previous_key.into_iter().collect());
         }
         None => {
             sqlx::query(sql(

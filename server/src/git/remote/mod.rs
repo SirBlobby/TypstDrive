@@ -279,6 +279,10 @@ pub async fn scan_host_key(url: &RepoUrl) -> Result<ScannedHostKey, ApiError> {
     .await
 }
 
+pub fn idle_caches() -> Vec<String> {
+    cli::idle_caches()
+}
+
 pub fn forget_cache(cache_name: &str) {
     cli::remove_cache(cache_name);
 }
