@@ -2,6 +2,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { EditorState, Compartment, type Extension } from '@codemirror/state';
 	import { EditorView, keymap } from '@codemirror/view';
+	import { tooltipsInWorkArea } from '#lib/ts/editor/tooltip-space';
 	import { defaultKeymap, indentWithTab } from '@codemirror/commands';
 	import { autocompletion, snippetCompletion, type CompletionContext } from '@codemirror/autocomplete';
 	import { typst_lezer, typstTags } from 'codemirror-lang-typst/lezer';
@@ -203,6 +204,7 @@
 			extensions: [
 				preferencesCompartment.of(editorPreferenceExtensions($editorSettingsStore)),
 				lintGutter(),
+				tooltipsInWorkArea,
 				...searchExtensions(),
 				editorKeybindExtension(commentMarker, isTypst, isLatex),
 				isTypst ? formatScopeFacet.of(formatScope) : [],

@@ -77,7 +77,7 @@
 			? typing.popup
 				? sourcePopupClass
 				: hiddenSourceClass
-			: `flex flex-col relative min-h-[50%] md:min-h-0 bg-transparent z-10 ${editorWidthClass}`
+			: `flex flex-col relative min-h-[50%] md:min-h-0 bg-transparent ${editorWidthClass}`
 	);
 	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
