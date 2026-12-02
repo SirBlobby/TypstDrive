@@ -2,6 +2,7 @@ mod cli;
 mod github;
 mod gitlab;
 mod http;
+mod ssh;
 
 use axum::http::StatusCode;
 use serde::Serialize;
@@ -9,12 +10,14 @@ use serde::Serialize;
 use super::repo_settings::RepoUrl;
 use super::ApiError;
 use crate::drive::projects::paths::clean_project_path;
+pub use ssh::{host_key_fingerprint, is_host_key_line};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Provider {
     Github,
     Gitlab,
     Generic,
+    Ssh,
 }
 
 impl Provider {
@@ -23,6 +26,7 @@ impl Provider {
             Self::Github => "github",
             Self::Gitlab => "gitlab",
             Self::Generic => "generic",
+            Self::Ssh => "ssh",
         }
     }
 
@@ -31,11 +35,15 @@ impl Provider {
             "github" => Some(Self::Github),
             "gitlab" => Some(Self::Gitlab),
             "generic" => Some(Self::Generic),
+            "ssh" => Some(Self::Ssh),
             _ => None,
         }
     }
 
     pub fn detect(url: &RepoUrl) -> Self {
+        if url.is_ssh() {
+            return Self::Ssh;
+        }
         match url.host_name() {
             "github.com" | "www.github.com" => Self::Github,
             "gitlab.com" | "www.gitlab.com" => Self::Gitlab,
@@ -47,8 +55,27 @@ impl Provider {
         match self {
             Self::Github => "GitHub",
             Self::Gitlab => "GitLab",
-            Self::Generic => "The Git server",
+            Self::Generic | Self::Ssh => "The Git server",
         }
+    }
+
+    pub fn uses_git_program(self) -> bool {
+        matches!(self, Self::Generic | Self::Ssh)
+    }
+}
+
+#[derive(Clone)]
+pub struct SshAccess {
+    pub private_key: String,
+    pub host_key: String,
+    pub key_user_name: String,
+    pub caller_is_key_user: bool,
+}
+
+// Written by hand so the private key never reaches a log.
+impl std::fmt::Debug for SshAccess {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("SshAccess").field("host_key", &self.host_key).field("key_user_name", &self.key_user_name).field("caller_is_key_user", &self.caller_is_key_user).finish_non_exhaustive()
     }
 }
 
@@ -61,6 +88,7 @@ pub struct RemoteRepo {
     pub username: Option<String>,
     pub token: Option<String>,
     pub cache_name: String,
+    pub ssh: Option<SshAccess>,
 }
 
 impl RemoteRepo {
@@ -140,7 +168,7 @@ pub async fn head(repo: &RemoteRepo) -> Result<String, ApiError> {
     let commit = blocking(move || match repo.provider {
         Provider::Github => github::head(&repo),
         Provider::Gitlab => gitlab::head(&repo),
-        Provider::Generic => cli::head(&repo),
+        Provider::Generic | Provider::Ssh => cli::head(&repo),
     })
     .await?;
     checked_object_id(provider, commit)
@@ -152,7 +180,7 @@ pub async fn list_files(repo: &RemoteRepo, commit: &str) -> Result<Vec<RemoteEnt
     let entries = blocking(move || match repo.provider {
         Provider::Github => github::list_files(&repo, &commit),
         Provider::Gitlab => gitlab::list_files(&repo, &commit),
-        Provider::Generic => cli::list_files(&repo, &commit),
+        Provider::Generic | Provider::Ssh => cli::list_files(&repo, &commit),
     })
     .await?;
     Ok(entries.into_iter().filter(is_safe_entry).collect())
@@ -163,14 +191,24 @@ fn is_safe_entry(entry: &RemoteEntry) -> bool {
 }
 
 pub fn download_concurrency(provider: Provider) -> usize {
-    match provider {
-        Provider::Generic => 1,
-        Provider::Github | Provider::Gitlab => 6,
+    if provider.uses_git_program() {
+        1
+    } else {
+        6
+    }
+}
+
+pub fn check_address(provider: Provider, url: &RepoUrl) -> Result<(), ApiError> {
+    let bad = |message: &str| Err((StatusCode::BAD_REQUEST, message.to_string()));
+    match (provider, url.is_ssh()) {
+        (Provider::Ssh, false) => bad("Use the SSH address of the repository, like git@example.com:owner/repository.git"),
+        (Provider::Ssh, true) | (_, false) => Ok(()),
+        (_, true) => bad("Pick SSH as the host type for SSH addresses"),
     }
 }
 
 pub async fn prefetch(repo: &RemoteRepo, entries: &[RemoteEntry]) {
-    if repo.provider != Provider::Generic || entries.is_empty() {
+    if !repo.provider.uses_git_program() || entries.is_empty() {
         return;
     }
     let repo = repo.clone();
@@ -193,7 +231,7 @@ pub async fn read_blob(repo: &RemoteRepo, entry: &RemoteEntry) -> Result<Option<
     blocking(move || match repo.provider {
         Provider::Github => github::read_blob(&repo, &sha),
         Provider::Gitlab => gitlab::read_blob(&repo, &sha),
-        Provider::Generic => cli::read_blob(&repo, &sha),
+        Provider::Generic | Provider::Ssh => cli::read_blob(&repo, &sha),
     })
     .await
 }
@@ -207,7 +245,7 @@ pub async fn commit(repo: &RemoteRepo, base_commit: &str, changes: Vec<FileChang
     let commit = blocking(move || match repo.provider {
         Provider::Github => github::commit(&repo, &base_commit, &changes, &message, &author),
         Provider::Gitlab => gitlab::commit(&repo, &changes, &message, &author),
-        Provider::Generic => cli::commit(&repo, &base_commit, &changes, &message, &author),
+        Provider::Generic | Provider::Ssh => cli::commit(&repo, &base_commit, &changes, &message, &author),
     })
     .await?;
     checked_object_id(provider, commit)
@@ -219,13 +257,35 @@ pub async fn token_owner(provider: Provider, server: &RepoUrl, token: &str) -> R
     blocking(move || match provider {
         Provider::Github => github::token_owner(&server, &token),
         Provider::Gitlab => gitlab::token_owner(&server, &token),
-        Provider::Generic => Err((StatusCode::BAD_REQUEST, "Saved accounts are only for GitHub and GitLab".to_string())),
+        Provider::Generic | Provider::Ssh => Err((StatusCode::BAD_REQUEST, "Saved accounts are only for GitHub and GitLab".to_string())),
+    })
+    .await
+}
+
+#[derive(Serialize, Clone)]
+pub struct ScannedHostKey {
+    pub host_key: String,
+    pub fingerprint: String,
+}
+
+pub async fn scan_host_key(url: &RepoUrl) -> Result<ScannedHostKey, ApiError> {
+    let url = url.clone();
+    blocking(move || {
+        let unreadable = || (StatusCode::BAD_GATEWAY, "Could not read the Git server's SSH key".to_string());
+        let address = cli::checked_addresses(&url)?.into_iter().next().ok_or_else(unreadable)?;
+        let host_key = ssh::pick_host_key(&ssh::keyscan(address)?).ok_or_else(unreadable)?;
+        let fingerprint = ssh::host_key_fingerprint(&host_key).ok_or_else(unreadable)?;
+        Ok(ScannedHostKey { host_key, fingerprint })
     })
     .await
 }
 
 pub fn forget_cache(cache_name: &str) {
     cli::remove_cache(cache_name);
+}
+
+pub fn forget_ssh_sessions() {
+    cli::remove_leftover_ssh_sessions();
 }
 
 #[cfg(test)]
@@ -241,6 +301,7 @@ mod tests {
             username: None,
             token: None,
             cache_name: "test".to_string(),
+            ssh: None,
         }
     }
 
@@ -263,6 +324,18 @@ mod tests {
         assert!(!is_safe_entry(&entry("a//b.typ", &sha)));
         assert!(!is_safe_entry(&entry("dir\\file.typ", &sha)));
         assert!(!is_safe_entry(&entry("main.typ", "not-a-sha")));
+    }
+
+    #[test]
+    fn matches_addresses_to_host_types() {
+        let ssh = RepoUrl::parse_any("git@github.com:a/b").unwrap();
+        let https = RepoUrl::parse_any("https://github.com/a/b").unwrap();
+        assert_eq!(Provider::detect(&ssh), Provider::Ssh);
+        assert!(check_address(Provider::Ssh, &ssh).is_ok());
+        assert!(check_address(Provider::Ssh, &https).is_err());
+        assert!(check_address(Provider::Github, &ssh).is_err());
+        assert!(check_address(Provider::Generic, &ssh).is_err());
+        assert!(Provider::Ssh.uses_git_program() && Provider::Generic.uses_git_program() && !Provider::Github.uses_git_program());
     }
 
     #[test]

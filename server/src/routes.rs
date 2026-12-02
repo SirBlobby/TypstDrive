@@ -230,8 +230,10 @@ pub fn build_router(state: AppState) -> Router {
                 .delete(git::links::delete_link),
         )
         .route("/projects/{id}/git/preview", post(git::links::preview_link))
+        .route("/projects/{id}/git/host-key", post(git::links::scan_link_host_key))
         .route("/git/policy", get(git::policy::own_policy))
         .route("/git/accounts", get(git::accounts::list_accounts).post(git::accounts::connect_account))
+        .route("/git/ssh-key", get(git::ssh_keys::get_key).post(git::ssh_keys::create_key).delete(git::ssh_keys::delete_key))
         .route("/git/accounts/{id}", delete(git::accounts::delete_account))
         .route("/git/preview", post(git::new_project::preview_new_project))
         .route("/git/import", post(git::new_project::import_new_project))

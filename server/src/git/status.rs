@@ -38,7 +38,7 @@ pub async fn list_changes(
     check_rate(&user_id)?;
     let _guard = lock_project(&project_id)?;
 
-    let repo = link.remote();
+    let repo = link.remote(&user_id)?;
     let rules = link.rules();
     let head = remote::head(&repo).await?;
     let behind = link.base_commit.as_deref() != Some(head.as_str());
@@ -52,7 +52,7 @@ pub async fn list_changes(
     let conflicts = local_changed.keys().filter(|path| remote_changed.contains_key(*path)).cloned().collect();
 
     Ok(Json(ChangesView {
-        link: link.view(access.is_owner),
+        link: link.view(access.is_owner, &user_id),
         head,
         behind,
         local: as_list(&local_changed),

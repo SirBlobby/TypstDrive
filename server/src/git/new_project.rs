@@ -7,7 +7,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use super::import::{import_repository, preview_import, ImportPreview};
-use super::links::{delete_link_rows, link_for_user, save_new_link, GitLink, LinkRequest};
+use super::links::{delete_link_rows, ensure_host_key, link_for_user, require_host_key, save_new_link, GitLink, LinkRequest};
 use super::locks::lock_project;
 use super::policy::load_policy;
 use super::rate_limit::check_rate;
@@ -65,7 +65,7 @@ async fn delete_project(state: &AppState, project_id: &str) {
 }
 
 async fn link_and_import(state: &AppState, project: &Project, link: &GitLink, user_id: &str) -> Result<(), ApiError> {
-    let (preview, entries) = preview_import(state, &project.owner_id, &HashMap::new(), link, true).await?;
+    let (preview, entries) = preview_import(state, &project.owner_id, user_id, &HashMap::new(), link, true).await?;
     save_new_link(state, link, user_id).await?;
     import_repository(state, project, link, &preview.commit, entries, true, user_id).await
 }
@@ -77,9 +77,10 @@ pub async fn preview_new_project(
 ) -> Result<Json<ImportPreview>, ApiError> {
     check_rate(&user_id)?;
     let cache_name = format!("preview-{}", Uuid::new_v4());
-    let link = link_for_user(&state, &cache_name, &payload, &user_id).await?;
+    let mut link = link_for_user(&state, &cache_name, &payload, &user_id).await?;
     load_policy(&state).await.check_provider(link.provider)?;
-    let result = preview_import(&state, &user_id, &HashMap::new(), &link, true).await;
+    ensure_host_key(&mut link).await?;
+    let result = preview_import(&state, &user_id, &user_id, &HashMap::new(), &link, true).await;
     remote::forget_cache(&cache_name);
     Ok(Json(result?.0))
 }
@@ -95,6 +96,7 @@ pub async fn import_new_project(
 
     let project_id = Uuid::new_v4().to_string();
     let link = link_for_user(&state, &project_id, &payload.link, &user_id).await?;
+    require_host_key(&link)?;
     load_policy(&state).await.check_provider(link.provider)?;
     check_rate(&user_id)?;
     let _guard = lock_project(&project_id)?;

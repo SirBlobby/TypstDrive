@@ -81,6 +81,81 @@ impl RepoUrl {
         Ok(Self { scheme: scheme.to_string(), text: format!("{scheme}://{authority}"), authority, path: String::new() })
     }
 
+    pub fn is_ssh(&self) -> bool {
+        self.scheme == "ssh"
+    }
+
+    pub fn parse_any(input: &str) -> Result<Self, ApiError> {
+        let trimmed = input.trim();
+        if trimmed.starts_with("ssh://") || (!trimmed.contains("://") && trimmed.contains(':')) {
+            Self::parse_ssh(trimmed)
+        } else {
+            Self::parse(trimmed)
+        }
+    }
+
+    /// These strings later reach `git` and `ssh` command lines, so every part is restricted to a safe alphabet and may not look like an option.
+    pub fn parse_ssh(input: &str) -> Result<Self, ApiError> {
+        let trimmed = input.trim();
+        let bad = || invalid("Use the SSH address of the repository, like git@example.com:owner/repository.git");
+        let (is_url, login, typed_path) = if let Some(rest) = trimmed.strip_prefix("ssh://") {
+            let (login, path) = rest.split_once('/').ok_or_else(bad)?;
+            (true, login, path)
+        } else {
+            let (login, path) = trimmed.split_once(':').ok_or_else(bad)?;
+            (false, login, path)
+        };
+        let (explicit_user, authority) = match login.split_once('@') {
+            Some((user, authority)) => (Some(user), authority),
+            None => (None, login),
+        };
+
+        let user = explicit_user.unwrap_or("git");
+        let user_is_safe = !user.starts_with('-') && !user.is_empty() && user.chars().all(|character| character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-'));
+        if !user_is_safe {
+            return Err(invalid("The SSH address has an unsupported user name"));
+        }
+
+        let host_is_safe = is_safe_authority(authority) && authority.starts_with(|character: char| character.is_ascii_alphanumeric() || character == '[');
+        if !host_is_safe {
+            return Err(invalid("The repository address has an unsupported host name"));
+        }
+        // Brackets only wrap an IPv6 address and an unbracketed host has at most one colon (the port), so git and TypstDrive read the same host.
+        let bad_host = || invalid("The repository address has an unsupported host name");
+        let (host, port) = if let Some(rest) = authority.strip_prefix('[') {
+            let (address, after) = rest.split_once(']').ok_or_else(bad_host)?;
+            if address.parse::<std::net::Ipv6Addr>().is_err() {
+                return Err(bad_host());
+            }
+            let port = if after.is_empty() { None } else { Some(after.strip_prefix(':').ok_or_else(bad_host)?) };
+            (address, port)
+        } else {
+            match authority.split_once(':') {
+                Some((host, port)) => (host, Some(port)),
+                None => (authority, None),
+            }
+        };
+        if (!authority.starts_with('[') && host.contains([':', '[', ']'])) || (!is_url && port.is_some()) {
+            return Err(bad_host());
+        }
+        if let Some(port) = port {
+            let valid_port = port.len() <= 5 && port.chars().all(|character| character.is_ascii_digit()) && port.parse::<u16>().is_ok_and(|port| port > 0);
+            if !valid_port {
+                return Err(invalid("The repository address has an unsupported port"));
+            }
+        }
+
+        let path = typed_path.strip_suffix(".git").unwrap_or(typed_path);
+        let segments_source = if is_url { path } else { path.strip_prefix('/').unwrap_or(path) };
+        if !segments_source.split('/').all(is_safe_segment) {
+            return Err(invalid("The SSH address needs the path of the repository, like git@example.com:owner/repository.git"));
+        }
+
+        let authority = authority.to_ascii_lowercase();
+        let text = if is_url { format!("ssh://{user}@{authority}/{typed_path}") } else { format!("{user}@{authority}:{typed_path}") };
+        Ok(Self { scheme: "ssh".to_string(), authority, path: path.to_string(), text })
+    }
+
     pub fn host_name(&self) -> &str {
         match self.authority.rsplit_once(':') {
             Some((host, port)) if !host.is_empty() && port.chars().all(|character| character.is_ascii_digit()) && !self.authority.ends_with(']') => host,
@@ -92,7 +167,11 @@ impl RepoUrl {
         if self.host_name() != self.authority {
             return self.authority.clone();
         }
-        let port = if self.scheme == "https" { 443 } else { 80 };
+        let port = match self.scheme.as_str() {
+            "https" => 443,
+            "ssh" => 22,
+            _ => 80,
+        };
         format!("{}:{port}", self.authority)
     }
 
@@ -177,6 +256,47 @@ mod tests {
         assert!(RepoUrl::parse("https://github.com/owner").is_err());
         assert!(RepoUrl::parse("https://github.com/owner/../repo").is_err());
         assert!(RepoUrl::parse("https://github.com/owner/repo?x=1").is_err());
+    }
+
+    #[test]
+    fn parses_ssh_addresses() {
+        let scp = RepoUrl::parse_any("git@GitHub.com:owner/repo.git").unwrap();
+        assert!(scp.is_ssh());
+        assert_eq!((scp.authority.as_str(), scp.path.as_str()), ("github.com", "owner/repo"));
+        assert_eq!(scp.text, "git@github.com:owner/repo.git");
+        assert_eq!(scp.host_and_port(), "github.com:22");
+
+        let full = RepoUrl::parse_any("ssh://deploy@git.example.com:2222/srv/paper").unwrap();
+        assert_eq!(full.host_and_port(), "git.example.com:2222");
+        assert_eq!(full.text, "ssh://deploy@git.example.com:2222/srv/paper");
+
+        assert_eq!(RepoUrl::parse_any("example.com:repo.git").unwrap().text, "git@example.com:repo.git");
+        assert_eq!(RepoUrl::parse_any("git@example.com:/abs/repo.git").unwrap().text, "git@example.com:/abs/repo.git");
+        assert!(!RepoUrl::parse_any("https://github.com/a/b").unwrap().is_ssh());
+        assert_eq!(RepoUrl::parse_any("ssh://git@[::1]:2222/r").unwrap().host_and_port(), "[::1]:2222");
+        assert_eq!(RepoUrl::parse_any("ssh://host.example/a/b").unwrap().text, "ssh://git@host.example/a/b");
+    }
+
+    #[test]
+    fn rejects_option_like_ssh_addresses() {
+        for input in [
+            "ssh://-oProxyCommand=x/a/b",
+            "-x@host:repo",
+            "git@-host:repo",
+            "git@host:repo;id",
+            "git@host:my repo",
+            "git@host:../repo",
+            "git'@host:repo",
+            "ssh://git@host:99999/repo",
+            "git@host:",
+            "ssh://git@[-x]/r",
+            "ssh://git@a]b/r",
+            "ssh://git@fe80::1/r",
+            "ssh://git@[]/r",
+            "ssh://git@[a/r",
+        ] {
+            assert!(RepoUrl::parse_any(input).is_err(), "{input}");
+        }
     }
 
     #[test]

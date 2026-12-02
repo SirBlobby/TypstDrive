@@ -13,10 +13,13 @@ mod rate_limit;
 mod remote;
 mod repo_settings;
 mod snapshot;
+pub mod ssh_keys;
 pub mod status;
 mod sync_plan;
 
 use axum::http::StatusCode;
+
+pub use remote::forget_ssh_sessions;
 
 pub type ApiError = (StatusCode, String);
 

@@ -46,6 +46,7 @@
     {:else}
         <GitLinkForm
             genericHostsEnabled={policy.generic_hosts_enabled}
+            sshEnabled={policy.ssh_enabled}
             intro="Create a project from a folder in a Git repository and keep it in sync. Only document sources, bibliographies, images and fonts are copied. Everything else stays in the repository untouched, so large repositories are fine."
             submitLabel="Import project"
             showReplaceOption={false}

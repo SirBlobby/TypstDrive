@@ -61,6 +61,9 @@
         <SettingsRow label="Other Git servers" description="Allow repositories outside GitHub and GitLab, such as Gitea, Forgejo or Codeberg. Needs git installed on the server.">
             <ToggleSwitch label="Other Git servers" bind:checked={policy.generic_hosts_enabled} />
         </SettingsRow>
+        <SettingsRow label="SSH" description="Allows linking repositories over SSH with keys TypstDrive creates for each person.">
+            <ToggleSwitch label="SSH" bind:checked={policy.ssh_enabled} />
+        </SettingsRow>
         {#snippet footer()}
             {#if message}
                 <p class="mr-auto text-xs font-medium {message.kind === 'success' ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}">{message.text}</p>

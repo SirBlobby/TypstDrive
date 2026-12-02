@@ -83,6 +83,7 @@ async fn main() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     let db = db::init_db().await;
+    git::forget_ssh_sessions();
     compile::compiler::spawn_cache_eviction();
     tokio::task::spawn_blocking(compile::preview::store::init);
 
