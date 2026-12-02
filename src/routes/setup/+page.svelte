@@ -54,9 +54,7 @@
 <div class="min-h-screen flex items-center justify-center px-4 py-16 bg-[var(--color-surface-muted)]">
     <div class="w-full max-w-md">
         <div class="text-center mb-8">
-            <div class="inline-flex items-center justify-center w-24 h-24 rounded-2xl bg-[var(--color-accent)] text-white mb-4 shadow-lg">
-                <img src="/favicon.png" alt="Typserif" class="h-14 w-14" />
-            </div>
+            <img src="/favicon.png" alt="Typserif" class="mx-auto mb-4 h-24 w-24" />
             <h1 class="text-3xl font-bold text-[var(--color-ink)]">Welcome to Typserif</h1>
             <p class="mt-2 text-[var(--color-ink-muted)]">Create your admin account to get started.</p>
         </div>

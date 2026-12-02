@@ -1,7 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
-    import { brandingStore, logoUrl, PROJECT_URL } from '#lib/ts/themes/branding';
+    import SiteLogo from '#lib/components/SiteLogo.svelte';
+    import { brandingStore, PROJECT_URL } from '#lib/ts/themes/branding';
     import { fetchServerInfo, type ServerInfo } from '#lib/ts/site/server-info';
     import SettingsHeader from '#lib/components/settings/SettingsHeader.svelte';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
@@ -47,9 +48,7 @@
 <div class="space-y-6">
     <SettingsCard>
         <div class="flex items-center gap-4 px-5 py-4">
-            <span class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--color-accent)]">
-                <img src={logoUrl($brandingStore)} alt={$brandingStore.site_name} class="h-10 w-10 object-contain" />
-            </span>
+            <SiteLogo boxClass="h-14 w-14 rounded-md" imageClass="h-10 w-10" />
             <div class="min-w-0">
                 <p class="truncate text-base font-semibold text-[var(--color-ink)]">{$brandingStore.site_name}</p>
                 <p class="text-sm text-[var(--color-ink-muted)]">Powered by Typserif, a collaborative Typst editor and document manager with basic LaTeX support.</p>

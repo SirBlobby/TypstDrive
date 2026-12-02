@@ -1,6 +1,7 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
-    import { brandingStore, logoUrl } from '#lib/ts/themes/branding';
+    import SiteLogo from '#lib/components/SiteLogo.svelte';
+    import { brandingStore } from '#lib/ts/themes/branding';
     import { secondaryButtonClass } from '#lib/ts/ui/settings';
     const imageCropDialog = () => import('#lib/components/ImageCropDialog.svelte');
 
@@ -60,9 +61,7 @@
 </script>
 
 <div class="flex flex-wrap items-center justify-end gap-3">
-    <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--color-accent)]">
-        <img src={logoUrl($brandingStore)} alt="Current logo" class="h-8 w-8 object-contain" />
-    </span>
+    <SiteLogo boxClass="h-12 w-12 rounded-lg" imageClass="h-8 w-8" />
     <div class="flex flex-wrap items-center gap-2">
         <button type="button" onclick={() => fileInput.click()} disabled={busy} class={secondaryButtonClass}>
             <Icon icon="mdi:upload" class="text-base" />

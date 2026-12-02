@@ -4,7 +4,8 @@
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import UserAvatar from '#lib/components/UserAvatar.svelte';
     import { DOCS_URL } from '#lib/ts/site/links';
-    import { brandingStore, logoUrl } from '#lib/ts/themes/branding';
+    import SiteLogo from '#lib/components/SiteLogo.svelte';
+    import { brandingStore } from '#lib/ts/themes/branding';
     import SearchBar from './search/SearchBar.svelte';
     import { emptySearch, type DriveSearch } from '#lib/ts/drive/search';
 
@@ -44,9 +45,7 @@
 
 <nav class="bg-[var(--color-surface)] shadow-sm border-b border-[var(--color-line)] h-14 shrink-0 px-4 flex justify-between items-center gap-4 sticky top-0 z-10 transition-colors duration-200">
     <h1 class="text-lg font-bold text-[var(--color-ink)] flex items-center gap-2 shrink-0">
-        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-accent)]">
-            <img src={logoUrl($brandingStore)} alt={$brandingStore.site_name} class="h-6 w-6 object-contain" />
-        </span>
+        <SiteLogo boxClass="h-9 w-9 rounded-lg" imageClass="h-6 w-6" />
         {$brandingStore.site_name}
     </h1>
 

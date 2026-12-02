@@ -2,7 +2,7 @@
     import type { Snippet } from 'svelte';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import Footer from '#lib/components/Footer.svelte';
-    import { brandingStore, logoUrl } from '#lib/ts/themes/branding';
+    import SiteLogo from '#lib/components/SiteLogo.svelte';
 
     let { title, subtitle, icon, children, footer }: {
         title: string;
@@ -22,9 +22,7 @@
                         <Icon {icon} class="text-3xl" />
                     </div>
                 {:else}
-                    <div class="inline-flex items-center justify-center w-24 h-24 rounded-lg bg-[var(--color-accent)] mb-6 mx-auto shadow-sm">
-                        <img src={logoUrl($brandingStore)} alt={$brandingStore.site_name} class="h-14 w-14 object-contain" />
-                    </div>
+                    <SiteLogo boxClass="mx-auto mb-6 h-24 w-24 rounded-lg" imageClass="h-14 w-14" />
                 {/if}
                 <h2 class="text-3xl font-extrabold tracking-tight text-[var(--color-ink)]">{title}</h2>
                 {#if subtitle}
