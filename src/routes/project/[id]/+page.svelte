@@ -488,7 +488,7 @@
 
 		function handleKeydown(event: KeyboardEvent) {
 			const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
-			if (event.key === 'F' && event.shiftKey && (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) {
+			if (event.key.toLowerCase() === 'f' && event.shiftKey && (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) {
 				event.preventDefault();
 				event.stopPropagation();
 				findInFilesOpen = true;
