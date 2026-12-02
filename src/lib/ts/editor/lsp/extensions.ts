@@ -9,8 +9,12 @@ import {
 import { keymap, ViewPlugin, EditorView } from '@codemirror/view';
 
 function processHoverTooltip(el: HTMLElement) {
-	// Open all links in a new tab
+	// Set safe links to open in a new tab; drop any non-http(s) anchors
 	el.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
+		try {
+			const u = new URL(a.href, location.href);
+			if (u.protocol !== 'https:' && u.protocol !== 'http:') { a.removeAttribute('href'); return; }
+		} catch { a.removeAttribute('href'); return; }
 		a.target = '_blank';
 		a.rel = 'noopener noreferrer';
 	});
@@ -30,12 +34,22 @@ function processHoverTooltip(el: HTMLElement) {
 	}
 	if (!docsAnchor) return;
 
+	// Validate URL scheme before creating the button — drop javascript: and other non-web schemes
+	let safeHref: string;
+	try {
+		const u = new URL(docsAnchor.href, location.href);
+		if (u.protocol !== 'https:' && u.protocol !== 'http:') return;
+		safeHref = u.href;
+	} catch {
+		return;
+	}
+
 	// Build a header bar with the docs button on the right
 	const header = document.createElement('div');
 	header.className = 'cm-lsp-tooltip-header';
 
 	const btn = document.createElement('a');
-	btn.href = docsAnchor.href;
+	btn.href = safeHref;
 	btn.target = '_blank';
 	btn.rel = 'noopener noreferrer';
 	btn.textContent = 'Open docs';
