@@ -91,7 +91,7 @@
 			{/each}
 		</select>
 		<p class="text-xs text-[var(--color-ink-muted)] mb-3">
-			A package under a team's name space belongs to the team, so its members can publish new versions.
+			A package under a team's namespace belongs to the team, so its members can publish new versions.
 		</p>
 	{/if}
 

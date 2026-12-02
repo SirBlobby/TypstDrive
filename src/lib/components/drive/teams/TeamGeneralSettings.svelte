@@ -76,7 +76,7 @@
                     </label>
                     <div>
                         <label class={labelClass}>
-                            Name space
+                            Namespace
                             <span class="mt-1.5 flex items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] focus-within:border-[var(--color-accent)] {namespaceLocked ? 'opacity-60' : ''}">
                                 <span class="pl-3 text-sm font-normal text-[var(--color-ink-muted)]" aria-hidden="true">@</span>
                                 <input

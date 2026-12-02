@@ -16,7 +16,7 @@ pub struct Publisher {
     pub is_team: bool,
 }
 
-/// The accounts whose name space this user may publish under: their own, and every team where they can change content.
+/// The accounts whose namespace this user may publish under: their own, and every team where they can change content.
 pub async fn available(state: &AppState, user_id: &str) -> Result<Vec<Publisher>, ApiError> {
     let (username,) = sqlx::query_as::<_, (String,)>(crate::db::sql("SELECT username FROM users WHERE id = $1"))
         .bind(user_id)
@@ -53,6 +53,6 @@ pub async fn check_can_publish_as(state: &AppState, user_id: &str, account_id: &
     if can_publish {
         Ok(())
     } else {
-        Err((StatusCode::FORBIDDEN, "You cannot publish under that name space".to_string()))
+        Err((StatusCode::FORBIDDEN, "You cannot publish under that namespace".to_string()))
     }
 }

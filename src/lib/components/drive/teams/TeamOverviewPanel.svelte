@@ -53,7 +53,7 @@
             <Icon icon="ph:package" class="block flex-shrink-0 text-lg text-amber-500" />
             <span class="flex-1 text-[var(--color-ink)]">Packages</span>
             <span class="font-medium tabular-nums text-[var(--color-ink)]">{team.overview.packages}</span>
-            <span class="w-20 truncate text-right font-mono text-xs text-[var(--color-ink-muted)]" title="Name space">
+            <span class="w-20 truncate text-right font-mono text-xs text-[var(--color-ink-muted)]" title="Namespace">
                 {team.namespace ? `@${team.namespace}` : ''}
             </span>
         </li>

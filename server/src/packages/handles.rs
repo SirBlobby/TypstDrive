@@ -81,7 +81,7 @@ pub async fn claim(state: &AppState, account_id: &str) -> Result<String, ApiErro
             Err(error) => return Err(internal_error(error)),
         }
     }
-    Err((StatusCode::CONFLICT, "Could not reserve your package name space. Try again.".to_string()))
+    Err((StatusCode::CONFLICT, "Could not reserve your package namespace. Try again.".to_string()))
 }
 
 pub fn clean_handle(requested: &str) -> Result<String, ApiError> {
@@ -89,11 +89,11 @@ pub fn clean_handle(requested: &str) -> Result<String, ApiError> {
     if handle_from_username(&handle).as_deref() != Some(handle.as_str()) {
         return Err((
             StatusCode::BAD_REQUEST,
-            "A name space uses lowercase letters, digits, '-' and '_', starts with a letter and ends with a letter or digit".to_string(),
+            "A namespace uses lowercase letters, digits, '-' and '_', starts with a letter and ends with a letter or digit".to_string(),
         ));
     }
     if is_reserved_handle(&handle) {
-        return Err((StatusCode::CONFLICT, "That name space is reserved".to_string()));
+        return Err((StatusCode::CONFLICT, "That namespace is reserved".to_string()));
     }
     Ok(handle)
 }
@@ -107,18 +107,18 @@ async fn published_package_count(state: &AppState, account_id: &str) -> Result<i
     Ok(count)
 }
 
-/// Validates a requested name space for an account and returns it when it differs from the current one.
-/// The name space is locked once the account has published, because `@old/name` imports would stop resolving.
+/// Validates a requested namespace for an account and returns it when it differs from the current one.
+/// The namespace is locked once the account has published, because `@old/name` imports would stop resolving.
 pub async fn check_change(state: &AppState, account_id: &str, requested: &str) -> Result<Option<String>, ApiError> {
     let handle = clean_handle(requested)?;
     if handle_for(state, account_id).await? == handle {
         return Ok(None);
     }
     if published_package_count(state, account_id).await? > 0 {
-        return Err((StatusCode::CONFLICT, "The name space cannot change after the first package is published".to_string()));
+        return Err((StatusCode::CONFLICT, "The namespace cannot change after the first package is published".to_string()));
     }
     if TakenUsernames::load(state, account_id).await?.contains(&handle) {
-        return Err((StatusCode::CONFLICT, "That name space is taken, reserved or too similar to a username".to_string()));
+        return Err((StatusCode::CONFLICT, "That namespace is taken, reserved or too similar to a username".to_string()));
     }
     Ok(Some(handle))
 }
@@ -137,7 +137,7 @@ pub async fn store(connection: &mut AnyConnection, account_id: &str, handle: &st
     match inserted {
         Ok(_) => Ok(()),
         Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
-            Err((StatusCode::CONFLICT, "That name space was just taken. Choose another one.".to_string()))
+            Err((StatusCode::CONFLICT, "That namespace was just taken. Choose another one.".to_string()))
         }
         Err(error) => Err(internal_error(error)),
     }
@@ -155,7 +155,7 @@ pub async fn claim_for_existing_accounts(state: &AppState) {
     .unwrap_or_default();
     for (account_id,) in accounts {
         if let Err((_, message)) = claim(state, &account_id).await {
-            tracing::warn!("Could not reserve a package name space for {account_id}: {message}");
+            tracing::warn!("Could not reserve a package namespace for {account_id}: {message}");
         }
     }
 }
