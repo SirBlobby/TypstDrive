@@ -1,6 +1,9 @@
+pub mod appearance;
 pub mod brand;
 pub mod messages;
+mod palette;
 mod providers;
+pub mod samples;
 mod templates;
 
 use lettre::message::header::ContentType;

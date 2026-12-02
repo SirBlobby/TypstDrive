@@ -4,6 +4,7 @@
     import { inputClass, primaryButtonClass } from '#lib/ts/ui/settings';
     import { fetchAuthentication, sendTestEmail, type EmailStatus } from '#lib/ts/account/admin-auth';
     import { emailProviderGuides } from '#lib/ts/account/email-providers';
+    import EmailAppearanceCard from './EmailAppearanceCard.svelte';
     import SettingsHeader from '#lib/components/settings/SettingsHeader.svelte';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
     import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
@@ -63,6 +64,8 @@
             <p class="px-5 py-3 text-xs text-[var(--color-danger)]">{status.problem}</p>
         {/if}
     </SettingsCard>
+
+    <EmailAppearanceCard />
 
     <SettingsCard title="Send a test email" description="Leave the address empty to send it to your own email.">
         <form onsubmit={sendTest} class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">

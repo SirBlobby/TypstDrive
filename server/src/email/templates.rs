@@ -1,6 +1,9 @@
 pub const LAYOUT: &str = include_str!("templates/layout.html");
 pub const BUTTON: &str = include_str!("templates/button.html");
 pub const LOGO: &str = include_str!("templates/logo.html");
+pub const CODE: &str = include_str!("templates/code.html");
+pub const SITE_LINE: &str = include_str!("templates/site_line.html");
+pub const DARK_STYLE: &str = include_str!("templates/dark_style.html");
 
 pub struct Template {
     pub html: &'static str,
@@ -42,7 +45,7 @@ pub const OWNERSHIP_OFFERED: Template = Template {
     text: include_str!("templates/ownership_offered.txt"),
 };
 
-pub fn escape_html(text: &str) -> String {
+fn escape_html(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
