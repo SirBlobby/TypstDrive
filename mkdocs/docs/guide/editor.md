@@ -126,10 +126,9 @@ Turn on spell checking in [your settings](settings.md#editor). It only checks yo
 
 ## Keyboard shortcuts
 
-Click **Shortcuts** in the footer to open a reference above the bar. Project and Editor sections list the shortcuts using your platform's labels: Cmd on macOS and Ctrl on Windows/Linux. Editor actions reflect your configured keybinds. Click outside the reference to close it.
+Click **Shortcuts** in the footer to open a reference above the bar. It lists the editor shortcuts, and in a project also the project ones, using your platform's labels: Cmd on macOS and Ctrl on Windows/Linux. Editor actions reflect your configured keybinds. Click outside the reference or press Escape to close it.
 
 When custom branding displays the **Powered by TypstDrive** badge, the Shortcuts button and reference panel move left to make room. They return to the right edge when the badge is hidden.
-
 
 These are the shortcuts out of the box. On a Mac, use ++cmd++ instead of ++ctrl++. You can change most of them in [your settings](settings.md#keybinds).
 

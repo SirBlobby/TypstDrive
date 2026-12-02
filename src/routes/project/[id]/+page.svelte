@@ -615,7 +615,7 @@
 		{/if}
 	</main>
 
-	<DocFooter />
+	<DocFooter inProject />
 </div>
 
 {#if ready && !readOnly}

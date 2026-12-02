@@ -1,30 +1,39 @@
 <script lang="ts">
     import { connectionStatus, documentStatsStore } from '../ts/store';
-    import { currentKeybind } from '../ts/editor/keybinds/keybinds-store';
+    import { keybindsStore } from '../ts/editor/keybinds/keybinds-store';
     import { shortcutText, editShortcuts } from '../ts/editor/keybinds/key-format';
     import { keybindActions } from '../ts/editor/keybinds/keybind-actions';
+
+    let { inProject = false }: { inProject?: boolean } = $props();
 
     let showStatsModal = $state(false);
     let showShortcuts = $state(false);
 
     function toggleModal() { showStatsModal = !showStatsModal; }
 
-    const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-
     const projectShortcuts = [
-        { label: 'File switcher',         keys: [shortcutText('Mod-p')] },
-        { label: 'Find in Files',         keys: [isMac ? 'Cmd+Shift+F' : 'Ctrl+Shift+F'] },
-        { label: 'Slash commands',        keys: ['/'] },
+        { label: 'File switcher', key: shortcutText('Mod-p') },
+        { label: 'Find in Files', key: shortcutText('Mod-Shift-f') }
     ];
 
-    const editorShortcuts = [
-        { label: 'Undo',                  keys: [shortcutText(editShortcuts.undo)] },
-        { label: 'Redo',                  keys: [shortcutText(editShortcuts.redo)] },
-        ...keybindActions.map((a) => ({ label: a.label, keys: [shortcutText(currentKeybind(a.id))] })),
-    ];
+    let editorShortcuts = $derived([
+        { label: 'Slash commands', key: '/' },
+        { label: 'Undo', key: shortcutText(editShortcuts.undo) },
+        { label: 'Redo', key: shortcutText(editShortcuts.redo) },
+        ...keybindActions.map((action) => ({ label: action.label, key: shortcutText($keybindsStore[action.id]) }))
+    ]);
+
+    let shortcutSections = $derived([
+        ...(inProject ? [{ title: 'Project', shortcuts: projectShortcuts }] : []),
+        { title: 'Editor', shortcuts: editorShortcuts }
+    ]);
+
+    function closeOnEscape(event: KeyboardEvent) {
+        if (event.key === 'Escape') showShortcuts = false;
+    }
 </script>
 
-<svelte:window onclick={() => { showShortcuts = false; }} />
+<svelte:window onclick={() => { showShortcuts = false; }} onkeydown={closeOnEscape} />
 
 <div class="h-8 border-t border-[var(--theme-border)] bg-[var(--theme-bg)] flex items-center justify-between px-4 text-xs text-[var(--theme-text)] select-none z-[60] relative">
     <div class="flex items-center gap-4">
@@ -61,28 +70,16 @@
                 class="absolute bottom-full right-0 mb-2 w-72 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-xl text-xs"
                 onclick={(e) => e.stopPropagation()}
             >
-                <p class="px-3 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">Project</p>
-                {#each projectShortcuts as s}
-                    <div class="flex items-center justify-between px-3 py-0.5">
-                        <span class="text-[var(--color-ink-muted)]">{s.label}</span>
-                        <span class="flex gap-1">
-                            {#each s.keys as key}
-                                <kbd class="rounded border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-ink)]">{key}</kbd>
-                            {/each}
-                        </span>
-                    </div>
-                {/each}
-                <div class="h-px bg-[var(--color-line)] my-1.5 mx-3"></div>
-                <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">Editor</p>
-                {#each editorShortcuts as s}
-                    <div class="flex items-center justify-between px-3 py-0.5">
-                        <span class="text-[var(--color-ink-muted)]">{s.label}</span>
-                        <span class="flex gap-1">
-                            {#each s.keys as key}
-                                <kbd class="rounded border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-ink)]">{key}</kbd>
-                            {/each}
-                        </span>
-                    </div>
+                {#each shortcutSections as section (section.title)}
+                    <p class="px-3 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-ink-muted)]">{section.title}</p>
+                    {#each section.shortcuts as shortcut (shortcut.label)}
+                        <div class="flex items-center justify-between px-3 py-0.5">
+                            <span class="text-[var(--color-ink-muted)]">{shortcut.label}</span>
+                            {#if shortcut.key}
+                                <kbd class="rounded border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-ink)]">{shortcut.key}</kbd>
+                            {/if}
+                        </div>
+                    {/each}
                 {/each}
                 <div class="pb-2"></div>
             </div>
