@@ -3,7 +3,7 @@
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import type { ProjectFile } from '#lib/ts/drive/project-tree';
 	import { fuzzyMatch } from '#lib/ts/editor/slash/fuzzy-match';
-	import { closePalette, paletteModeStore, type PaletteMode } from '#lib/ts/editor/palette';
+	import { closePalette, type PaletteMode } from '#lib/ts/editor/palette';
 	import { insertDialogStore } from '#lib/ts/editor/insert-dialog';
 
 	let { files, openTabs, onSelectFile }: {

@@ -2,6 +2,7 @@
 	import { brandingStore } from '#lib/ts/themes/branding';
 	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
+	import { Transaction } from '@codemirror/state';
 	import { page } from '$app/state';
 	import Editor from '#lib/components/Editor.svelte';
 	import Preview from '#lib/components/Preview.svelte';
@@ -51,7 +52,7 @@
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
-	import { paletteOpenStore, openFilePalette, openCommandPalette } from '#lib/ts/editor/palette';
+	import { paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
 
 	const projectId = page.params.id as string;
 
@@ -464,7 +465,24 @@
 			const mod = event.ctrlKey || event.metaKey;
 			if (!mod) return;
 			if (event.key === 'p' && !event.shiftKey) { event.preventDefault(); openFilePalette(); }
-			if (event.key === 'p' && event.shiftKey) { event.preventDefault(); openCommandPalette(); }
+			if (event.key === 'p' && event.shiftKey) {
+				event.preventDefault();
+				const view = get(editorViewStore);
+				if (!view) return;
+				view.focus();
+				const { from, to } = view.state.selection.main;
+				const line = view.state.doc.lineAt(from);
+				const atWordStart = from === line.from || /[\s([{]/.test(view.state.doc.sliceString(from - 1, from));
+				if (!atWordStart || from !== to) {
+					view.dispatch({ changes: { from: line.to, to: line.to, insert: '\n' }, selection: { anchor: line.to + 1 } });
+				}
+				const pos = view.state.selection.main.from;
+				view.dispatch({
+					changes: { from: pos, to: pos, insert: '/' },
+					selection: { anchor: pos + 1 },
+					annotations: Transaction.userEvent.of('input.type')
+				});
+			}
 		}
 		window.addEventListener('keydown', handleGlobalKey);
 
