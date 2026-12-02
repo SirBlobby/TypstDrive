@@ -14,6 +14,7 @@ use typst_kit::downloader::SystemDownloader;
 use typst_kit::packages::SystemPackages;
 
 use crate::compile::fonts::{shared_book, shared_fonts};
+use crate::compile::prepared_files::{PreparedFiles, SourceCache};
 use crate::compile::remote_files::RemoteBudget;
 
 fn shared_library(enable_html: bool) -> &'static typst::utils::LazyHash<Library> {
@@ -29,17 +30,6 @@ fn shared_library(enable_html: bool) -> &'static typst::utils::LazyHash<Library>
     })
 }
 
-fn custom_book(custom_fonts: Vec<typst::text::FontInfo>) -> Option<typst::utils::LazyHash<FontBook>> {
-    if custom_fonts.is_empty() {
-        return None;
-    }
-    let mut book = shared_fonts().book();
-    for info in custom_fonts {
-        book.push(info);
-    }
-    Some(typst::utils::LazyHash::new(book))
-}
-
 pub struct MemoryWorld {
     library: &'static typst::utils::LazyHash<Library>,
     main: FileId,
@@ -49,6 +39,8 @@ pub struct MemoryWorld {
     fonts: Vec<Font>,
     font_file_names: Vec<String>,
     packages: SystemPackages,
+    sources: Mutex<HashMap<FileId, Source>>,
+    previous_sources: SourceCache,
     accessed_paths: Mutex<HashSet<String>>,
     accessed_font_files: Mutex<HashSet<String>>,
     read_outside_input: AtomicBool,
@@ -125,46 +117,23 @@ impl MemoryWorld {
         local_packages: HashMap<String, HashMap<String, Vec<u8>>>,
         enable_html: bool,
     ) -> Self {
-        let files: HashMap<String, Bytes> = files.into_iter().map(|(name, data)| (name, Bytes::new(data))).collect();
-        let local_packages: HashMap<String, HashMap<String, Bytes>> = local_packages
-            .into_iter()
-            .map(|(key, package_files)| (key, package_files.into_iter().map(|(path, data)| (path, Bytes::new(data))).collect()))
-            .collect();
-        let main = project_file_id(&entrypoint).unwrap_or_else(|| project_file_id("main.typ").unwrap());
+        Self::from_prepared(&entrypoint, PreparedFiles::new(files, local_packages), enable_html, SourceCache::default())
+    }
+
+    pub fn from_prepared(entrypoint: &str, prepared: PreparedFiles, enable_html: bool, previous_sources: SourceCache) -> Self {
+        let main = project_file_id(entrypoint).unwrap_or_else(|| project_file_id("main.typ").unwrap());
         let downloader = SystemDownloader::new("TypstDrive (typst-kit)");
-        let packages = SystemPackages::new(downloader);
-
-        let mut custom_fonts = Vec::new();
-        let mut fonts = Vec::new();
-        let mut font_file_names = Vec::new();
-
-        // Add custom fonts from files, registered only by their embedded metadata
-        // so that all variants (Bold, Italic, etc.) resolve correctly under one family name.
-        let mut font_names: Vec<&String> = files
-            .keys()
-            .filter(|name| {
-                let lower = name.to_lowercase();
-                lower.ends_with(".ttf") || lower.ends_with(".otf")
-            })
-            .collect();
-        font_names.sort();
-        for name in font_names {
-            for font in Font::iter(files[name].clone()) {
-                custom_fonts.push(font.info().clone());
-                fonts.push(font);
-                font_file_names.push(name.clone());
-            }
-        }
-
         Self {
             library: shared_library(enable_html),
             main,
-            files,
-            local_packages,
-            custom_book: custom_book(custom_fonts),
-            fonts,
-            font_file_names,
-            packages,
+            files: prepared.files,
+            local_packages: prepared.local_packages,
+            custom_book: prepared.custom_book,
+            fonts: prepared.fonts,
+            font_file_names: prepared.font_file_names,
+            packages: SystemPackages::new(downloader),
+            sources: Mutex::new(HashMap::new()),
+            previous_sources,
             accessed_paths: Mutex::new(HashSet::new()),
             accessed_font_files: Mutex::new(HashSet::new()),
             read_outside_input: AtomicBool::new(false),
@@ -187,15 +156,21 @@ impl MemoryWorld {
         }
     }
 
+    pub fn project_source(&self, path: &str) -> Option<Source> {
+        let id = project_file_id(path)?;
+        let path = project_path(id)?;
+        let is_project_file = remote_url(&path).is_none() && self.files.contains_key(&path);
+        is_project_file.then(|| self.source(id).ok()).flatten()
+    }
+
     fn load_bytes(&self, id: FileId) -> FileResult<Bytes> {
         let path = normalize_path(id.vpath().get_without_slash());
 
         if let VirtualRoot::Package(package) = id.root() {
-            if package.namespace.as_str() == LOCAL_PACKAGE_NAMESPACE {
-                let key = format!("{}:{}", package.name, package.version);
-                return self
-                    .local_packages
-                    .get(&key)
+            let key = format!("{}/{}:{}", package.namespace, package.name, package.version);
+            let server_package = self.local_packages.get(&key);
+            if server_package.is_some() || package.namespace.as_str() == LOCAL_PACKAGE_NAMESPACE {
+                return server_package
                     .and_then(|files| files.get(&path))
                     .cloned()
                     .ok_or_else(|| FileError::NotFound(path.clone().into()));
@@ -246,11 +221,27 @@ impl World for MemoryWorld {
     }
 
     fn source(&self, id: FileId) -> FileResult<Source> {
+        let resolved = self.sources.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).get(&id).cloned();
+        if let Some(source) = resolved {
+            return Ok(source);
+        }
         let data = self.load_bytes(id)?;
-        let text = std::str::from_utf8(&data)
-            .map_err(|_| FileError::InvalidUtf8)?
-            .to_owned();
-        Ok(Source::new(id, text))
+        let mut sources = self.sources.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(source) = sources.get(&id) {
+            return Ok(source.clone());
+        }
+        let text = std::str::from_utf8(&data).map_err(|_| FileError::InvalidUtf8)?;
+        let mut previous_sources = self.previous_sources.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let source = match previous_sources.get(&id).cloned() {
+            Some(mut source) => {
+                source.replace(text);
+                source
+            }
+            None => Source::new(id, text.to_owned()),
+        };
+        previous_sources.insert(id, source.clone());
+        sources.insert(id, source.clone());
+        Ok(source)
     }
 
     fn file(&self, id: FileId) -> FileResult<Bytes> {

@@ -45,7 +45,7 @@
 
 <SettingsHeader
     title="Editor Suggestions"
-    description="Suggestions, hover help, go to definition and live error checking in the Typst editor come from a language server (tinymist) that runs on this server while someone edits."
+    description="Suggestions, hover help and go to definition in the Typst editor come from a language server (tinymist) that runs on this server while someone edits."
     icon="mdi:lightbulb-on-outline"
 />
 

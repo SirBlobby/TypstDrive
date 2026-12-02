@@ -4,14 +4,14 @@ export interface Diagnostic {
 	from?: number;
 	to?: number;
 	file?: string;
+	hints?: string[];
 }
 
-export interface CompileResponse {
-	svgs: (string | null)[] | null;
-	errors: Diagnostic[] | null;
-	stats?: { pages: number; words: number; characters: number; characters_excluding_spaces: number };
-	notes?: (SpeakerNote | null)[];
-	page_hashes?: string[];
+export interface DocumentStats {
+	pages: number;
+	words: number;
+	characters: number;
+	characters_excluding_spaces: number;
 }
 
 export interface SpeakerNote {
@@ -24,71 +24,20 @@ export interface PreviewPages {
 	hashes: string[];
 }
 
-export function assemblePages(res: CompileResponse, held: Map<string, string>): PreviewPages | undefined {
-	if (!res.svgs) return undefined;
-	const hashes = res.page_hashes;
-	if (!hashes || hashes.length !== res.svgs.length) {
-		return res.svgs.every((svg) => svg !== null) ? { svgs: res.svgs as string[], hashes: [] } : undefined;
-	}
-	const svgs: string[] = [];
-	for (let i = 0; i < res.svgs.length; i++) {
-		const svg = res.svgs[i] ?? held.get(hashes[i]);
-		if (svg === undefined) return undefined;
-		svgs.push(svg);
-	}
-	return { svgs, hashes };
-}
-
-const COMPILE_TIMEOUT_MS = 180_000;
-
-export async function compileTypst(text: string, document_id?: string, known_pages?: string[]): Promise<CompileResponse> {
-	const res = await fetch('/api/compile', {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ text, document_id, known_pages }),
-		signal: AbortSignal.timeout(COMPILE_TIMEOUT_MS),
-	});
-	return await res.json();
-}
-
-export async function compileProject(project_id: string, files: Record<string, string>, known_pages?: string[]): Promise<CompileResponse> {
-	const res = await fetch('/api/compile', {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ project_id, files, known_pages }),
-		signal: AbortSignal.timeout(COMPILE_TIMEOUT_MS),
-	});
-	return await res.json();
-}
-
-export type CompileInput = { text: string; document_id?: string } | { project_id: string; files: Record<string, string> };
-
 export interface PagePoint {
 	page: number;
 	x: number;
 	y: number;
 }
 
-export type ClickTarget = { kind: 'source'; path: string; offset: number } | ({ kind: 'page' } & PagePoint);
-
-async function postSync<T>(endpoint: string, body: Record<string, unknown>): Promise<T | null> {
-	const res = await fetch(`/api/sync/${endpoint}`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(body)
-	});
-	return res.ok ? await res.json() : null;
+export interface Caret {
+	page: number;
+	x: number;
+	y: number;
+	height: number;
 }
 
-export async function syncCursor(input: CompileInput, path: string | undefined, offset: number): Promise<PagePoint[]> {
-	const res = await postSync<{ positions: PagePoint[] }>('cursor', { ...input, path, offset });
-	return res?.positions ?? [];
-}
-
-export async function syncClick(input: CompileInput, point: PagePoint): Promise<ClickTarget | null> {
-	const res = await postSync<{ target: ClickTarget | null }>('click', { ...input, ...point });
-	return res?.target ?? null;
-}
+export type ClickTarget = { kind: 'source'; path: string; offset: number; editable: boolean } | ({ kind: 'page' } & PagePoint);
 
 export type ExportFormat = 'pdf' | 'png' | 'svg' | 'html';
 

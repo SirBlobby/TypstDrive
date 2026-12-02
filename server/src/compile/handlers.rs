@@ -43,15 +43,15 @@ pub struct CompileResponse {
 pub const BUSY_MESSAGE: &str = "The server is busy compiling. Try again in a moment.";
 pub const TIMED_OUT_MESSAGE: &str = "Compiling took too long and was stopped. Check the document for loops that never end.";
 
-const MAX_KNOWN_PAGES: usize = 20_000;
+pub(crate) const MAX_KNOWN_PAGES: usize = 20_000;
 
-fn page_hash(svg: &str) -> String {
+pub(crate) fn page_hash(svg: &str) -> String {
     let mut hash = crate::hashing::sha256_hex(svg.as_bytes());
     hash.truncate(32);
     hash
 }
 
-fn is_page_hash(value: &str) -> bool {
+pub(crate) fn is_page_hash(value: &str) -> bool {
     value.len() == 32 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
@@ -83,9 +83,12 @@ pub struct Diagnostic {
     pub to: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hints: Vec<String>,
 }
 
-enum ThumbnailTarget {
+#[derive(Clone)]
+pub enum ThumbnailTarget {
     Document(String),
     Project(String),
 }
@@ -96,24 +99,32 @@ pub(crate) struct CompileSource {
     pub cache_target: Option<String>,
 }
 
+const OUTSIDE_PROJECT_FILE: &str = "@package";
+
+fn diagnostic_file(diagnostic: &typst::diag::SourceDiagnostic) -> Option<String> {
+    let id = diagnostic.span.id()?;
+    Some(crate::compile::world::project_path(id).unwrap_or_else(|| OUTSIDE_PROJECT_FILE.to_string()))
+}
+
 fn map_diagnostics(diagnostics: CompileFailure) -> Vec<Diagnostic> {
     diagnostics
         .into_iter()
         .map(|(diagnostic, range)| Diagnostic {
+            file: diagnostic_file(&diagnostic),
+            hints: diagnostic.hints.iter().map(|hint| hint.v.to_string()).collect(),
             message: diagnostic.message.to_string(),
             severity: format!("{:?}", diagnostic.severity),
             from: range.as_ref().map(|range| range.start),
             to: range.as_ref().map(|range| range.end),
-            file: None,
         })
         .collect()
 }
 
-fn single_error(message: &str) -> Vec<Diagnostic> {
-    vec![Diagnostic { message: message.to_string(), severity: "Error".to_string(), from: None, to: None, file: None }]
+pub(crate) fn single_error(message: &str) -> Vec<Diagnostic> {
+    vec![Diagnostic { message: message.to_string(), severity: "Error".to_string(), from: None, to: None, file: None, hints: Vec::new() }]
 }
 
-fn failure_diagnostics(failure: RenderFailure) -> Vec<Diagnostic> {
+pub(crate) fn failure_diagnostics(failure: RenderFailure) -> Vec<Diagnostic> {
     match failure {
         RenderFailure::Typst(diagnostics) => map_diagnostics(diagnostics),
         RenderFailure::Latex { entrypoint, problems } => problems
@@ -124,6 +135,7 @@ fn failure_diagnostics(failure: RenderFailure) -> Vec<Diagnostic> {
                 from: problem.range.map(|range| range.0),
                 to: problem.range.map(|range| range.1),
                 file: problem.range.and(problem.file),
+                hints: Vec::new(),
             })
             .collect(),
         RenderFailure::Unsupported(message) => single_error(&message),
@@ -174,7 +186,7 @@ pub(crate) async fn compile_input(state: &AppState, payload: &CompileRequest, us
     resolve_source(state, payload, user_id).await.map(|source| source.input)
 }
 
-async fn current_text(state: &AppState, document_id: &str) -> String {
+pub(crate) async fn current_text(state: &AppState, document_id: &str) -> String {
     let room_id = crate::realtime::live_documents::document_room(document_id);
     match crate::realtime::live_documents::live_text(state, &room_id).await {
         Some(text) => text,
@@ -182,7 +194,7 @@ async fn current_text(state: &AppState, document_id: &str) -> String {
     }
 }
 
-async fn save_thumbnail(state: &AppState, target: ThumbnailTarget, thumbnail: &str) {
+pub(crate) async fn save_thumbnail(state: &AppState, target: ThumbnailTarget, thumbnail: &str) {
     let (statement, item_id) = match &target {
         ThumbnailTarget::Document(id) => ("UPDATE documents SET thumbnail_svg = $1 WHERE id = $2", id),
         ThumbnailTarget::Project(id) => ("UPDATE projects SET thumbnail_svg = $1 WHERE id = $2", id),

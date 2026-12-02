@@ -1,15 +1,13 @@
+use crate::compile::positions;
 use crate::compile::speaker_notes::Note;
-use crate::compile::world::{project_file_id, project_path, MemoryWorld, TodayAnswer, UsedResources};
+use crate::compile::world::{MemoryWorld, TodayAnswer, UsedResources};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use typst::diag::{SourceDiagnostic, Warned};
 use typst::format::Complete;
-use typst::introspection::PagedPosition;
-use typst::layout::{Abs, Frame, FrameItem, Point};
+use typst::layout::{Frame, FrameItem};
 use typst::utils::Scalar;
 use typst::model::Document;
-use typst::World;
-use typst_ide::Jump;
 use typst_html::{HtmlDocument, HtmlOptions};
 use typst_layout::PagedDocument;
 use typst_pdf::{pdf, PdfOptions};
@@ -32,7 +30,7 @@ pub struct DocumentStats {
     pub characters_excluding_spaces: usize,
 }
 
-fn extract_stats(doc: &PagedDocument) -> DocumentStats {
+pub(crate) fn extract_stats(doc: &PagedDocument) -> DocumentStats {
     let mut text = String::new();
     let pages = doc.pages().len();
     for page in doc.pages() {
@@ -71,7 +69,7 @@ pub(crate) fn svg_options(doc: &PagedDocument) -> SvgOptions<Complete> {
     requested.resolve(doc.options().get::<SvgFormat>())
 }
 
-fn export_svg_pages(pages: &[typst_layout::Page], options: &SvgOptions<Complete>) -> Vec<String> {
+pub(crate) fn export_svg_pages(pages: &[&typst_layout::Page], options: &SvgOptions<Complete>) -> Vec<String> {
     let threads = std::thread::available_parallelism()
         .map_or(1, |n| n.get())
         .min(8)
@@ -148,22 +146,19 @@ pub struct PagePoint {
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum ClickTarget {
-    Source { path: String, offset: usize },
+    Source { path: String, offset: usize, editable: bool },
     Page(PagePoint),
 }
 
-fn compiled(input: ProjectInput) -> Option<(MemoryWorld, PagedDocument)> {
-    let world = input.into_world(false);
-    let document = typst::compile::<PagedDocument>(&world).output.ok()?;
-    Some((world, document))
+pub struct CompiledDocument {
+    pub world: MemoryWorld,
+    pub document: PagedDocument,
 }
 
-fn page_point(document: &PagedDocument, position: &PagedPosition) -> Option<PagePoint> {
-    let size = document.pages().get(position.page.get() - 1)?.frame.size();
-    if size.x <= Abs::zero() || size.y <= Abs::zero() {
-        return None;
-    }
-    Some(PagePoint { page: position.page.get(), x: position.point.x / size.x, y: position.point.y / size.y })
+fn compiled(input: ProjectInput) -> Option<CompiledDocument> {
+    let world = input.into_world(false);
+    let document = typst::compile::<PagedDocument>(&world).output.ok()?;
+    Some(CompiledDocument { world, document })
 }
 
 pub type CompileFailure = Vec<(SourceDiagnostic, Option<std::ops::Range<usize>>)>;
@@ -228,9 +223,8 @@ pub enum PageOutput<T> {
     Missing { pages: usize },
 }
 
-fn paged_document(input: ProjectInput) -> Result<PagedDocument, CompileFailure> {
-    let world = input.into_world(false);
-    let Warned { output, warnings: _ } = typst::compile::<PagedDocument>(&world);
+pub(crate) fn compile_paged(world: &MemoryWorld) -> Result<PagedDocument, CompileFailure> {
+    let Warned { output, warnings: _ } = typst::compile::<PagedDocument>(world);
     output.map_err(|errors| {
         use typst::WorldExt;
         errors.into_iter().map(|diagnostic| {
@@ -238,6 +232,10 @@ fn paged_document(input: ProjectInput) -> Result<PagedDocument, CompileFailure> 
             (diagnostic, range)
         }).collect()
     })
+}
+
+fn paged_document(input: ProjectInput) -> Result<PagedDocument, CompileFailure> {
+    compile_paged(&input.into_world(false))
 }
 
 pub enum JobError {
@@ -282,72 +280,25 @@ impl TypstCompiler {
         world.used_resources()
     }
 
-    pub fn compile_svg(
-        &self,
-        input: ProjectInput,
-    ) -> Result<Preview, Vec<(SourceDiagnostic, Option<std::ops::Range<usize>>)>> {
+    pub fn compile_svg(&self, input: ProjectInput) -> Result<Preview, CompileFailure> {
         let world = input.into_world(false);
-        match typst::compile::<PagedDocument>(&world) {
-            Warned {
-                output: Ok(doc),
-                warnings: _,
-            } => {
-                let stats = extract_stats(&doc);
-                let options = svg_options(&doc);
-                let svgs = export_svg_pages(doc.pages(), &options);
-                let thumbnail = svgs.first().cloned().unwrap_or_default();
-                let notes = crate::compile::speaker_notes::page_notes(&world, &doc);
-                Ok(Preview { svgs, thumbnail, stats, notes, outside_dependencies: world.outside_dependencies() })
-            }
-            Warned {
-                output: Err(errors),
-                warnings: _,
-            } => {
-                use typst::WorldExt;
-                let diag = errors
-                    .into_iter()
-                    .map(|d| {
-                        let range = world.range(d.span);
-                        (d, range)
-                    })
-                    .collect();
-                Err(diag)
-            }
-        }
+        let document = compile_paged(&world)?;
+        let stats = extract_stats(&document);
+        let options = svg_options(&document);
+        let pages: Vec<&typst_layout::Page> = document.pages().iter().collect();
+        let svgs = export_svg_pages(&pages, &options);
+        let thumbnail = svgs.first().cloned().unwrap_or_default();
+        let notes = crate::compile::speaker_notes::page_notes(&world, &document);
+        Ok(Preview { svgs, thumbnail, stats, notes, outside_dependencies: world.outside_dependencies() })
     }
 
     pub fn cursor_positions(&self, input: ProjectInput, path: &str, utf16_offset: usize) -> Vec<PagePoint> {
-        let Some((world, document)) = compiled(input) else {
-            return Vec::new();
-        };
-        let Some(source) = project_file_id(path).and_then(|id| world.source(id).ok()) else {
-            return Vec::new();
-        };
-        let Some(cursor) = source.lines().utf16_to_byte(utf16_offset) else {
-            return Vec::new();
-        };
-        typst_ide::jump_from_cursor(&document, &source, cursor)
-            .iter()
-            .filter_map(|position| page_point(&document, position))
-            .collect()
+        compiled(input).map_or_else(Vec::new, |compiled| positions::cursor_positions(&compiled.world, &compiled.document, path, utf16_offset))
     }
 
     pub fn click_target(&self, input: ProjectInput, page: usize, x: f64, y: f64) -> Option<ClickTarget> {
-        let (world, document) = compiled(input)?;
-        let size = document.pages().get(page.checked_sub(1)?)?.frame.size();
-        let position = PagedPosition {
-            page: std::num::NonZeroUsize::new(page)?,
-            point: Point::new(size.x * x.clamp(0.0, 1.0), size.y * y.clamp(0.0, 1.0)),
-        };
-        match typst_ide::jump_from_click(&world, &document, &position)? {
-            Jump::File(id, byte) => {
-                let path = project_path(id)?;
-                let offset = world.source(id).ok()?.lines().byte_to_utf16(byte)?;
-                Some(ClickTarget::Source { path, offset })
-            }
-            Jump::Position(target) => page_point(&document, &target).map(ClickTarget::Page),
-            Jump::Url(_) => None,
-        }
+        let compiled = compiled(input)?;
+        positions::click_target(&compiled.world, &compiled.document, page, x, y)
     }
 
     pub fn export_png_page(&self, input: ProjectInput, page_number: usize, scale: f32) -> Result<PageOutput<Vec<u8>>, CompileFailure> {

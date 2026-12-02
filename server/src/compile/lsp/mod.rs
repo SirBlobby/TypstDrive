@@ -26,6 +26,7 @@ use crate::compile::lsp::limits::LspSlot;
 use crate::compile::lsp::packages::{write_packages, LspPackages};
 use crate::packages::imports::{reader_account, PackageFiles};
 use crate::sharing::access::{self, Resource};
+use crate::sharing::live_sessions::{ConnectionLogin, LiveClient};
 use crate::AppState;
 
 const CONTENT_LENGTH_HEADER: &str = "Content-Length: ";
@@ -92,7 +93,17 @@ async fn read_message<R: AsyncReadExt + Unpin>(reader: &mut R) -> Option<String>
     Some(String::from_utf8_lossy(&body).to_string())
 }
 
-async fn bridge(state: AppState, socket: WebSocket, user_id: Option<String>, spec: LspWorkspace, _slot: LspSlot) {
+fn editing_client(login: ConnectionLogin, user_id: Option<String>) -> LiveClient {
+    LiveClient {
+        user_id: login.user_id.or(user_id),
+        device_token_id: None,
+        login_session_id: login.session_id,
+        grants: login.grants,
+        can_edit: true,
+    }
+}
+
+async fn bridge(state: AppState, socket: WebSocket, client: LiveClient, spec: LspWorkspace, _slot: LspSlot) {
     let loaded_package_keys: Vec<String> = spec.packages.keys().cloned().collect();
     let Ok(workspace) = write_workspace(spec.files, spec.packages) else {
         tracing::warn!("Could not prepare a language server workspace");
@@ -128,7 +139,7 @@ async fn bridge(state: AppState, socket: WebSocket, user_id: Option<String>, spe
         return;
     };
 
-    let session = access::register_session(&state, spec.resource, user_id, None, true).await;
+    let session = access::register_session(&state, spec.resource, client).await;
     let (mut ws_sender, mut ws_receiver) = socket.split();
     let guard = std::sync::Arc::new(LspGuard::new(&workspace.root, &workspace.package_path, spec.entry.as_deref()));
     let init_message = serde_json::json!({
@@ -188,6 +199,7 @@ pub async fn lsp_handler(
     Path(id): Path<String>,
     State(state): State<AppState>,
     jar: SignedCookieJar,
+    login: ConnectionLogin,
 ) -> Response {
     if !policy::is_enabled() {
         return turned_off();
@@ -208,7 +220,7 @@ pub async fn lsp_handler(
     let package_account = reader_account(&document.owner_id, role, &user_id);
     let packages = crate::packages::imports::load_imported(&state, &package_account, &[saved_text.as_str()]).await;
     let spec = LspWorkspace { files, packages, package_account, entry: None, resource: Resource::Document(id) };
-    ws.on_upgrade(move |socket| bridge(state, socket, user_id, spec, slot))
+    ws.on_upgrade(move |socket| bridge(state, socket, editing_client(login, user_id), spec, slot))
 }
 
 pub async fn project_lsp_handler(
@@ -216,6 +228,7 @@ pub async fn project_lsp_handler(
     Path(id): Path<String>,
     State(state): State<AppState>,
     jar: SignedCookieJar,
+    login: ConnectionLogin,
 ) -> Response {
     if !policy::is_enabled() {
         return turned_off();
@@ -243,5 +256,5 @@ pub async fn project_lsp_handler(
         entry: Some(input.entrypoint),
         resource: Resource::Project(id),
     };
-    ws.on_upgrade(move |socket| bridge(state, socket, user_id, spec, slot))
+    ws.on_upgrade(move |socket| bridge(state, socket, editing_client(login, user_id), spec, slot))
 }

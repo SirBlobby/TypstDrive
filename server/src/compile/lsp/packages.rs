@@ -5,24 +5,17 @@ use serde_json::Value;
 
 use crate::compile::lsp::{is_safe_name, write_files};
 use crate::compile::lsp::documents::OpenDocuments;
-use crate::compile::world::LOCAL_PACKAGE_NAMESPACE;
-use crate::packages::imports::{imported_packages, load_imported, PackageFiles};
+use crate::packages::imports::{imported_packages, load_packages, PackageFiles, PackageImport};
 use crate::AppState;
 
 const MAX_LOOKUPS: usize = 200;
-
-type PackageSpec = (String, String);
 
 pub struct LspPackages {
     state: AppState,
     account_id: String,
     package_path: PathBuf,
     documents: OpenDocuments,
-    looked_up: HashSet<PackageSpec>,
-}
-
-fn package_spec(key: &str) -> Option<PackageSpec> {
-    key.split_once(':').map(|(name, version)| (name.to_string(), version.to_string()))
+    looked_up: HashSet<PackageImport>,
 }
 
 fn is_full_version(version: &str) -> bool {
@@ -32,13 +25,14 @@ fn is_full_version(version: &str) -> bool {
 
 pub fn write_packages(package_path: &Path, packages: PackageFiles) {
     for (key, package_files) in packages {
-        let Some((name, version)) = key.split_once(':') else {
+        let Some(package) = PackageImport::from_key(&key) else {
             continue;
         };
-        if !is_safe_name(name) || !is_safe_name(version) || name.contains('/') || version.contains('/') {
+        let folders = [&package.namespace, &package.name, &package.version];
+        if folders.iter().any(|folder| !is_safe_name(folder) || folder.contains('/')) {
             continue;
         }
-        write_files(&package_path.join(LOCAL_PACKAGE_NAMESPACE).join(name).join(version), package_files);
+        write_files(&package_path.join(&package.namespace).join(&package.name).join(&package.version), package_files);
     }
 }
 
@@ -49,7 +43,7 @@ impl LspPackages {
             account_id,
             package_path,
             documents: OpenDocuments::default(),
-            looked_up: loaded_keys.iter().filter_map(|key| package_spec(key)).collect(),
+            looked_up: loaded_keys.iter().filter_map(|key| PackageImport::from_key(key)).collect(),
         }
     }
 
@@ -60,23 +54,18 @@ impl LspPackages {
         let Some(text) = self.documents.apply(&value) else {
             return;
         };
-        let new_imports: HashSet<PackageSpec> = imported_packages(text)
+        let new_imports: HashSet<PackageImport> = imported_packages(text)
             .into_iter()
-            .filter(|(_, version)| is_full_version(version))
-            .filter(|spec| !self.looked_up.contains(spec))
+            .filter(|package| is_full_version(&package.version))
+            .filter(|package| !self.looked_up.contains(package))
             .collect();
         if new_imports.is_empty() || self.looked_up.len() >= MAX_LOOKUPS {
             return;
         }
 
-        let import_texts: Vec<String> = new_imports
-            .iter()
-            .map(|(name, version)| format!("@{LOCAL_PACKAGE_NAMESPACE}/{name}:{version}"))
-            .collect();
-        self.looked_up.extend(new_imports);
-        let import_refs: Vec<&str> = import_texts.iter().map(String::as_str).collect();
-        let packages = load_imported(&self.state, &self.account_id, &import_refs).await;
-        self.looked_up.extend(packages.keys().filter_map(|key| package_spec(key)));
+        self.looked_up.extend(new_imports.iter().cloned());
+        let packages = load_packages(&self.state, &self.account_id, new_imports.into_iter().collect()).await;
+        self.looked_up.extend(packages.keys().filter_map(|key| PackageImport::from_key(key)));
         write_packages(&self.package_path, packages);
     }
 }

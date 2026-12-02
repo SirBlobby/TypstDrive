@@ -1,6 +1,6 @@
 export type PerformancePeriod = '1h' | '6h' | '24h';
 
-export type TimingKey = 'page_load' | 'api_request' | 'typst_compile' | 'latex_compile';
+export type TimingKey = 'page_load' | 'api_request' | 'typst_compile' | 'latex_compile' | 'live_preview_update' | 'live_preview_load' | 'live_preview_draw';
 
 export interface TimingPoint {
     time: number;
@@ -75,6 +75,24 @@ export const TIMING_DETAILS: { key: TimingKey; title: string; description: strin
         title: 'LaTeX compiles',
         description: 'Time Tectonic takes to compile LaTeX documents. Failures are documents with errors or compiles that were stopped.',
         icon: 'mdi:sigma'
+    },
+    {
+        key: 'live_preview_update',
+        title: 'Live preview updates',
+        description: 'Time from the start of a live preview update until its result is ready to send, including the two steps below. Failures are documents with errors.',
+        icon: 'mdi:lightning-bolt-outline'
+    },
+    {
+        key: 'live_preview_load',
+        title: 'Live preview: loading files',
+        description: 'Time spent reading the text, files and packages for a live preview update. Most updates reuse what is already loaded.',
+        icon: 'mdi:database-outline'
+    },
+    {
+        key: 'live_preview_draw',
+        title: 'Live preview: drawing pages',
+        description: 'Time spent drawing the pages that changed in a Typst live preview update.',
+        icon: 'mdi:draw'
     }
 ];
 

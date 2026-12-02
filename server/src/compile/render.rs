@@ -168,9 +168,15 @@ async fn run_typst<T: Send + 'static>(input: ProjectInput, job: TypstWork<T>, ti
     .await;
     match outcome {
         Ok(result) => result.map_err(RenderFailure::Typst),
-        Err(JobError::Busy) => Err(RenderFailure::Busy),
-        Err(JobError::TimedOut) => Err(RenderFailure::TimedOut),
-        Err(JobError::Failed) => Err(RenderFailure::Stopped),
+        Err(error) => Err(job_failure(error)),
+    }
+}
+
+pub fn job_failure(error: JobError) -> RenderFailure {
+    match error {
+        JobError::Busy => RenderFailure::Busy,
+        JobError::TimedOut => RenderFailure::TimedOut,
+        JobError::Failed => RenderFailure::Stopped,
     }
 }
 
