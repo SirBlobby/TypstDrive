@@ -143,13 +143,56 @@ async fn main() {
     let app = routes::build_router(state);
 
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".to_string());
-    let addr = format!("0.0.0.0:{}", port);
-    let listener = tokio::net::TcpListener::bind(&addr)
-        .await
-        .unwrap();
+    let (listener, addr) = bind_listener(&port).await;
     tracing::info!("Server listening on http://{}", addr);
     axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>())
         .await
         .unwrap();
 }
 
+// HOST picks the listen address. Without it, listen on [::], which on Linux also
+// accepts IPv4, so IPv6-only and dual-stack networks work too. Hosts with IPv6
+// turned off cannot bind [::] and fall back to 0.0.0.0.
+async fn bind_listener(port: &str) -> (tokio::net::TcpListener, String) {
+    if let Some(host) = std::env::var("HOST").ok().filter(|host| !host.trim().is_empty()) {
+        let addr = listen_address(host.trim(), port);
+        let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
+        return (listener, addr);
+    }
+
+    let dual_stack = listen_address("::", port);
+    match tokio::net::TcpListener::bind(&dual_stack).await {
+        Ok(listener) => (listener, dual_stack),
+        Err(error) => {
+            tracing::warn!("Could not listen on {}: {}. Falling back to IPv4 only.", dual_stack, error);
+            let ipv4 = listen_address("0.0.0.0", port);
+            let listener = tokio::net::TcpListener::bind(&ipv4).await.unwrap();
+            (listener, ipv4)
+        }
+    }
+}
+
+fn listen_address(host: &str, port: &str) -> String {
+    if host.contains(':') && !host.starts_with('[') {
+        format!("[{}]:{}", host, port)
+    } else {
+        format!("{}:{}", host, port)
+    }
+}
+
+#[cfg(test)]
+mod listen_address_tests {
+    use super::listen_address;
+
+    #[test]
+    fn brackets_ipv6_hosts() {
+        assert_eq!(listen_address("::", "3000"), "[::]:3000");
+        assert_eq!(listen_address("[::1]", "3000"), "[::1]:3000");
+    }
+
+    #[test]
+    fn keeps_ipv4_and_names() {
+        assert_eq!(listen_address("0.0.0.0", "3000"), "0.0.0.0:3000");
+        assert_eq!(listen_address("localhost", "3000"), "localhost:3000");
+    }
+}
