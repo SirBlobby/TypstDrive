@@ -18,10 +18,11 @@
     import { goto } from '$app/navigation';
     import { formatBytes } from '#lib/ts/ui/settings';
     import { activeTeamStore } from '#lib/ts/account/workspace';
+    import { userStore } from '#lib/ts/account/auth';
 
     let { collapsed }: { collapsed: boolean } = $props();
 
-    const workspaceKey = get(activeTeamStore)?.id ?? 'personal';
+    const workspaceKey = `${get(userStore)?.id}:${get(activeTeamStore)?.id ?? 'personal'}`;
     let stats = $state<StorageStats | null>(statsCache.get(workspaceKey) ?? null);
     let loadFailed = $state(false);
 
