@@ -43,9 +43,9 @@ The project editor has the same formatting tools, page settings, preview, view m
 
 ## Find in Files
 
-Choose **File > Find in Files**, or press **Cmd+Shift+F** on macOS or **Ctrl+Shift+F** on Windows/Linux, to search all open text files at once. The search panel replaces the file tree. Type at least two characters to show matches grouped by file, with their line numbers.
+Choose **Find in Files** from the editor's slash commands, choose **File > Find in Files**, or press **Cmd+Shift+F** on macOS or **Ctrl+Shift+F** on Windows/Linux to search all project text files. A floating search palette opens near the top of the window, including when the file tree is collapsed. The editor stays visible without dimming or blur, and typing stays inside the search field.
 
-Click a result to open its file, jump to the match, and highlight the search term in the editor. Press Escape or use the close button to return to the file tree.
+Type at least two characters to show compact matches grouped by file, with their line numbers. The palette grows with its results up to a maximum height, then scrolls; an empty search stays compact. Use the arrow keys and Enter, or click a result, to close the palette, open its file, jump to the match, and highlight the search term in the editor. Press Escape, click outside the palette, or use its close button to dismiss it.
 
 ## Version history
 

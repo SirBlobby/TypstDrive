@@ -350,6 +350,7 @@
 			openPageSettings: directEditing && !isLatexFile ? () => (isPageSettingsOpen = true) : undefined,
 			openCitations: canEdit ? () => (showCitations = true) : undefined,
 			openInfo: () => (showInfoModal = true),
+			openFindInFiles: onFindInFiles,
 			openGit: canEdit && $userStore ? () => (showGit = true) : undefined,
 			makeCopy: $userStore ? makeCopy : undefined,
 			rename: canEdit ? () => { renameName = projectName; showRenameModal = true; } : undefined,

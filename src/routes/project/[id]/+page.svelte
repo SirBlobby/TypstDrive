@@ -50,7 +50,7 @@
 	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
-	import FindInFilesPanel from '#lib/components/project/FindInFilesPanel.svelte';
+	import FindInFilesPalette from '#lib/components/project/FindInFilesPalette.svelte';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 
 	const projectId = page.params.id as string;
@@ -532,27 +532,23 @@
 			</aside>
 		{:else}
 			<aside class="w-56 flex-shrink-0 hidden md:flex flex-col h-full overflow-hidden">
-				{#if findInFilesOpen}
-					<FindInFilesPanel openFiles={openFiles()} onReveal={revealInOpenFile} onClose={() => (findInFilesOpen = false)} />
-				{:else}
-					<FileTree
-						{files}
-						activeFileId={previewFile?.id ?? activeFileId}
-						{entrypoint}
-						readOnly={!canEdit}
-						presence={$filePresenceStore}
-						onSelect={selectFile}
-						onCreate={createFile}
-						onCreateFolder={createFolder}
-						onUpload={uploadFiles}
-						onRename={renameFile}
-						onDelete={deleteFile}
-						onRenameFolder={renameFolder}
-						onDeleteFolder={deleteFolder}
-						onSetEntry={setEntry}
-						onCollapse={() => fileTreeCollapsedStore.set(true)}
-					/>
-				{/if}
+				<FileTree
+					{files}
+					activeFileId={previewFile?.id ?? activeFileId}
+					{entrypoint}
+					readOnly={!canEdit}
+					presence={$filePresenceStore}
+					onSelect={selectFile}
+					onCreate={createFile}
+					onCreateFolder={createFolder}
+					onUpload={uploadFiles}
+					onRename={renameFile}
+					onDelete={deleteFile}
+					onRenameFolder={renameFolder}
+					onDeleteFolder={deleteFolder}
+					onSetEntry={setEntry}
+					onCollapse={() => fileTreeCollapsedStore.set(true)}
+				/>
 			</aside>
 		{/if}
 
@@ -617,6 +613,10 @@
 {#if ready && !readOnly}
 	<EditorContextMenu canComment={!readOnly} />
 	<SlashCommandPalette />
+{/if}
+
+{#if findInFilesOpen}
+	<FindInFilesPalette openFiles={openFiles()} onReveal={revealInOpenFile} onClose={() => (findInFilesOpen = false)} />
 {/if}
 
 {#if showPublish}
