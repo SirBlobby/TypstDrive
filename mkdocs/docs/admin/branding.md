@@ -10,7 +10,7 @@ Make Typserif look like your own in **Site Settings → Appearance → Branding*
 | Accent color | Theme color | One color for buttons and highlights for everyone. Leave it on the theme color to follow each person's chosen theme. |
 | Sign-in message | Empty | A short note on the sign-in page, such as who to contact for an account. Up to 300 characters. |
 
-**Use defaults** puts everything back. A site name that was still the old default, TypstDrive, changes to Typserif when the server is updated.
+**Use defaults** puts everything back.
 
 Emails sent by the server use the same site name, accent color and logo. Their other colors come from the [email theme](../self-hosting/email.md#email-theme).
 

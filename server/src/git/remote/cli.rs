@@ -445,7 +445,7 @@ mod tests {
         own.ssh.as_mut().unwrap().caller_is_key_user = true;
         let (status, message) = failure(stderr, &own);
         assert_eq!(status, StatusCode::FORBIDDEN);
-        assert_eq!(message, "The Git server did not accept your Typserif SSH key. Add it to your account on the Git server; you find it in Settings, Git.");
+        assert_eq!(message, "The Git server did not accept your TypstDrive SSH key. Add it to your account on the Git server; you find it in Settings, Git.");
     }
 
     #[test]

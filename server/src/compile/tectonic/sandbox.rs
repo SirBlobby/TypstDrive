@@ -125,7 +125,7 @@ fn require_private_directory(path: &Path) -> Result<(), String> {
         return Err(format!("{} must be a real folder, not a link", path.display()));
     }
     if metadata.uid() != effective_user() {
-        return Err(format!("{} must be owned by the user running Typserif", path.display()));
+        return Err(format!("{} must be owned by the user running TypstDrive", path.display()));
     }
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).map_err(|error| io_error("Could not set folder permissions", error))
 }
@@ -250,7 +250,7 @@ async fn check_launch(mut sandbox: Sandbox) -> Result<Sandbox, String> {
         let detail = finished.output.lines().next().unwrap_or("no output").to_string();
         let hint = match sandbox.mode {
             SandboxMode::Chroot => "the container needs the CHOWN, SETUID, SETGID and SYS_CHROOT capabilities",
-            SandboxMode::UserNamespace => "this system does not allow unprivileged user namespaces; run Typserif as root in Docker",
+            SandboxMode::UserNamespace => "this system does not allow unprivileged user namespaces; run TypstDrive as root in Docker",
             SandboxMode::Unsandboxed => "check that tectonic runs on this system",
         };
         return Err(format!("tectonic did not start in the sandbox ({detail}); {hint}"));

@@ -8,10 +8,6 @@ Typserif uses the open-source [Typst compiler](https://github.com/typst/typst) t
 
 If something goes wrong in Typserif, please report it on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues), not to the Typst team. For questions and ideas, join the [Typserif Discord](https://discord.gg/gRsKdTYj7A).
 
-## The name
-
-Typserif was called TypstDrive up to version 2.3.3. The GitHub repository, the Docker image and the address of this site still use the old name, and existing installs update as usual. Settings, database names and `@typstdrive` package imports keep working.
-
 ## Who makes it
 
 Typserif is written and maintained by SirBlobby. The source code is on [GitHub](https://github.com/SirBlobby/TypstDrive).

@@ -11,7 +11,7 @@
         { label: 'Typst Documentation', url: 'https://typst.app/docs/', icon: 'mdi:book-open-page-variant-outline' },
         { label: 'Typst Universe', url: 'https://typst.app/universe/', icon: 'mdi:earth' },
         { label: 'Tectonic, used for LaTeX documents', url: 'https://tectonic-typesetting.github.io/', icon: 'mdi:sigma' },
-        { label: 'Typserif Documentation', url: 'https://sirblobby.github.io/TypstDrive/', icon: 'mdi:file-document-multiple-outline' },
+        { label: 'TypstDrive Documentation', url: 'https://sirblobby.github.io/TypstDrive/', icon: 'mdi:file-document-multiple-outline' },
         { label: 'GitHub Repository', url: PROJECT_URL, icon: 'mdi:github' },
         { label: 'Report an Issue', url: `${PROJECT_URL}/issues`, icon: 'mdi:bug-outline' }
     ];
@@ -52,7 +52,7 @@
             </span>
             <div class="min-w-0">
                 <p class="truncate text-base font-semibold text-[var(--color-ink)]">{$brandingStore.site_name}</p>
-                <p class="text-sm text-[var(--color-ink-muted)]">Powered by Typserif, a collaborative Typst editor and document manager with basic LaTeX support.</p>
+                <p class="text-sm text-[var(--color-ink-muted)]">Powered by TypstDrive, a collaborative Typst editor and document manager with basic LaTeX support.</p>
             </div>
         </div>
         {#if loadError}
@@ -82,7 +82,7 @@
     </SettingsCard>
 
     <p class="text-xs leading-relaxed text-[var(--color-ink-muted)]">
-        Typserif is a community application and is not affiliated with, endorsed by, or supported by the official Typst project. The Typst links above open the official Typst website in a new tab.
+        TypstDrive is a community application and is not affiliated with, endorsed by, or supported by the official Typst project. The Typst links above open the official Typst website in a new tab.
         LaTeX documents are compiled with Tectonic, which downloads the LaTeX packages a document uses the first time it needs them, so the server needs internet access.
     </p>
 </div>

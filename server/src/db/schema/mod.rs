@@ -124,7 +124,6 @@ pub const BACKFILLS: &[Backfill] = &[
     Backfill { since_version: 24, statement: "UPDATE site_settings SET setting_key = 'public_links.pdf_enabled' WHERE setting_key = 'pdf_links.enabled'" },
     Backfill { since_version: 24, statement: "UPDATE site_settings SET setting_key = 'public_links.max_per_user' WHERE setting_key = 'pdf_links.max_per_user'" },
     Backfill { since_version: 24, statement: "UPDATE audit_log SET action = REPLACE(action, 'pdf_links', 'public_links') WHERE action LIKE '%pdf_links%'" },
-    Backfill { since_version: 29, statement: "DELETE FROM site_settings WHERE setting_key = 'branding.site_name' AND setting_value = 'TypstDrive'" },
 ];
 
 pub const TABLE_RENAMES: &[(&str, &str)] = &[("pdf_links", "public_links")];

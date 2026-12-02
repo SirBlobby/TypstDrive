@@ -79,7 +79,7 @@ COPY --from=backend-builder /app/server-binary /app/server
 # S3_PREFIX            Folder inside the bucket (default: typstdrive)
 # S3_VIRTUAL_HOSTED_STYLE  Set to "true" for bucket.host style URLs
 # OBJECT_CACHE_MB      Memory cache for files read from object storage (default: 256)
-# PUBLIC_URL           Address people use to open Typserif. Needed for single sign-on and email links.
+# PUBLIC_URL           Address people use to open TypstDrive. Needed for single sign-on and email links.
 # TRUST_PROXY_HEADERS  Set to "true" behind a reverse proxy to read X-Forwarded-For
 # GIT_CACHE_DIR        Disposable partial clones for Git servers other than GitHub and GitLab
 # SMTP_PROVIDER        "google" fills in the Gmail server and port

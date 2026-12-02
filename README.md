@@ -23,8 +23,6 @@ Typserif is a self-hosted place to write, organize and share [Typst](https://typ
 > [!NOTE]
 > Typserif is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler, and links to Typst documentation and Typst Universe open the official Typst website. Please report problems on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
 
-Typserif was called TypstDrive up to version 2.3.3. The repository, the Docker image and the documentation address still use the old name, and existing installs update as usual.
-
 Questions and ideas are welcome on the [Typserif Discord](https://discord.gg/gRsKdTYj7A).
 
 Full documentation, including a user guide, self-hosting, administration and the API reference, is at **[sirblobby.github.io/TypstDrive](https://sirblobby.github.io/TypstDrive/)**.

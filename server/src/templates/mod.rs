@@ -18,7 +18,7 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 fn http_agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
         .timeout(REQUEST_TIMEOUT)
-        .user_agent("Typserif (templates)")
+        .user_agent("TypstDrive (templates)")
         .build()
 }
 
