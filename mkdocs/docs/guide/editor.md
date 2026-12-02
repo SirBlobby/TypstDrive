@@ -87,10 +87,14 @@ The **Insert** button adds things at the cursor:
 | Item | What it does |
 |---|---|
 | Image | Search the images in your drive (and, in a project, the project's own images), or upload a new one with the button, by dropping it in, or by pasting it. Picking a drive image in a project copies it into the project. Type to search, use the arrow keys to pick, and press ++enter++ to insert. |
-| Table | Choose how many rows and columns, with an optional header row. |
+| Table | Choose how many rows and columns, with an optional header row and caption. |
 | Document | Include another document you own or that is shared with you. |
 | Symbol | Search math and text symbols by name, such as "arrow" or "alpha". |
 | Emoji | Search emoji by name. |
+
+In a Typst file, the image and table dialogs have an optional **Caption** field. A caption wraps the insert in a figure; leaving it empty inserts the image or table on its own. The project toolbar also has an **Insert table** button.
+
+In a project, inserted image paths are relative to the open file. For example, inserting an image stored as images/plot.png while editing chapters/intro.typ uses ../images/plot.png.
 
 ## Slash commands
 
