@@ -105,7 +105,7 @@ fn lock_down_child(setup: &ChildSetup) -> io::Result<()> {
             enter_jail(setup)?;
         }
         #[cfg(not(target_os = "linux"))]
-        SandboxMode::UserNamespace => {}
+        SandboxMode::UserNamespace => unreachable!("UserNamespace is Linux-only and choose_mode never returns it on other targets"),
         SandboxMode::Unsandboxed => {}
     }
     #[cfg(target_os = "linux")]
