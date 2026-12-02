@@ -43,7 +43,7 @@ Inline files are added on top of your account's uploaded fonts and the uploaded 
 
 ## Rendering stored items
 
-Keys with the `render` scope can also render a document or project that is already stored in TypstDrive:
+Keys with the `render` scope can also render a document or project that is already stored in Typserif:
 
 | Method | Endpoint | Renders |
 |---|---|---|

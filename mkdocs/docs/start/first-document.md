@@ -4,10 +4,10 @@ This page takes you from a new account to a finished, shared PDF.
 
 ## 1. Sign in
 
-Open the address of your TypstDrive server in a browser. If you do not have an account yet, choose **Sign up**. Depending on how the server is set up, you may also see buttons to sign in with Google, GitHub or your organization, or an option to get a sign-in code by email.
+Open the address of your Typserif server in a browser. If you do not have an account yet, choose **Sign up**. Depending on how the server is set up, you may also see buttons to sign in with Google, GitHub or your organization, or an option to get a sign-in code by email.
 
 !!! tip "Running your own server?"
-    The very first person to open a new TypstDrive server creates the administrator account on a setup page. See [Install with Docker](../self-hosting/install.md).
+    The very first person to open a new Typserif server creates the administrator account on a setup page. See [Install with Docker](../self-hosting/install.md).
 
 ## 2. Create a document
 

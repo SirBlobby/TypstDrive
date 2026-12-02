@@ -17,7 +17,7 @@ Viewers and suggesters truly cannot change the document or project. The server i
 
 ## Sharing with people
 
-Type the email address of someone's TypstDrive account, choose a role, and add them. They find the item under **Shared** in their drive, and get an email with a link to it when the server has [email](../self-hosting/email.md) set up. Change or remove their role from the same dialog at any time.
+Type the email address of someone's Typserif account, choose a role, and add them. They find the item under **Shared** in their drive, and get an email with a link to it when the server has [email](../self-hosting/email.md) set up. Change or remove their role from the same dialog at any time.
 
 ## Share links
 

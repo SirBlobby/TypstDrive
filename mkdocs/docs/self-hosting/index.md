@@ -1,16 +1,16 @@
 # Self-Hosting
 
-TypstDrive runs on your own computer or server. Everything comes in a single Docker container, so you do not need to install Rust, Typst or a web server yourself.
+Typserif runs on your own computer or server. Everything comes in a single Docker container, so you do not need to install Rust, Typst or a web server yourself.
 
 ## What you need
 
 - A Linux server, home server or computer that stays on. A small virtual server with 1 CPU and 1 GB of memory is enough for a handful of people.
 - [Docker](https://docs.docker.com/get-docker/) with [Docker Compose](https://docs.docker.com/compose/install/).
-- Optional: a domain name, if people should reach TypstDrive from the internet.
+- Optional: a domain name, if people should reach Typserif from the internet.
 
 ## The path to a running server
 
-1. [Install with Docker](install.md). TypstDrive runs at `http://localhost:3000` in a few minutes.
+1. [Install with Docker](install.md). Typserif runs at `http://localhost:3000` in a few minutes.
 2. [Add HTTPS](reverse-proxy.md) with a reverse proxy, so people can reach it safely at an address like `https://typst.example.com`.
 3. [Set up backups](updates-and-backups.md) and learn how to update.
 
@@ -26,7 +26,7 @@ TypstDrive runs on your own computer or server. Everything comes in a single Doc
 
 ## Outside services
 
-TypstDrive works without an internet connection, but some features reach outside services from the server:
+Typserif works without an internet connection, but some features reach outside services from the server:
 
 | Service | Used for |
 |---|---|

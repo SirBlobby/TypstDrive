@@ -1,6 +1,6 @@
 # Administration
 
-Administrators look after a TypstDrive server from the browser. Open **Site Settings** from the account menu in the top right. The first account, created on the setup page, is an administrator, and administrators can make others administrators too.
+Administrators look after a Typserif server from the browser. Open **Site Settings** from the account menu in the top right. The first account, created on the setup page, is an administrator, and administrators can make others administrators too.
 
 ![The site settings page](../assets/previews/site-settings.png)
 

@@ -18,7 +18,7 @@ const TAGLINE_KEY: &str = "branding.tagline";
 const ACCENT_COLOR_KEY: &str = "branding.accent_color";
 const LOGIN_MESSAGE_KEY: &str = "branding.login_message";
 
-const DEFAULT_SITE_NAME: &str = "TypstDrive";
+const DEFAULT_SITE_NAME: &str = "Typserif";
 const DEFAULT_TAGLINE: &str = "A collaborative Typst editor and document manager.";
 
 const MAX_SITE_NAME_LENGTH: usize = 40;

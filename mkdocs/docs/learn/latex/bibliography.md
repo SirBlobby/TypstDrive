@@ -1,6 +1,6 @@
 # LaTeX: bibliographies
 
-LaTeX keeps references in a separate **`.bib` file** and builds the reference list from the entries you cite. This guide covers the three common ways to do it and what works in TypstDrive.
+LaTeX keeps references in a separate **`.bib` file** and builds the reference list from the entries you cite. This guide covers the three common ways to do it and what works in Typserif.
 
 ## The .bib file
 
@@ -38,7 +38,7 @@ A file named `refs.bib`:
 - Separate several authors with `and`: `author = {Ada Lovelace and Charles Babbage}`.
 - Braces around a word, like `{Entscheidungsproblem}`, keep its capital letters. Double braces around an organisation name stop it being read as first and last name.
 
-TypstDrive can fill the `.bib` file for you from DOIs, arXiv, PubMed and Semantic Scholar IDs, or keep it in sync with Zotero. See [Citations](../../guide/citations.md).
+Typserif can fill the `.bib` file for you from DOIs, arXiv, PubMed and Semantic Scholar IDs, or keep it in sync with Zotero. See [Citations](../../guide/citations.md).
 
 ## Plain BibTeX
 
@@ -64,7 +64,7 @@ computation~\cite{turing1936, typst}.
 - `\cite[p.~7]{knuth1984}` adds a page number.
 - `\nocite{*}` lists every entry in the file, cited or not.
 
-TypstDrive runs BibTeX and LaTeX as many times as needed, so citations and the list appear in one compile.
+Typserif runs BibTeX and LaTeX as many times as needed, so citations and the list appear in one compile.
 
 ## natbib: author-year citations
 
@@ -98,7 +98,7 @@ Use `plainnat`, `abbrvnat` or `unsrtnat` as the style. Add the `numbers` option,
 
 ## BibLaTeX
 
-BibLaTeX is the modern system with many styles and full Unicode support. It normally runs a program called Biber, which TypstDrive does not have, so **always add `backend=bibtex`**.
+BibLaTeX is the modern system with many styles and full Unicode support. It normally runs a program called Biber, which Typserif does not have, so **always add `backend=bibtex`**.
 
 ```latex
 \documentclass{article}

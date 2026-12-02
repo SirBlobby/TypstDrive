@@ -122,7 +122,7 @@ impl MemoryWorld {
 
     pub fn from_prepared(entrypoint: &str, prepared: PreparedFiles, enable_html: bool, previous_sources: SourceCache) -> Self {
         let main = project_file_id(entrypoint).unwrap_or_else(|| project_file_id("main.typ").unwrap());
-        let downloader = SystemDownloader::new("TypstDrive (typst-kit)");
+        let downloader = SystemDownloader::new("Typserif (typst-kit)");
         Self {
             library: shared_library(enable_html),
             main,

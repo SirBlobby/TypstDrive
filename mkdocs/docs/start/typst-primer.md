@@ -49,7 +49,7 @@ A `#` starts a command. Commands insert things or change how the document looks.
 #set heading(numbering: "1.")
 ```
 
-In TypstDrive, **Page settings** in the toolbar writes these lines for you, and the font picker lists every font you can use.
+In Typserif, **Page settings** in the toolbar writes these lines for you, and the font picker lists every font you can use.
 
 ## Comments
 
@@ -63,4 +63,4 @@ The [Learn](../learn/index.md) section has detailed guides for [Typst](../learn/
 - [Typst reference](https://typst.app/docs/reference/)
 - [Typst Universe](https://typst.app/universe/) for templates and packages
 
-These links go to the official Typst website. TypstDrive is not part of the Typst project.
+These links go to the official Typst website. Typserif is not part of the Typst project.

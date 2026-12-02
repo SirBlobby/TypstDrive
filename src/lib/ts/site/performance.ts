@@ -55,7 +55,7 @@ export const TIMING_DETAILS: { key: TimingKey; title: string; description: strin
     {
         key: 'page_load',
         title: 'Page load',
-        description: 'Time from opening TypstDrive in the browser until the app is ready, as reported by signed-in visitors.',
+        description: 'Time from opening Typserif in the browser until the app is ready, as reported by signed-in visitors.',
         icon: 'mdi:web-clock'
     },
     {

@@ -1,6 +1,6 @@
 # API Overview
 
-The TypstDrive API turns Typst and LaTeX into PDFs and images, and lets your own code read what is in your drive. Authenticate with an API key, send JSON, and receive the rendered file or the data you asked for.
+The Typserif API turns Typst and LaTeX into PDFs and images, and lets your own code read what is in your drive. Authenticate with an API key, send JSON, and receive the rendered file or the data you asked for.
 
 ## Endpoints
 
@@ -27,7 +27,7 @@ Identical requests are served from a cache for up to an hour.
 
 ## Base URL
 
-The API is served by your TypstDrive instance under `/v1`. For example, if TypstDrive runs at `https://typst.example.com`, the render endpoint is:
+The API is served by your Typserif instance under `/v1`. For example, if Typserif runs at `https://typst.example.com`, the render endpoint is:
 
 ```text
 https://typst.example.com/v1/render

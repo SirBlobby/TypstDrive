@@ -14,7 +14,7 @@ Providers are set up with a few lines in `docker-compose.yml`. Turn them on and 
 
 Set `PUBLIC_URL` to the exact address people use, such as `https://typst.example.com`. Providers send people back to this address after they sign in.
 
-Each provider asks for a **redirect URL** (also called a callback URL). For TypstDrive it is:
+Each provider asks for a **redirect URL** (also called a callback URL). For Typserif it is:
 
 ```text
 https://typst.example.com/api/auth/sso/<provider>/callback
@@ -48,7 +48,7 @@ To only accept accounts from your Google Workspace, add `GOOGLE_HOSTED_DOMAIN=ex
 
 ## Your own provider (OpenID Connect)
 
-Give your provider a short name, such as `company`. Create a client for TypstDrive in your provider with the redirect URL ending in `/api/auth/sso/company/callback`, then add:
+Give your provider a short name, such as `company`. Create a client for Typserif in your provider with the redirect URL ending in `/api/auth/sso/company/callback`, then add:
 
 ```bash
 OIDC_PROVIDERS=company

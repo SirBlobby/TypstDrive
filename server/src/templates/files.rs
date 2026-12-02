@@ -76,7 +76,7 @@ pub async fn template_files(template: &Template) -> Result<Vec<TemplateFile>, Ap
         let spec: PackageSpec = spec_text
             .parse()
             .map_err(|_| (StatusCode::BAD_REQUEST, "Invalid template name".to_string()))?;
-        let packages = SystemPackages::new(SystemDownloader::new("TypstDrive (typst-kit)"));
+        let packages = SystemPackages::new(SystemDownloader::new("Typserif (typst-kit)"));
         let root = packages
             .obtain(&spec)
             .map_err(|error| (StatusCode::BAD_GATEWAY, format!("Could not download the template: {error}")))?;

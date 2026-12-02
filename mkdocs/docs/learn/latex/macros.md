@@ -11,7 +11,7 @@ Once the basics are in place, LaTeX becomes much more pleasant when you define y
 \usepackage{amsmath,amssymb}
 
 \newcommand{\R}{\mathbb{R}}
-\newcommand{\product}{\textsc{TypstDrive}}
+\newcommand{\product}{\textsc{Typserif}}
 \newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
 \newcommand{\vect}[2][n]{(#2_1, \ldots, #2_{#1})}
 
@@ -267,12 +267,12 @@ This chapter lives in its own file.
 
 
 
-`<2->` reveals an item from the second step on. TypstDrive's presentation mode shows the resulting pages as slides.
+`<2->` reveals an item from the second step on. Typserif's presentation mode shows the resulting pages as slides.
 
-## What does not work in TypstDrive
+## What does not work in Typserif
 
 - **Shell escape** is always off, so `minted`, `\write18`, `svg` and `gnuplot` integration do not work. Use `listings` instead of `minted`.
 - **Biber** is not available. Use BibLaTeX with `backend=bibtex`.
 - **pdfLaTeX-only packages** may fail, because the engine is XeTeX. `inputenc` and `fontenc` are not needed.
 
-See [LaTeX documents](../../guide/latex.md) for everything about the LaTeX editor in TypstDrive.
+See [LaTeX documents](../../guide/latex.md) for everything about the LaTeX editor in Typserif.

@@ -179,6 +179,6 @@ Typst reads the same `.bib` files, so you can keep your existing bibliography.
 
 ## Moving a document from LaTeX to Typst
 
-TypstDrive can convert a `.tex` file to Typst for you: choose **New → Import** in the drive and pick the file. The conversion uses Pandoc and handles text, headings, lists, emphasis, math, tables and links; custom macros and complex layouts need some manual work afterwards.
+Typserif can convert a `.tex` file to Typst for you: choose **New → Import** in the drive and pick the file. The conversion uses Pandoc and handles text, headings, lists, emphasis, math, tables and links; custom macros and complex layouts need some manual work afterwards.
 
-If you have to keep a document in LaTeX, for example for a journal, you can keep writing it in TypstDrive as a LaTeX document. See [LaTeX documents](../guide/latex.md).
+If you have to keep a document in LaTeX, for example for a journal, you can keep writing it in Typserif as a LaTeX document. See [LaTeX documents](../guide/latex.md).

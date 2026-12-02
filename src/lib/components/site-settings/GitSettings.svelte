@@ -45,7 +45,7 @@
 
 <SettingsHeader
     title="Git"
-    description="Projects can be linked to a folder in a Git repository. TypstDrive only copies the document files it needs and never clones whole repositories. GitHub and GitLab are reached through their web APIs; other servers use the git program with a small, disposable cache."
+    description="Projects can be linked to a folder in a Git repository. Typserif only copies the document files it needs and never clones whole repositories. GitHub and GitLab are reached through their web APIs; other servers use the git program with a small, disposable cache."
     icon="mdi:git"
 />
 
@@ -61,7 +61,7 @@
         <SettingsRow label="Other Git servers" description="Allow repositories outside GitHub and GitLab, such as Gitea, Forgejo or Codeberg. Needs git installed on the server.">
             <ToggleSwitch label="Other Git servers" bind:checked={policy.generic_hosts_enabled} />
         </SettingsRow>
-        <SettingsRow label="SSH" description="Allows linking repositories over SSH with keys TypstDrive creates for each person.">
+        <SettingsRow label="SSH" description="Allows linking repositories over SSH with keys Typserif creates for each person.">
             <ToggleSwitch label="SSH" bind:checked={policy.ssh_enabled} />
         </SettingsRow>
         {#snippet footer()}

@@ -62,4 +62,4 @@ dark:
 
 **Let people make their own themes** lets everyone create, upload and use up to 20 themes of their own in **Settings → Appearance**. It is on by default. When turned off, personal themes are hidden and people using one go back to Cerberus. Their themes are kept and come back when it is turned on again.
 
-Themes are kept in the server's memory, so loading them never waits on the database. With several copies of TypstDrive behind Redis, a change made on one copy is passed to the others straight away.
+Themes are kept in the server's memory, so loading them never waits on the database. With several copies of Typserif behind Redis, a change made on one copy is passed to the others straight away.

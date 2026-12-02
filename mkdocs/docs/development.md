@@ -1,8 +1,8 @@
-# Developing TypstDrive
+# Developing Typserif
 
 ## Contributing
 
-Contributions are welcome, whether that is a bug fix, a new feature or an improvement to the documentation. Questions are welcome on the [TypstDrive Discord](https://discord.gg/gRsKdTYj7A).
+Contributions are welcome, whether that is a bug fix, a new feature or an improvement to the documentation. Questions are welcome on the [Typserif Discord](https://discord.gg/gRsKdTYj7A).
 
 ### Workflow
 
@@ -84,7 +84,7 @@ Update the pages in `mkdocs/docs/` in the same pull request when you change beha
 
 ### Reporting bugs
 
-Open an issue with the TypstDrive version, how it is installed, the database in use, the steps to reproduce the problem, and what you expected to happen. Include relevant server logs with personal details removed.
+Open an issue with the Typserif version, how it is installed, the database in use, the steps to reproduce the problem, and what you expected to happen. Include relevant server logs with personal details removed.
 
 ## Running locally
 

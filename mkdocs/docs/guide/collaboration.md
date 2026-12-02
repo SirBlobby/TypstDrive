@@ -42,7 +42,7 @@ The formatting toolbar is hidden while suggesting, because some of its buttons c
 
 ## Version history
 
-TypstDrive keeps snapshots of your document so you can look back or undo larger mistakes.
+Typserif keeps snapshots of your document so you can look back or undo larger mistakes.
 
 Only people who can edit see the version history. Viewers and public links never see older versions, so text you removed stays hidden from them.
 

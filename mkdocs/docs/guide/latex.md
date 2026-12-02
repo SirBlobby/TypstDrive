@@ -1,6 +1,6 @@
 # LaTeX documents
 
-TypstDrive is built for Typst, but it also writes and compiles real LaTeX. Use it when you already know LaTeX, when someone sends you a `.tex` file, or for a paper that has to follow a LaTeX template.
+Typserif is built for Typst, but it also writes and compiles real LaTeX. Use it when you already know LaTeX, when someone sends you a `.tex` file, or for a paper that has to follow a LaTeX template.
 
 ![A LaTeX document with its live preview](../assets/previews/latex.png)
 

@@ -1,16 +1,16 @@
-# Welcome to TypstDrive
+# Welcome to Typserif
 
-TypstDrive is a place to write, organize and share [Typst](https://typst.app/) documents from your web browser. Think of it as a shared drive and a document editor in one: you write on the left, see the finished pages on the right, and invite other people to work on the same document with you at the same time.
+Typserif is a place to write, organize and share [Typst](https://typst.app/) documents from your web browser. Think of it as a shared drive and a document editor in one: you write on the left, see the finished pages on the right, and invite other people to work on the same document with you at the same time.
 
-You run TypstDrive on your own server, so your documents stay with you.
+You run Typserif on your own server, so your documents stay with you.
 
-![The TypstDrive editor with a live preview](assets/previews/editor.png)
+![The Typserif editor with a live preview](assets/previews/editor.png)
 
 !!! warning "TypstDrive is getting a new name"
     Everything will be renamed from TypstDrive to Typserif in a couple of days. If you have any recommendations, post them in [issue #43](https://github.com/SirBlobby/TypstDrive/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
 
 !!! info "Not an official Typst product"
-    TypstDrive is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler to turn your writing into finished documents. See [About and disclaimer](about.md).
+    Typserif is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler to turn your writing into finished documents. See [About and disclaimer](about.md).
 
 ## What you can do
 
@@ -48,13 +48,13 @@ You run TypstDrive on your own server, so your documents stay with you.
 :   Team spaces are shared drives that belong to a group instead of one person, with their own icon and color.
 
 **Take it offline**
-:   The [Typst Desktop](guide/desktop.md) app keeps your TypstDrive documents in sync on your computer.
+:   The [Typst Desktop](guide/desktop.md) app keeps your Typserif documents in sync on your computer.
 
 ## Where to go next
 
 <div class="grid cards" markdown>
 
-- **New to TypstDrive?**
+- **New to Typserif?**
 
     ---
 
@@ -76,7 +76,7 @@ You run TypstDrive on your own server, so your documents stay with you.
 
     ---
 
-    [Self-Hosting](self-hosting/index.md) walks you through installing TypstDrive with Docker, adding HTTPS and keeping it backed up.
+    [Self-Hosting](self-hosting/index.md) walks you through installing Typserif with Docker, adding HTTPS and keeping it backed up.
 
 - **Look after a server**
 

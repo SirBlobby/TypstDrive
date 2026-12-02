@@ -8,7 +8,7 @@ use crate::AppState;
 type ApiError = (StatusCode, String);
 
 const MAX_HANDLE_LENGTH: usize = 60;
-const RESERVED_HANDLES: &[&str] = &["preview", "local", "typstdrive", "template"];
+const RESERVED_HANDLES: &[&str] = &["preview", "local", "typstdrive", "typserif", "template"];
 
 pub fn handle_from_username(username: &str) -> Option<String> {
     let mut handle = String::new();

@@ -1,6 +1,6 @@
 # Email
 
-With email set up, TypstDrive can send:
+With email set up, Typserif can send:
 
 - password reset links;
 - one-time sign-in codes;
@@ -42,7 +42,7 @@ SMTP_PROVIDER=mailgun
 SMTP_REGION=eu
 SMTP_USERNAME=postmaster@mg.example.com
 SMTP_PASSWORD=your-smtp-password
-SMTP_FROM=TypstDrive <typst@mg.example.com>
+SMTP_FROM=Typserif <typst@mg.example.com>
 ```
 
 | `SMTP_PROVIDER` | Service | `SMTP_USERNAME` and `SMTP_PASSWORD` | `SMTP_REGION` |
@@ -70,7 +70,7 @@ SMTP_PORT=587
 SMTP_SECURITY=starttls
 SMTP_USERNAME=typst@example.com
 SMTP_PASSWORD=...
-SMTP_FROM=TypstDrive <typst@example.com>
+SMTP_FROM=Typserif <typst@example.com>
 ```
 
 | Setting | Meaning |
@@ -92,4 +92,4 @@ The preview shows each kind of email with example content before you save. When 
 
 ## Testing
 
-Open **Site Settings → Security → Email**. It shows the server TypstDrive will use and any problems with the settings. **Send test** sends a message to check everything works.
+Open **Site Settings → Security → Email**. It shows the server Typserif will use and any problems with the settings. **Send test** sends a message to check everything works.

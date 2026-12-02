@@ -1,6 +1,6 @@
 # Install with Docker
 
-This page gets TypstDrive running with its built-in database. It takes about five minutes.
+This page gets Typserif running with its built-in database. It takes about five minutes.
 
 ## 1. Create a folder
 
@@ -11,7 +11,7 @@ cd typstdrive
 
 ## 2. Create a secret
 
-TypstDrive needs a long random secret to keep people signed in. Generate one:
+Typserif needs a long random secret to keep people signed in. Generate one:
 
 ```bash
 openssl rand -hex 64
@@ -29,7 +29,7 @@ PUBLIC_URL=http://localhost:3000
 RUST_LOG=info
 ```
 
-- `PUBLIC_URL` is the address people type to open TypstDrive. Change it later when you add a domain.
+- `PUBLIC_URL` is the address people type to open Typserif. Change it later when you add a domain.
 - Every other setting goes in this file too. See [Settings reference](configuration.md), or start from `example.env` in the repository.
 
 Save this as `docker-compose.yml` next to it:
@@ -48,7 +48,7 @@ services:
       - ./data:/data
 ```
 
-- `ports` makes TypstDrive available on port 3000.
+- `ports` makes Typserif available on port 3000.
 - `env_file` loads the settings from `.env`.
 - `./data` is where all documents, files and accounts are kept. This is the folder to back up.
 
@@ -62,7 +62,7 @@ docker compose up -d
 
 ## 5. Create the administrator
 
-Open `http://localhost:3000` (or `http://your-server-ip:3000`). Because there are no accounts yet, TypstDrive shows a **Setup** page. The account you create there is the administrator.
+Open `http://localhost:3000` (or `http://your-server-ip:3000`). Because there are no accounts yet, Typserif shows a **Setup** page. The account you create there is the administrator.
 
 That's it. You can now create documents and invite people.
 
@@ -70,9 +70,9 @@ That's it. You can now create documents and invite people.
 
 | Command | What it does |
 |---|---|
-| `docker compose logs -f` | Watch what TypstDrive is doing. Press ++ctrl+c++ to stop watching. |
-| `docker compose restart` | Restart TypstDrive. |
-| `docker compose down` | Stop TypstDrive. Your data stays in `./data`. |
+| `docker compose logs -f` | Watch what Typserif is doing. Press ++ctrl+c++ to stop watching. |
+| `docker compose restart` | Restart Typserif. |
+| `docker compose down` | Stop Typserif. Your data stays in `./data`. |
 | `docker compose pull && docker compose up -d` | Update to the newest version. See [Updates and backups](updates-and-backups.md). |
 
 ## Good next steps

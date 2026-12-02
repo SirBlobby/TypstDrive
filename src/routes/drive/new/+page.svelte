@@ -194,7 +194,7 @@
                 {/if}
 
                 <p class="pt-4 text-xs text-[var(--color-ink-muted)]">
-                    Templates with the TypstDrive tag are published on this server. The others come from <a href="https://typst.app/universe" target="_blank" rel="noopener noreferrer" class="text-[var(--color-accent)] hover:underline">Typst Universe</a>
+                    Templates with the Typserif tag are published on this server. The others come from <a href="https://typst.app/universe" target="_blank" rel="noopener noreferrer" class="text-[var(--color-accent)] hover:underline">Typst Universe</a>
                     and are made by the community. Each one is downloaded only when you use it.
                 </p>
             </div>

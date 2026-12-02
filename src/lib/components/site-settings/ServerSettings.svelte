@@ -80,6 +80,6 @@
 
         <EnvironmentVariables variables={info.environment} />
 
-        <p class="text-xs text-[var(--color-ink-muted)]">TypstDrive {info.server_version}</p>
+        <p class="text-xs text-[var(--color-ink-muted)]">Typserif {info.server_version}</p>
     </div>
 {/if}
