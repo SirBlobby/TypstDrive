@@ -10,7 +10,7 @@
 	import FileTree from '#lib/components/project/FileTree.svelte';
 	import AssetPreview from '#lib/components/project/AssetPreview.svelte';
 	import MarkdownPreview from '#lib/components/project/MarkdownPreview.svelte';
-	import { isMarkdownPath } from '#lib/ts/editor/file-kind';
+	import { commentMarkerFor, editorFileKind, isMarkdownPath } from '#lib/ts/editor/file-kind';
 	import { resolveRelativePath } from '#lib/ts/editor/markdown-preview';
 	import { projectFileUrl } from '#lib/ts/drive/file-preview';
 	import ProjectToolbar from '#lib/components/project/ProjectToolbar.svelte';
@@ -604,7 +604,15 @@
 {/if}
 
 {#if $paletteOpenStore}
-	<CommandPalette {files} {openTabs} onSelectFile={selectFile} />
+	<CommandPalette
+		{files}
+		{openTabs}
+		commandConfig={activeEntry && !readOnly ? {
+			fileKind: editorFileKind(activePath),
+			context: { insertDialogs: canEdit, embedDocuments: false, canComment: !readOnly, commentMarker: commentMarkerFor(editorFileKind(activePath)) }
+		} : null}
+		onSelectFile={selectFile}
+	/>
 {/if}
 
 {#if showPublish}
