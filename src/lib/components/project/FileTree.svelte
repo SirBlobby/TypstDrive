@@ -148,6 +148,12 @@
 		dropFolder = folder;
 	}
 
+	// true for the target folder row and every row nested inside it
+	function inDropZone(path: string) {
+		if (!dropFolder) return false;
+		return path === dropFolder || path.startsWith(`${dropFolder}/`);
+	}
+
 	function drop(event: DragEvent, folder: string) {
 		event.preventDefault();
 		event.stopPropagation();
@@ -190,7 +196,7 @@
 				ondragend={endDrag}
 				ondragover={(event) => dragOver(event, node.path)}
 				ondrop={(event) => drop(event, node.path)}
-				class="group flex items-center gap-1 py-1.5 pr-2 text-sm {dropFolder === node.path ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'} {dragged?.kind === 'folder' && dragged.path === node.path ? 'opacity-50' : ''}"
+				class="group flex items-center gap-1 py-1.5 pr-2 text-sm {inDropZone(node.path) ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'} {dragged?.kind === 'folder' && dragged.path === node.path ? 'opacity-50' : ''}"
 				style="padding-left: {0.5 + depth * 0.875}rem;"
 			>
 				<button class="flex items-center gap-1.5 flex-1 min-w-0 text-left" onclick={() => toggleFolder(node.path)} aria-expanded={!collapsed}>
@@ -224,7 +230,7 @@
 				ondragend={endDrag}
 				ondragover={(event) => dragOver(event, parentFolder(file.path))}
 				ondrop={(event) => drop(event, parentFolder(file.path))}
-				class="group flex items-center gap-1 py-1.5 pr-2 text-sm cursor-pointer {activeFileId === file.id ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'} {dragged?.kind === 'file' && dragged.file.id === file.id ? 'opacity-50' : ''}"
+				class="group flex items-center gap-1 py-1.5 pr-2 text-sm cursor-pointer {activeFileId === file.id ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : inDropZone(file.path) ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'} {dragged?.kind === 'file' && dragged.file.id === file.id ? 'opacity-50' : ''}"
 				style="padding-left: {0.5 + depth * 0.875 + (depth > 0 ? 0.875 : 0)}rem;"
 			>
 				<button class="flex items-center gap-2 flex-1 min-w-0 text-left" onclick={() => onSelect(file)} title={file.path}>
