@@ -15,6 +15,7 @@ use crate::{
     AppState,
 };
 use crate::db::sql;
+use crate::realtime::live_documents;
 use super::zip_import::{archive, policy::load_policy, ArchiveFile};
 use super::{
     can_edit_role, decode_text_blob, editable_project, encode_text_blob, is_text_path, project_entrypoint_after_removal, project_role,
@@ -82,21 +83,44 @@ pub async fn create_project_file(
     Ok(Json(file))
 }
 
-async fn uploaded_text_content(state: &AppState, project_id: &str, path: &str, text: &str) -> Vec<u8> {
-    let existing = sqlx::query_as::<_, (String, String, Option<Vec<u8>>)>(sql("SELECT id, kind, content FROM project_files WHERE project_id = $1 AND path = $2"))
+struct StoredText {
+    file_id: String,
+    content: Option<Vec<u8>>,
+}
+
+async fn stored_text(state: &AppState, project_id: &str, path: &str) -> Result<Option<StoredText>, (StatusCode, String)> {
+    let row = sqlx::query_as::<_, (String, Option<Vec<u8>>)>(sql("SELECT id, content FROM project_files WHERE project_id = $1 AND path = $2 AND kind = 'text'"))
         .bind(project_id)
         .bind(path)
         .fetch_optional(&state.db)
         .await
-        .ok()
-        .flatten();
-    match existing {
-        Some((file_id, kind, stored)) if kind == "text" => {
-            let room = crate::realtime::live_documents::project_file_room(project_id, &file_id);
-            crate::realtime::live_documents::store_text(state, &room, stored.as_deref(), text).await
-        }
-        _ => encode_text_blob(text),
+        .map_err(crate::server_errors::hidden)?;
+    Ok(row.map(|(file_id, content)| StoredText { file_id, content }))
+}
+
+async fn uploaded_text_content(state: &AppState, project_id: &str, path: &str, text: &str) -> Result<Vec<u8>, (StatusCode, String)> {
+    Ok(match stored_text(state, project_id, path).await? {
+        Some(stored) => live_documents::merge_text_into_blob(stored.content.as_deref(), text),
+        None => encode_text_blob(text),
+    })
+}
+
+async fn update_open_document(state: &AppState, project_id: &str, path: &str, text: &str) -> Result<(), (StatusCode, String)> {
+    let Some(stored) = stored_text(state, project_id, path).await? else {
+        return Ok(());
+    };
+    let room_id = live_documents::project_file_room(project_id, &stored.file_id);
+    if live_documents::room(state, &room_id).await.is_none() {
+        return Ok(());
     }
+    let content = live_documents::store_text(state, &room_id, stored.content.as_deref(), text).await;
+    sqlx::query(sql("UPDATE project_files SET content = $1 WHERE id = $2"))
+        .bind(content)
+        .bind(&stored.file_id)
+        .execute(&state.db)
+        .await
+        .map_err(crate::server_errors::hidden)?;
+    Ok(())
 }
 
 struct ProjectUpload {
@@ -136,15 +160,17 @@ async fn store_uploads(state: &AppState, project: &Project, uploads: Vec<Project
         let size = if is_text_path(&upload.path) { encode_text_blob(&String::from_utf8_lossy(&upload.data)).len() } else { upload.data.len() };
         added_bytes += size as i64 - existing.get(&upload.path).copied().unwrap_or(0);
     }
-    // Checked before writing anything, because replacing an open file's text changes its live document right away.
     crate::accounts::storage::ensure_room(state, &project.owner_id, added_bytes).await?;
 
     let mut rows = Vec::with_capacity(uploads.len());
+    let mut replaced_texts = Vec::new();
     for upload in uploads {
         let (kind, content) = if is_text_path(&upload.path) {
-            let text = String::from_utf8_lossy(&upload.data);
+            let text = String::from_utf8_lossy(&upload.data).into_owned();
             let content = if existing.contains_key(&upload.path) {
-                uploaded_text_content(state, &project.id, &upload.path, &text).await
+                let content = uploaded_text_content(state, &project.id, &upload.path, &text).await?;
+                replaced_texts.push((upload.path.clone(), text));
+                content
             } else {
                 encode_text_blob(&text)
             };
@@ -175,6 +201,10 @@ async fn store_uploads(state: &AppState, project: &Project, uploads: Vec<Project
         stored.push(path);
     }
     transaction.commit().await.map_err(crate::server_errors::hidden)?;
+
+    for (path, text) in replaced_texts {
+        update_open_document(state, &project.id, &path, &text).await?;
+    }
     Ok(stored)
 }
 
