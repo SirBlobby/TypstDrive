@@ -16,6 +16,8 @@ use crate::AppState;
 pub struct AdminTeamView {
     pub id: String,
     pub name: String,
+    pub icon: Option<String>,
+    pub color: Option<String>,
     pub owner_name: Option<String>,
     pub member_count: i64,
     pub created_at: String,
@@ -24,7 +26,7 @@ pub struct AdminTeamView {
 pub async fn list_all_teams(State(state): State<AppState>, jar: SignedCookieJar) -> Result<Json<Vec<AdminTeamView>>, ApiError> {
     require_admin(&state, &jar).await?;
     let teams = sqlx::query_as::<_, AdminTeamView>(sql(
-        "SELECT t.id, t.name, \
+        "SELECT t.id, t.name, t.icon, t.color, \
          (SELECT u.username FROM team_members m INNER JOIN users u ON u.id = m.user_id WHERE m.team_id = t.id AND m.role = 'owner' LIMIT 1) AS owner_name, \
          CAST((SELECT COUNT(*) FROM team_members c WHERE c.team_id = t.id) AS BIGINT) AS member_count, t.created_at \
          FROM teams t ORDER BY t.name ASC",

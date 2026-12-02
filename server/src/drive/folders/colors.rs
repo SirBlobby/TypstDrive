@@ -27,7 +27,7 @@ fn internal_error(error: sqlx::Error) -> ApiError {
     crate::server_errors::hidden(error)
 }
 
-fn normalized_color(color: Option<String>) -> Result<Option<String>, ApiError> {
+pub fn normalized_color(color: Option<String>) -> Result<Option<String>, ApiError> {
     let Some(color) = color.map(|value| value.trim().to_lowercase()).filter(|value| !value.is_empty()) else {
         return Ok(None);
     };
@@ -35,7 +35,7 @@ fn normalized_color(color: Option<String>) -> Result<Option<String>, ApiError> {
         && color.starts_with('#')
         && color[1..].chars().all(|character| character.is_ascii_hexdigit());
     if !is_hex_color {
-        return Err((StatusCode::BAD_REQUEST, "Folder colors must look like #1a2b3c".to_string()));
+        return Err((StatusCode::BAD_REQUEST, "Colors must look like #1a2b3c".to_string()));
     }
     Ok(Some(color))
 }

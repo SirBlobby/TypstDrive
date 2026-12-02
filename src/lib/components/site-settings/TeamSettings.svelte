@@ -2,6 +2,7 @@
     import { onMount } from 'svelte';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import { dangerButtonClass, formatDate, inputClass, primaryButtonClass, secondaryButtonClass } from '#lib/ts/ui/settings';
+    import { teamIcon } from '#lib/ts/account/team-icons';
     import SettingsHeader from '#lib/components/settings/SettingsHeader.svelte';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
     import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
@@ -14,7 +15,7 @@
         max_members_per_team: number;
     };
 
-    type AdminTeam = { id: string; name: string; owner_name: string | null; member_count: number; created_at: string };
+    type AdminTeam = { id: string; name: string; icon: string | null; color: string | null; owner_name: string | null; member_count: number; created_at: string };
 
     let policy = $state<Policy | null>(null);
     let saved = $state<Policy | null>(null);
@@ -101,7 +102,7 @@
         {/if}
         {#each teams as team (team.id)}
             <div class="flex items-center gap-4 px-5 py-3">
-                <Icon icon="mdi:account-group-outline" class="text-xl text-[var(--color-ink-muted)] flex-shrink-0" />
+                <Icon icon={teamIcon(team.icon)} class="text-xl text-[var(--color-ink-muted)] flex-shrink-0" style={team.color ? `color: ${team.color};` : ''} />
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-medium text-[var(--color-ink)]">{team.name}</p>
                     <p class="text-xs text-[var(--color-ink-muted)]">Owner {team.owner_name ?? 'none'} · {team.member_count} member(s) · Created {formatDate(team.created_at)}</p>

@@ -172,6 +172,10 @@ pub const TABLES: &[Table] = &[
         columns: &[
             Column { name: "id", definition: "TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE", copy: CopyRule::RequiredReference("users") },
             plain("name", "TEXT NOT NULL"),
+            plain("description", "TEXT"),
+            plain("icon", "TEXT"),
+            plain("color", "TEXT"),
+            plain("default_role", "TEXT"),
             optional_reference("created_by", "users", "TEXT REFERENCES users(id) ON DELETE SET NULL"),
             created_at("created_at"),
         ],

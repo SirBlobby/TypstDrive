@@ -1,19 +1,23 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import TeamRoleBadge from './TeamRoleBadge.svelte';
+    import { formatDate } from '#lib/ts/ui/settings';
     import { userStore } from '#lib/ts/account/auth';
     import {
         changeTeamRole,
         removeTeamMember,
         transferTeam,
         ROLE_DESCRIPTIONS,
+        ROLE_ICONS,
         ROLE_LABELS,
         type TeamDetail,
         type TeamMember,
         type TeamRole
     } from '#lib/ts/account/workspace';
 
-    let { team, onMembersChanged, onError }: {
+    let { team, query = '', onMembersChanged, onError }: {
         team: TeamDetail;
+        query?: string;
         onMembersChanged: (members: TeamMember[]) => void;
         onError: (message: string) => void;
     } = $props();
@@ -21,6 +25,9 @@
     let confirmTransferId = $state<string | null>(null);
     let busyId = $state<string | null>(null);
 
+    let visibleMembers = $derived(
+        team.members.filter((member) => `${member.username} ${member.email}`.toLowerCase().includes(query.trim().toLowerCase()))
+    );
     let isOwner = $derived(team.role === 'owner');
     let canManage = $derived(team.role === 'owner' || team.role === 'admin');
 
@@ -61,17 +68,18 @@
     }
 </script>
 
-<div class="divide-y divide-[var(--color-line)] rounded-md border border-[var(--color-line)]">
-    {#each team.members as member (member.user_id)}
-        <div class="flex items-center gap-3 px-3 py-2">
+<div class="divide-y divide-[var(--color-line)] rounded-lg border border-[var(--color-line)]">
+    {#each visibleMembers as member (member.user_id)}
+        <div class="flex items-center gap-3 px-4 py-2.5">
             <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[var(--color-accent-soft)] text-sm font-bold text-[var(--color-accent)]">
                 {member.username[0]?.toUpperCase()}
             </div>
             <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-medium text-[var(--color-ink)]">{member.username}</p>
-                <p class="truncate text-xs text-[var(--color-ink-muted)]">{member.email}</p>
+                <p class="truncate text-xs text-[var(--color-ink-muted)]" title={`Joined ${formatDate(member.created_at)}`}>{member.email}</p>
             </div>
             {#if canEdit(member)}
+                <Icon icon={ROLE_ICONS[member.role]} class="block flex-shrink-0 text-base text-[var(--color-ink-muted)]" />
                 <select
                     value={member.role}
                     onchange={(event) => updateRole(member, (event.currentTarget as HTMLSelectElement).value as TeamRole)}
@@ -84,14 +92,14 @@
                 </select>
                 {#if isOwner}
                     <button onclick={() => (confirmTransferId = member.user_id)} title="Make owner" aria-label={`Make ${member.username} the owner`} class="rounded p-1 text-[var(--color-ink-muted)] hover:text-amber-500">
-                        <Icon icon="mdi:crown-outline" class="text-base" />
+                        <Icon icon="mdi:crown-outline" class="block text-base" />
                     </button>
                 {/if}
                 <button onclick={() => remove(member)} disabled={busyId === member.user_id} title="Remove from team" aria-label={`Remove ${member.username}`} class="rounded p-1 text-[var(--color-ink-muted)] hover:text-[var(--color-danger)]">
-                    <Icon icon="mdi:close" class="text-base" />
+                    <Icon icon="mdi:close" class="block text-base" />
                 </button>
             {:else}
-                <span class="rounded-md bg-[var(--color-surface-sunken)] px-2 py-0.5 text-xs font-semibold text-[var(--color-ink-muted)]">{ROLE_LABELS[member.role]}</span>
+                <TeamRoleBadge role={member.role} />
             {/if}
         </div>
         {#if confirmTransferId === member.user_id}
@@ -101,5 +109,7 @@
                 <button onclick={() => makeOwner(member)} class="rounded bg-amber-500 px-2 py-1 font-semibold text-white">Confirm</button>
             </div>
         {/if}
+    {:else}
+        <p class="px-3 py-4 text-center text-xs text-[var(--color-ink-muted)]">No member matches your search.</p>
     {/each}
 </div>

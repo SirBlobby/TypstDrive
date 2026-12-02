@@ -5,6 +5,10 @@ export type TeamRole = 'owner' | 'admin' | 'member' | 'viewer';
 export type TeamSummary = {
     id: string;
     name: string;
+    description?: string | null;
+    icon?: string | null;
+    color?: string | null;
+    default_role?: 'member' | 'viewer' | null;
     role: TeamRole;
     member_count: number;
     created_at: string;
@@ -18,9 +22,31 @@ export type TeamMember = {
     created_at: string;
 };
 
+export type TeamOverview = {
+    usage: {
+        documents_size_bytes: number;
+        files_size_bytes: number;
+        projects_size_bytes: number;
+        total_size_bytes: number;
+    };
+    quota_bytes: number;
+    documents: number;
+    projects: number;
+    files: number;
+};
+
+export type TeamChanges = {
+    name?: string;
+    description?: string;
+    icon?: string;
+    color?: string;
+    default_role?: string;
+};
+
 export type TeamDetail = TeamSummary & {
     members: TeamMember[];
     max_members: number;
+    overview: TeamOverview;
 };
 
 export type TeamPolicy = {
@@ -103,7 +129,7 @@ export async function refreshTeams(): Promise<TeamSummary[]> {
 export const fetchTeamPolicy = () => requestJson<TeamPolicy>('/api/teams/policy');
 export const createTeam = (name: string) => requestJson<TeamSummary>('/api/teams', 'POST', { name });
 export const fetchTeam = (id: string) => requestJson<TeamDetail>(`/api/teams/${id}`);
-export const renameTeam = (id: string, name: string) => requestJson<TeamSummary>(`/api/teams/${id}`, 'PATCH', { name });
+export const updateTeam = (id: string, changes: TeamChanges) => requestJson<TeamSummary>(`/api/teams/${id}`, 'PATCH', changes);
 export const deleteTeam = (id: string) => requestJson<void>(`/api/teams/${id}`, 'DELETE');
 export const addTeamMember = (id: string, email: string, role: TeamRole) =>
     requestJson<TeamMember[]>(`/api/teams/${id}/members`, 'POST', { email, role });
@@ -118,6 +144,13 @@ export const ROLE_LABELS: Record<TeamRole, string> = {
     admin: 'Admin',
     member: 'Member',
     viewer: 'Viewer'
+};
+
+export const ROLE_ICONS: Record<TeamRole, string> = {
+    owner: 'mdi:crown-outline',
+    admin: 'mdi:shield-account-outline',
+    member: 'mdi:account-edit-outline',
+    viewer: 'mdi:eye-outline'
 };
 
 export const ROLE_DESCRIPTIONS: Record<Exclude<TeamRole, 'owner'>, string> = {

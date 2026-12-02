@@ -55,7 +55,7 @@
       <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full {badgeClass}">
         <Icon {icon} class="text-lg" />
       </span>
-      <div class="min-w-0 flex-1 pt-1.5">
+      <div class="min-w-0 flex-1 {description ? '-mt-1' : 'pt-1.5'}">
         <h2 class="text-base leading-tight font-semibold">{title}</h2>
         {#if description}
           <p class="mt-1 text-sm text-[var(--color-ink-muted)]">{description}</p>
