@@ -54,7 +54,8 @@
 		activePath = '',
 		getAllText,
 		onPublish,
-		onFilesChanged
+		onFilesChanged,
+		onFindInFiles
 	}: {
 		projectName?: string;
 		projectId: string;
@@ -65,6 +66,7 @@
 		getAllText: () => Record<string, string>;
 		onPublish: () => void;
 		onFilesChanged: () => void;
+		onFindInFiles?: () => void;
 	} = $props();
 
 	let isViewer = $derived(role === 'viewer');
@@ -421,6 +423,9 @@
 						{#if activeMenu === 'file'}
 							<div class="absolute left-0 top-full mt-1 w-48 bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100] max-h-[calc(100vh-8rem)] overflow-y-auto">
 								<button onclick={() => { activeMenu = null; goto('/drive'); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Back to Drive</button>
+								{#if onFindInFiles}
+									<button onclick={() => { activeMenu = null; onFindInFiles?.(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="mdi:file-search-outline" class="text-base" /> Find in Files</button>
+								{/if}
 								<button onclick={() => { activeMenu = null; showInfoModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Project Info</button>
 								<button onclick={() => { activeMenu = null; downloadProject(projectId); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Download Project (.zip)</button>
 								{#if $userStore}

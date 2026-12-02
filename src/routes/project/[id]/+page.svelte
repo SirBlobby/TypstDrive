@@ -513,6 +513,7 @@
 		{getAllText}
 		onPublish={() => (showPublish = true)}
 		onFilesChanged={loadFiles}
+		onFindInFiles={() => (findInFilesOpen = true)}
 	/>
 
 	<main class="flex-1 flex overflow-hidden relative" style="--editor-grow: {$splitRatioStore}; --preview-grow: {1 - $splitRatioStore}">

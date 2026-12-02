@@ -92,9 +92,10 @@
 					{#each result.matches as match (match.offset)}
 						<button
 							onclick={() => onReveal(result.file.fileId, match.offset)}
-							class="w-full text-left px-3 py-1 text-xs text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)] font-mono truncate"
+							class="w-full text-left px-3 py-0.5 text-xs hover:bg-[var(--color-surface-muted)] font-mono flex items-baseline gap-2 min-w-0"
 						>
-							<span class="text-[var(--color-ink-muted)] mr-2 select-none">{match.lineNumber}</span>{match.line}
+							<span class="flex-shrink-0 w-7 text-right tabular-nums text-[var(--color-ink-muted)] opacity-50 select-none">{match.lineNumber}</span>
+							<span class="truncate text-[var(--color-ink)]">{match.line}</span>
 						</button>
 					{/each}
 				</div>
