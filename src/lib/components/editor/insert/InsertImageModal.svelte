@@ -52,9 +52,9 @@
         errorMessage = '';
         try {
             const imageCode = format.build(await task(), width.trim());
-            const c = caption.trim();
-            const code = c
-                ? `#figure(\n  ${imageCode.replace(/^#/, '')},\n  caption: [${c}],\n)`
+            const captionText = caption.trim();
+            const code = captionText
+                ? `#figure(\n  ${imageCode.replace(/^#/, '')},\n  caption: [${captionText}],\n)`
                 : imageCode;
             onInsert(code);
         } catch (err) {

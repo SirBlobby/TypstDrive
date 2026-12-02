@@ -18,7 +18,6 @@ export function insertBlock(view: EditorView, block: string) {
     insertAtCursor(view, `${needsLeadingBreak ? '\n' : ''}${block}\n`);
 }
 
-/** Convert an absolute project-root-relative path to a path relative from `fromFile`. */
 export function relativePathTo(fromFile: string, targetPath: string): string {
     const fromDir = fromFile.includes('/') ? fromFile.split('/').slice(0, -1) : [];
     const toParts = targetPath.split('/');
