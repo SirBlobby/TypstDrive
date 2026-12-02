@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moveStoredItem } from '#lib/ts/site/renamed-storage';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import SlideStage from './SlideStage.svelte';
 	import type { DrawingTool, Point, Stroke } from './drawing';
@@ -37,7 +38,8 @@
 		onopenaudience
 	}: Props = $props();
 
-	const fontSizeKey = 'typstdrive.speakerNotesFontSize';
+	const fontSizeKey = 'typserif.speakerNotesFontSize';
+	const oldFontSizeKey = 'typstdrive.speakerNotesFontSize';
 	const minFontSize = 12;
 	const maxFontSize = 40;
 	const notePageWidth = 300;
@@ -46,6 +48,7 @@
 	let noteFontSize = $state(readFontSize());
 
 	function readFontSize() {
+		moveStoredItem(oldFontSizeKey, fontSizeKey);
 		try {
 			const stored = Number(localStorage.getItem(fontSizeKey));
 			return stored >= minFontSize && stored <= maxFontSize ? stored : 18;

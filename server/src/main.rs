@@ -83,7 +83,7 @@ async fn main() {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    tracing::info!("Starting TypstDrive Server");
+    tracing::info!("Starting Typserif Server");
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     let db = db::init_db().await;

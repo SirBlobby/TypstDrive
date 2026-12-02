@@ -216,7 +216,7 @@ pub async fn logout(
     jar: CookieJar,
 ) -> Result<(CookieJar, StatusCode), ApiError> {
     sessions::end_session(&state, &headers).await;
-    Ok((jar.remove(sessions::cleared_cookie()), StatusCode::OK))
+    Ok((sessions::without_session(jar), StatusCode::OK))
 }
 
 pub async fn me(

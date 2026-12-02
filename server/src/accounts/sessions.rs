@@ -14,7 +14,8 @@ use crate::db::sql;
 use crate::sharing::live_sessions::revoke_login;
 use crate::AppState;
 
-pub const SESSION_COOKIE: &str = "typstdrive_session";
+pub const SESSION_COOKIE: &str = "typserif_session";
+const OLD_SESSION_COOKIE: &str = "typstdrive_session";
 const LAST_SEEN_INTERVAL_SECONDS: i64 = 60;
 
 type ApiError = (StatusCode, String);
@@ -78,8 +79,10 @@ fn session_cookie(token: String, session_days: i64) -> Cookie<'static> {
     cookie
 }
 
-pub fn cleared_cookie() -> Cookie<'static> {
-    Cookie::build(SESSION_COOKIE).path("/").build()
+pub fn without_session(jar: CookieJar) -> CookieJar {
+    [SESSION_COOKIE, OLD_SESSION_COOKIE]
+        .into_iter()
+        .fold(jar, |jar, name| jar.remove(Cookie::build(name).path("/").build()))
 }
 
 pub async fn start_session(state: &AppState, user_id: &str, client: &ClientInfo) -> Result<Cookie<'static>, ApiError> {
@@ -113,10 +116,13 @@ pub async fn start_session(state: &AppState, user_id: &str, client: &ClientInfo)
 }
 
 pub async fn end_session(state: &AppState, headers: &HeaderMap) {
-    let Some(token) = cookies::read(headers, SESSION_COOKIE) else {
-        return;
-    };
-    let token_hash = hash_token(&token);
+    for token in [SESSION_COOKIE, OLD_SESSION_COOKIE].into_iter().filter_map(|name| cookies::read(headers, name)) {
+        end_session_with_token(state, &token).await;
+    }
+}
+
+async fn end_session_with_token(state: &AppState, token: &str) {
+    let token_hash = hash_token(token);
     let session = sqlx::query_as::<_, (String,)>(sql("SELECT id FROM user_sessions WHERE token_hash = $1"))
         .bind(&token_hash)
         .fetch_optional(&state.db)
@@ -161,7 +167,7 @@ pub async fn end_all_sessions(state: &AppState, user_id: &str, keep_session_id: 
 }
 
 pub async fn resolve(state: &AppState, headers: &HeaderMap) -> Option<ActiveSession> {
-    let token = cookies::read(headers, SESSION_COOKIE)?;
+    let token = cookies::read(headers, SESSION_COOKIE).or_else(|| cookies::read(headers, OLD_SESSION_COOKIE))?;
     let now = Utc::now();
 
     let (session_id, user_id, last_seen_at) = sqlx::query_as::<_, (String, String, String)>(sql(
@@ -224,7 +230,7 @@ pub async fn revoke_session(
 
     revoke_login(&state, &session_id).await;
 
-    let jar = if session_id == session.session_id { jar.remove(cleared_cookie()) } else { jar };
+    let jar = if session_id == session.session_id { without_session(jar) } else { jar };
     Ok((jar, StatusCode::NO_CONTENT))
 }
 

@@ -44,7 +44,7 @@ struct Page {
 fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECONDS))
-        .user_agent("TypstDrive (Zotero sync)")
+        .user_agent("Typserif (Zotero sync)")
         .build()
 }
 

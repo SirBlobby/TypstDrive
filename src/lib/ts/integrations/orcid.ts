@@ -1,3 +1,5 @@
+import { moveStoredItem } from '../site/renamed-storage';
+
 export interface OrcidAffiliation {
     organization: string;
     department: string | null;
@@ -26,7 +28,8 @@ export interface TemplateAuthor {
     orcid?: string | null;
 }
 
-const SAVED_AUTHORS_KEY = 'typstdrive.template-authors';
+const SAVED_AUTHORS_KEY = 'typserif.template-authors';
+const OLD_SAVED_AUTHORS_KEY = 'typstdrive.template-authors';
 
 export async function fetchOrcidProfile(orcid: string): Promise<OrcidProfile> {
     const res = await fetch(`/api/citations/orcid/${encodeURIComponent(orcid.trim())}`);
@@ -52,6 +55,7 @@ export function affiliationLabel(affiliation: OrcidAffiliation) {
 }
 
 export function loadSavedAuthors(): TemplateAuthor[] {
+    moveStoredItem(OLD_SAVED_AUTHORS_KEY, SAVED_AUTHORS_KEY);
     try {
         const saved = JSON.parse(localStorage.getItem(SAVED_AUTHORS_KEY) ?? '[]');
         return Array.isArray(saved) ? saved.filter((author) => typeof author?.name === 'string') : [];

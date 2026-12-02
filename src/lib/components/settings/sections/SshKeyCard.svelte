@@ -62,7 +62,7 @@
 </script>
 
 {#if loaded && (key || sshEnabled)}
-    <SettingsCard title="SSH key" description="Use one SSH key for every Git server you link over SSH. TypstDrive keeps the private key; you add the public key to your Git server.">
+    <SettingsCard title="SSH key" description="Use one SSH key for every Git server you link over SSH. Typserif keeps the private key; you add the public key to your Git server.">
         {#if key}
             <div class="flex flex-col gap-3 px-5 py-4">
                 <div>

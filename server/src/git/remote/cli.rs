@@ -13,7 +13,7 @@ use crate::git::repo_settings::RepoUrl;
 use crate::git::ApiError;
 use crate::remote_hosts::resolve_remote_host;
 
-const INDEX_FILE_NAME: &str = "typstdrive-index";
+const INDEX_FILE_NAME: &str = "typserif-index";
 const FILE_MODE: &str = "100644";
 const SYMLINK_MODE: &str = "120000";
 const REMOVED_ENTRY: &str = "0 0000000000000000000000000000000000000000";
@@ -25,7 +25,7 @@ const UNUSED_CACHE_AGE: std::time::Duration = std::time::Duration::from_secs(60 
 fn cache_root() -> PathBuf {
     std::env::var("GIT_CACHE_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| std::env::temp_dir().join("typstdrive-git"))
+        .unwrap_or_else(|_| std::env::temp_dir().join("typserif-git"))
 }
 
 fn repo_dir(repo: &RemoteRepo) -> PathBuf {
@@ -445,7 +445,7 @@ mod tests {
         own.ssh.as_mut().unwrap().caller_is_key_user = true;
         let (status, message) = failure(stderr, &own);
         assert_eq!(status, StatusCode::FORBIDDEN);
-        assert_eq!(message, "The Git server did not accept your TypstDrive SSH key. Add it to your account on the Git server; you find it in Settings, Git.");
+        assert_eq!(message, "The Git server did not accept your Typserif SSH key. Add it to your account on the Git server; you find it in Settings, Git.");
     }
 
     #[test]

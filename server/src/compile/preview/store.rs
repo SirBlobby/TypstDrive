@@ -114,7 +114,7 @@ fn open_store() -> Option<Store> {
     };
 
     let mut key_prefix = Vec::new();
-    key_prefix.extend_from_slice(b"typstdrive-preview\0");
+    key_prefix.extend_from_slice(b"typserif-preview\0");
     key_prefix.extend_from_slice(&FORMAT.to_le_bytes());
     key_prefix.extend_from_slice(build.as_bytes());
     let fonts = typst::utils::hash128(&**crate::compile::fonts::shared_book());

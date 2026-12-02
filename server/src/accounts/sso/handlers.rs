@@ -12,7 +12,7 @@ use crate::accounts::{auth_settings, client_info::ClientInfo, lookup, sessions::
 use crate::AppState;
 
 const LOGIN_PAGE: &str = "/login";
-const ERROR_COOKIE: &str = "typstdrive_sso_error";
+const ERROR_COOKIE: &str = "typserif_sso_error";
 const ERROR_COOKIE_SECONDS: u32 = 60;
 const MAX_ERROR_LENGTH: usize = 300;
 const ACCOUNT_PAGE: &str = "/settings?section=security";

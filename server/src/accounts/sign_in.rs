@@ -16,7 +16,7 @@ use crate::AppState;
 
 type ApiError = (StatusCode, String);
 
-const PENDING_COOKIE: &str = "typstdrive_pending_sign_in";
+const PENDING_COOKIE: &str = "typserif_pending_sign_in";
 const PENDING_COOKIE_PATH: &str = "/api/auth/sign-in";
 const PENDING_MINUTES: i64 = 10;
 const CODE_SCOPE: &str = "two_factor";

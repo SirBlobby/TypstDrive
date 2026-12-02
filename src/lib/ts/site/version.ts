@@ -1,7 +1,7 @@
 export const RELEASES_URL = 'https://github.com/SirBlobby/TypstDrive/releases';
 
 const LATEST_RELEASE_API = 'https://api.github.com/repos/SirBlobby/TypstDrive/releases/latest';
-const LATEST_RELEASE_CACHE_KEY = 'typstdrive-latest-release';
+const LATEST_RELEASE_CACHE_KEY = 'typserif-latest-release';
 const CACHE_DURATION_MS = 60 * 60 * 1000;
 
 export type LatestRelease = {

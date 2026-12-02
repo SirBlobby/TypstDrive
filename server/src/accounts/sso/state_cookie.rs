@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-const COOKIE_NAME: &str = "typstdrive_sso";
+const COOKIE_NAME: &str = "typserif_sso";
 const COOKIE_PATH: &str = "/api/auth/sso";
 const LIFETIME_MINUTES: i64 = 10;
 

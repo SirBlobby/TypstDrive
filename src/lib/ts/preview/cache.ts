@@ -1,6 +1,7 @@
 import type { PreviewPages } from './typst-api';
 
-const DB_NAME = 'typstdrive-preview-cache';
+const DB_NAME = 'typserif-preview-cache';
+const OLD_DB_NAME = 'typstdrive-preview-cache';
 const DB_VERSION = 1;
 const PAGES = 'pages';
 const PROJECTS = 'projects';
@@ -36,6 +37,7 @@ function openDatabase(): Promise<IDBDatabase | null> {
 	if (database) return database;
 	database = new Promise((resolve) => {
 		try {
+			indexedDB.deleteDatabase(OLD_DB_NAME);
 			const req = indexedDB.open(DB_NAME, DB_VERSION);
 			req.onupgradeneeded = () => {
 				const db = req.result;

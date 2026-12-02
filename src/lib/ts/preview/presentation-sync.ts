@@ -28,10 +28,10 @@ export type SpeakerMessage =
 
 export type AudienceMessage = { type: 'hello' } | { type: 'key'; key: ForwardedKey } | { type: 'bye' };
 
-export const audienceWindowName = 'typstdrive-audience';
+export const audienceWindowName = 'typserif-audience';
 
 export function presentationChannel(session: string) {
-	return new BroadcastChannel(`typstdrive-present:${session}`);
+	return new BroadcastChannel(`typserif-present:${session}`);
 }
 
 export function audienceUrl(session: string) {

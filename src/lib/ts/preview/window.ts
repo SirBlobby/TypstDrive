@@ -17,7 +17,7 @@ export type PreviewWindowMessage =
 	| { type: 'bye' };
 
 export function previewChannel(session: string) {
-	return new BroadcastChannel(`typstdrive-preview:${session}`);
+	return new BroadcastChannel(`typserif-preview:${session}`);
 }
 
 export function previewWindowUrl(session: string) {
@@ -25,5 +25,5 @@ export function previewWindowUrl(session: string) {
 }
 
 export function previewWindowName(session: string) {
-	return `typstdrive-preview-${session}`;
+	return `typserif-preview-${session}`;
 }

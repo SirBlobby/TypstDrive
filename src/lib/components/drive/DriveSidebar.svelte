@@ -143,10 +143,10 @@
 
         {#if serverVersion}
             <p
-                title={collapsed ? `TypstDrive v${serverVersion}` : undefined}
+                title={collapsed ? `Typserif v${serverVersion}` : undefined}
                 class="py-1 text-xs text-[var(--color-ink-muted)] {collapsed ? 'text-center' : 'px-1'}"
             >
-                {collapsed ? `v${serverVersion}` : `TypstDrive v${serverVersion}`}
+                {collapsed ? `v${serverVersion}` : `Typserif v${serverVersion}`}
             </p>
         {/if}
 

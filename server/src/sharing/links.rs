@@ -10,7 +10,8 @@ use crate::db::{sql_owned, timestamp_now};
 use crate::sharing::access::{self, AccessRole, Resource};
 use crate::AppState;
 
-const GRANTS_COOKIE: &str = "typstdrive_links";
+const GRANTS_COOKIE: &str = "typserif_links";
+const OLD_GRANTS_COOKIE: &str = "typstdrive_links";
 const MAX_GRANTS: usize = 50;
 const UNLOCK_SCOPE: &str = "share-link";
 
@@ -123,11 +124,15 @@ pub fn public_access(item_id: &str, public_role: Option<&str>, password_hash: Op
     }
 }
 
-pub fn grants_from_headers(key: &Key, headers: &HeaderMap) -> Vec<String> {
-    SignedCookieJar::from_headers(headers, key.clone())
-        .get(GRANTS_COOKIE)
+fn saved_grants(jar: &SignedCookieJar) -> Vec<String> {
+    jar.get(GRANTS_COOKIE)
+        .or_else(|| jar.get(OLD_GRANTS_COOKIE))
         .map(|cookie| cookie.value().split(',').filter(|grant| !grant.is_empty()).map(str::to_string).collect())
         .unwrap_or_default()
+}
+
+pub fn grants_from_headers(key: &Key, headers: &HeaderMap) -> Vec<String> {
+    saved_grants(&SignedCookieJar::from_headers(headers, key.clone()))
 }
 
 pub async fn with_grants<F: std::future::Future>(grants: Vec<String>, work: F) -> F::Output {
@@ -199,11 +204,8 @@ pub async fn unlock_link(
     }
 
     let token = grant_token(&item_id, &password_hash);
-    let mut grants: Vec<String> = jar
-        .get(GRANTS_COOKIE)
-        .map(|cookie| cookie.value().split(',').map(str::to_string).collect())
-        .unwrap_or_default();
-    grants.retain(|grant| !grant.is_empty() && !grant.starts_with(&format!("{item_id}.")));
+    let mut grants = saved_grants(&jar);
+    grants.retain(|grant| !grant.starts_with(&format!("{item_id}.")));
     grants.push(token);
     let overflow = grants.len().saturating_sub(MAX_GRANTS);
     grants.drain(..overflow);

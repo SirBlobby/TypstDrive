@@ -1,4 +1,4 @@
-const COOKIE_NAME = 'typstdrive_sso_error';
+const COOKIE_NAME = 'typserif_sso_error';
 
 export function takeSignInError(): string {
     if (typeof document === 'undefined') return '';

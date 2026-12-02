@@ -61,7 +61,7 @@
         {#if !overview.public_url}
             <div class="flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
                 <Icon icon="mdi:alert-outline" class="mt-0.5 flex-shrink-0 text-lg" />
-                <p>Set <code class="font-mono text-xs">PUBLIC_URL</code> to the address people use to open TypstDrive. Single sign-on and links in emails need it.</p>
+                <p>Set <code class="font-mono text-xs">PUBLIC_URL</code> to the address people use to open Typserif. Single sign-on and links in emails need it.</p>
             </div>
         {/if}
 

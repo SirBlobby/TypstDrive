@@ -12,7 +12,7 @@ use crate::remote_hosts::resolve_remote_host;
 const REQUEST_TIMEOUT_SECONDS: u64 = 120;
 const MAX_ERROR_BODY_BYTES: u64 = 64 * 1024;
 const MAX_MESSAGE_CHARACTERS: usize = 300;
-const USER_AGENT: &str = "TypstDrive (Git sync)";
+const USER_AGENT: &str = "Typserif (Git sync)";
 
 pub struct Client {
     agent: ureq::Agent,

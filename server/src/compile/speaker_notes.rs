@@ -14,8 +14,8 @@ use crate::compile::world::MemoryWorld;
 
 const PDFPC_LABEL: &str = "pdfpc";
 const MOSAIC_LABEL: &str = "mosaic-speaker-notes";
-const NOTE_LABEL: &str = "typstdrive-speaker-note";
-const NOTES_FILE: &str = "__typstdrive_speaker_notes__.typ";
+const NOTE_LABEL: &str = "typserif-speaker-note";
+const NOTES_FILE: &str = "__typserif_speaker_notes__.typ";
 const MAX_SINGLE_NOTE_RETRIES: usize = 20;
 
 const NOTES_PREAMBLE: &str = "#set page(width: 300pt, height: auto, margin: (x: 0pt, y: 4pt), fill: none)\n\

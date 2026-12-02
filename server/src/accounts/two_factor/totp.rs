@@ -111,8 +111,8 @@ mod tests {
 
     #[test]
     fn builds_a_setup_uri_and_qr_code() {
-        let uri = setup_uri("Typst Drive", "me@example.com", RFC_SECRET);
-        assert!(uri.starts_with("otpauth://totp/Typst%20Drive:me%40example.com?secret="));
+        let uri = setup_uri("Typserif Drive", "me@example.com", RFC_SECRET);
+        assert!(uri.starts_with("otpauth://totp/Typserif%20Drive:me%40example.com?secret="));
         let grid = qr_code(&uri).unwrap();
         assert_eq!(grid.modules.len(), grid.size * grid.size);
     }

@@ -89,7 +89,7 @@
         {#if $brandingStore.customized}
             <p class="flex items-start gap-2 rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-3 text-xs text-[var(--color-ink-muted)]">
                 <Icon icon="mdi:information-outline" class="mt-0.5 flex-shrink-0 text-base" />
-                Branding differs from the defaults, so a small "Powered by TypstDrive" credit is shown in the corner of every page except the editor, preview, presentation and public slides pages.
+                Branding differs from the defaults, so a small "Powered by Typserif" credit is shown in the corner of every page except the editor, preview, presentation and public slides pages.
             </p>
         {/if}
 
@@ -100,7 +100,7 @@
         </SettingsCard>
 
         <SettingsCard title="Identity" description="Text and colors used throughout the site.">
-            <SettingsRow label="Site name" description="Replaces TypstDrive in the top bar and page titles." forId="branding-site-name">
+            <SettingsRow label="Site name" description="Replaces Typserif in the top bar and page titles." forId="branding-site-name">
                 <input id="branding-site-name" type="text" maxlength="40" bind:value={form.site_name} class={inputClass} />
             </SettingsRow>
             <SettingsRow label="Tagline" description="Short description used for link previews." forId="branding-tagline">

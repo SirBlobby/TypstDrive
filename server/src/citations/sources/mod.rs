@@ -11,7 +11,7 @@ use super::identifiers::{Identifier, ARXIV_DOI_PREFIX};
 use super::ApiError;
 
 const REQUEST_TIMEOUT_SECONDS: u64 = 15;
-const USER_AGENT: &str = "TypstDrive (citation lookup)";
+const USER_AGENT: &str = "Typserif (citation lookup)";
 
 pub struct JsonRequest {
     pub url: String,

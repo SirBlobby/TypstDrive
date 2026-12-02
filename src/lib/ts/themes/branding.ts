@@ -16,7 +16,7 @@ export type Branding = BrandingSettings & {
 };
 
 export const defaultBranding: Branding = {
-    site_name: 'TypstDrive',
+    site_name: 'Typserif',
     tagline: 'A collaborative Typst editor and document manager.',
     accent_color: '',
     login_message: '',

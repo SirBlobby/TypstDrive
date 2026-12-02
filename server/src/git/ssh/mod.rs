@@ -73,8 +73,8 @@ async fn key_comment(state: &AppState, user_id: &str) -> Result<String, ApiError
 fn comment_text(username: &str, host: Option<&str>) -> String {
     let username: String = username.chars().filter(|character| character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-')).collect();
     match host {
-        Some(host) => format!("typstdrive-{username}@{host}"),
-        None => format!("typstdrive-{username}"),
+        Some(host) => format!("typserif-{username}@{host}"),
+        None => format!("typserif-{username}"),
     }
 }
 
@@ -84,9 +84,9 @@ mod tests {
 
     #[test]
     fn generates_ed25519_keys() {
-        let key = generate("typstdrive-alice@drive.example").unwrap();
+        let key = generate("typserif-alice@drive.example").unwrap();
         assert!(key.public_key.starts_with("ssh-ed25519 "));
-        assert!(key.public_key.ends_with(" typstdrive-alice@drive.example"));
+        assert!(key.public_key.ends_with(" typserif-alice@drive.example"));
         assert!(key.fingerprint.starts_with("SHA256:"));
         assert!(key.private_key.starts_with("-----BEGIN OPENSSH PRIVATE KEY-----"));
         assert!(key.private_key.ends_with('\n'));
@@ -97,8 +97,8 @@ mod tests {
 
     #[test]
     fn keeps_key_comments_on_one_word() {
-        assert_eq!(comment_text("alice.b_c-1", Some("drive.example")), "typstdrive-alice.b_c-1@drive.example");
-        assert_eq!(comment_text("eve\nssh-ed25519 AAAA x@y", None), "typstdrive-evessh-ed25519AAAAxy");
+        assert_eq!(comment_text("alice.b_c-1", Some("drive.example")), "typserif-alice.b_c-1@drive.example");
+        assert_eq!(comment_text("eve\nssh-ed25519 AAAA x@y", None), "typserif-evessh-ed25519AAAAxy");
         let key = generate(&comment_text("bad name\r\n", Some("drive.example"))).unwrap();
         assert_eq!(key.public_key.split(' ').count(), 3);
         assert!(!key.public_key.contains('\n'));

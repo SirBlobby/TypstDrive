@@ -35,10 +35,10 @@ pub fn failure(mentions: impl Fn(&[&str]) -> bool, access: Option<&SshAccess>) -
     }
     if mentions(&["permission denied (publickey"]) {
         if access.is_some_and(|access| access.caller_is_key_user) {
-            return Some((StatusCode::FORBIDDEN, "The Git server did not accept your TypstDrive SSH key. Add it to your account on the Git server; you find it in Settings, Git.".to_string()));
+            return Some((StatusCode::FORBIDDEN, "The Git server did not accept your Typserif SSH key. Add it to your account on the Git server; you find it in Settings, Git.".to_string()));
         }
         let key_user = access.map_or("the key user", |access| access.key_user_name.as_str());
-        return Some((StatusCode::FORBIDDEN, format!("The Git server did not accept the TypstDrive SSH key of {key_user}. They can add it to the Git server from Settings, Git, or a project owner can switch the link to their own key in the link settings.")));
+        return Some((StatusCode::FORBIDDEN, format!("The Git server did not accept the Typserif SSH key of {key_user}. They can add it to the Git server from Settings, Git, or a project owner can switch the link to their own key in the link settings.")));
     }
     if mentions(&["host key verification failed", "remote host identification has changed"]) {
         return Some((StatusCode::CONFLICT, "The Git server's key changed since this repository was linked. Check the server key again in the link settings.".to_string()));

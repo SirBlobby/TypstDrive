@@ -19,7 +19,7 @@ const BLOCKED_METHODS: &[&str] = &[
 
 const CONFIGURATION_REQUEST: &str = "workspace/configuration";
 const DIAGNOSTICS_NOTIFICATION: &str = "textDocument/publishDiagnostics";
-const PIN_MAIN_ID: &str = "typstdrive:pin-main";
+const PIN_MAIN_ID: &str = "typserif:pin-main";
 
 pub struct LspGuard {
     root_uri: String,

@@ -8,7 +8,7 @@
     import { customThemesStore } from '#lib/ts/themes/custom';
 </script>
 
-<SettingsHeader title="Appearance" description="Choose how TypstDrive looks on this browser." icon="mdi:palette-outline" />
+<SettingsHeader title="Appearance" description="Choose how Typserif looks on this browser." icon="mdi:palette-outline" />
 
 <div class="space-y-6">
     <SettingsCard title="Theme" description="Applies to the drive, editor and preview chrome.">

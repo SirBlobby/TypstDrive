@@ -1,3 +1,4 @@
+import { moveStoredItem } from '../site/renamed-storage';
 import { get, writable } from 'svelte/store';
 
 export type TeamRole = 'owner' | 'admin' | 'member' | 'viewer';
@@ -58,11 +59,13 @@ export type TeamPolicy = {
     owned_teams: number;
 };
 
-const STORAGE_KEY = 'typstdrive-workspace';
+const STORAGE_KEY = 'typserif-workspace';
+const OLD_STORAGE_KEY = 'typstdrive-workspace';
 const SCOPED_PAGES = ['/drive', '/packages'];
 
 function savedWorkspace(): TeamSummary | null {
     if (typeof window === 'undefined') return null;
+    moveStoredItem(OLD_STORAGE_KEY, STORAGE_KEY);
     try {
         return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
     } catch {

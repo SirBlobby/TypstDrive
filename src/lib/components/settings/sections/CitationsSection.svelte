@@ -63,7 +63,7 @@
 {:else if !status.enabled}
     <p class="text-sm text-[var(--color-ink-muted)]">An administrator has turned off Zotero sync on this server.</p>
 {:else}
-    <SettingsCard title="Zotero" description="TypstDrive only reads from Zotero. A read-only key is enough.">
+    <SettingsCard title="Zotero" description="Typserif only reads from Zotero. A read-only key is enough.">
         {#if status.connected}
             <SettingsRow label="Connected account" description="Syncs you set up keep using this account. Disconnecting stops them until you reconnect.">
                 <span class="text-sm font-medium text-[var(--color-ink)]">{status.username}</span>

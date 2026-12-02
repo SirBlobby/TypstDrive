@@ -102,8 +102,8 @@ async fn load_record(state: &AppState, sync_id: &str, viewer_id: &str) -> Result
 
 fn generated_notice(format: BibliographyFormat) -> &'static str {
     match format {
-        BibliographyFormat::Bibtex => "% Synced from Zotero by TypstDrive. Changes made here are replaced on the next sync.\n\n",
-        BibliographyFormat::Hayagriva => "# Synced from Zotero by TypstDrive. Changes made here are replaced on the next sync.\n\n",
+        BibliographyFormat::Bibtex => "% Synced from Zotero by Typserif. Changes made here are replaced on the next sync.\n\n",
+        BibliographyFormat::Hayagriva => "# Synced from Zotero by Typserif. Changes made here are replaced on the next sync.\n\n",
     }
 }
 
