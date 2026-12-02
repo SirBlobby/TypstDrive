@@ -7,7 +7,7 @@ use axum_extra::extract::cookie::{CookieJar, SignedCookieJar};
 use uuid::Uuid;
 
 use crate::{
-    accounts::{auth_settings, avatars, client_info::ClientInfo, lookup, passwords, sessions, sign_in, verification},
+    accounts::{auth_settings, avatars, client_info::ClientInfo, lookup, passwords, sessions, sign_in, usernames, verification},
     models::{User, UserProfile, RegisterRequest, LoginRequest, ChangePasswordRequest, UpdateProfileRequest},
     AppState,
 };
@@ -50,6 +50,7 @@ pub async fn register(
     }
 
     policy.check_email_domain(&payload.email)?;
+    usernames::check_available(&state, &payload.username, "").await?;
     passwords::check_account_password(&state, &payload.password).await?;
 
     let password_hash = passwords::hash_password(&payload.password)
@@ -142,6 +143,10 @@ pub async fn update_profile(
             }
             policy.check_email_domain(&payload.email)?;
         }
+    }
+
+    if payload.username != current.username {
+        usernames::check_available(&state, &payload.username, &user_id).await?;
     }
 
     let email_verified = if email_changed { 0i64 } else { current.email_verified };

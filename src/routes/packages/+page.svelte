@@ -24,7 +24,7 @@
 		return packages.filter((pkg) => {
 			if (ownership === 'mine' && pkg.owner_id !== actingAccountId) return false;
 			if (!query) return true;
-			return pkg.name.toLowerCase().includes(query) || (pkg.description ?? '').toLowerCase().includes(query);
+			return `@${pkg.namespace}/${pkg.name}`.toLowerCase().includes(query) || (pkg.description ?? '').toLowerCase().includes(query);
 		});
 	});
 
@@ -58,7 +58,7 @@
 		const pkg = packageToDelete;
 		packageToDelete = null;
 		if (!pkg) return;
-		const res = await fetch(`/api/packages/${pkg.name}`, { method: 'DELETE' });
+		const res = await fetch(`/api/packages/${pkg.id}`, { method: 'DELETE' });
 		if (res.ok) packages = packages.filter((p) => p.id !== pkg.id);
 	}
 
@@ -84,7 +84,7 @@
 					<h1 class="text-2xl font-bold text-[var(--color-ink)]">Packages</h1>
 					<p class="text-sm text-[var(--color-ink-muted)] mt-1">
 						Typst packages you can use on this instance. Private packages are only shown to the people and teams they are shared with. Import them with
-						<code class="font-mono text-xs bg-[var(--color-surface-sunken)] px-1.5 py-0.5 rounded">@typstdrive/name:version</code>.
+						<code class="font-mono text-xs bg-[var(--color-surface-sunken)] px-1.5 py-0.5 rounded">@username/name:version</code>.
 					</p>
 				</div>
 

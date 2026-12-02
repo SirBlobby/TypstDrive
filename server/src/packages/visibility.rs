@@ -10,11 +10,22 @@ fn internal_error(error: impl ToString) -> ApiError {
     crate::server_errors::hidden(error)
 }
 
-pub async fn find_by_name(state: &AppState, name: &str) -> Result<Option<Package>, ApiError> {
+pub async fn find_by_id(state: &AppState, package_id: &str) -> Result<Option<Package>, ApiError> {
     sqlx::query_as::<_, Package>(sql(
-        "SELECT id, owner_id, namespace, name, description, visibility, created_at FROM packages \
-         WHERE namespace = 'typstdrive' AND name = $1",
+        "SELECT p.id, p.owner_id, COALESCE(h.handle, p.namespace) AS namespace, p.name, p.description, p.visibility, p.created_at \
+         FROM packages p LEFT JOIN package_handles h ON h.account_id = p.owner_id WHERE p.id = $1",
     ))
+    .bind(package_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(internal_error)
+}
+
+pub async fn find_owned(state: &AppState, owner_id: &str, name: &str) -> Result<Option<Package>, ApiError> {
+    sqlx::query_as::<_, Package>(sql(
+        "SELECT id, owner_id, namespace, name, description, visibility, created_at FROM packages WHERE owner_id = $1 AND name = $2",
+    ))
+    .bind(owner_id)
     .bind(name)
     .fetch_optional(&state.db)
     .await
@@ -23,10 +34,11 @@ pub async fn find_by_name(state: &AppState, name: &str) -> Result<Option<Package
 
 pub async fn list_all(state: &AppState) -> Result<Vec<Package>, ApiError> {
     sqlx::query_as::<_, Package>(sql(
-        "SELECT p.id, p.owner_id, p.namespace, p.name, p.description, p.visibility, p.created_at, \
+        "SELECT p.id, p.owner_id, COALESCE(h.handle, p.namespace) AS namespace, p.name, p.description, p.visibility, p.created_at, \
          u.username as owner_name, \
          (SELECT v.version FROM package_versions v WHERE v.package_id = p.id ORDER BY v.created_at DESC LIMIT 1) as latest_version \
          FROM packages p JOIN users u ON u.id = p.owner_id \
+         LEFT JOIN package_handles h ON h.account_id = p.owner_id \
          ORDER BY p.name ASC",
     ))
     .fetch_all(&state.db)
@@ -36,10 +48,11 @@ pub async fn list_all(state: &AppState) -> Result<Vec<Package>, ApiError> {
 
 pub async fn list_visible(state: &AppState, account_id: &str) -> Result<Vec<Package>, ApiError> {
     sqlx::query_as::<_, Package>(sql(
-        "SELECT p.id, p.owner_id, p.namespace, p.name, p.description, p.visibility, p.created_at, \
+        "SELECT p.id, p.owner_id, COALESCE(h.handle, p.namespace) AS namespace, p.name, p.description, p.visibility, p.created_at, \
          u.username as owner_name, \
          (SELECT v.version FROM package_versions v WHERE v.package_id = p.id ORDER BY v.created_at DESC LIMIT 1) as latest_version \
          FROM packages p JOIN users u ON u.id = p.owner_id \
+         LEFT JOIN package_handles h ON h.account_id = p.owner_id \
          WHERE (p.visibility = 'public' OR p.owner_id = $1 \
          OR EXISTS (SELECT 1 FROM package_members m WHERE m.package_id = p.id AND m.user_id = $2) \
          OR EXISTS (SELECT 1 FROM package_teams t WHERE t.package_id = p.id AND (t.team_id = $3 \

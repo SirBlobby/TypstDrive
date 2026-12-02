@@ -17,4 +17,5 @@ pub mod setup;
 pub mod sso;
 pub mod storage;
 pub mod two_factor;
+pub mod usernames;
 pub mod verification;

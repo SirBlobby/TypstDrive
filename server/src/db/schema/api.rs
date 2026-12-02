@@ -60,6 +60,15 @@ pub const TABLES: &[Table] = &[
         constraints: &["UNIQUE (namespace, name)"],
     },
     Table {
+        name: "package_handles",
+        columns: &[
+            plain("handle", "TEXT PRIMARY KEY"),
+            required_reference("account_id", "users", "TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE"),
+            created_at("created_at"),
+        ],
+        constraints: &["UNIQUE (account_id)"],
+    },
+    Table {
         name: "package_members",
         columns: &[
             required_reference("package_id", "packages", "TEXT NOT NULL REFERENCES packages(id) ON DELETE CASCADE"),

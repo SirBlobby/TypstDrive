@@ -1,7 +1,12 @@
-use axum::{extract::State, http::StatusCode, Json};
+use axum::{
+    extract::{Query, State},
+    http::StatusCode,
+    Json,
+};
 use axum_extra::extract::cookie::SignedCookieJar;
 use serde::{Deserialize, Serialize};
 
+use crate::accounts::sessions::CurrentSession;
 use crate::admin::users::require_admin;
 use crate::admin::site_settings::{load_settings, save_settings};
 use crate::AppState;
@@ -35,9 +40,15 @@ pub struct PackagePolicy {
 pub struct UserPackagePolicy {
     #[serde(flatten)]
     pub policy: PackagePolicy,
+    pub handle: String,
     pub can_publish: bool,
     pub can_delete_own: bool,
     pub can_publish_private: bool,
+}
+
+#[derive(Deserialize)]
+pub struct OwnPolicyQuery {
+    pub project_id: Option<String>,
 }
 
 pub fn parse_visibility(value: &str) -> Result<&'static str, ApiError> {
@@ -133,13 +144,22 @@ pub async fn is_admin(state: &AppState, user_id: &str) -> Result<bool, ApiError>
 pub async fn own_policy(
     State(state): State<AppState>,
     jar: SignedCookieJar,
+    session: CurrentSession,
+    Query(query): Query<OwnPolicyQuery>,
 ) -> Result<Json<UserPackagePolicy>, ApiError> {
-    let user_id = jar.get("session_user_id").map(|c| c.value().to_string())
-        .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))?;
-    let user_is_admin = is_admin(&state, &user_id).await?;
+    let signed_in_user_id = session.0.user_id;
+    let publisher_id = match query.project_id {
+        Some(project_id) => super::publish::publishable_project(&state, &project_id, &signed_in_user_id).await?.owner_id,
+        None => jar
+            .get("session_user_id")
+            .map(|cookie| cookie.value().to_string())
+            .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))?,
+    };
+    let user_is_admin = is_admin(&state, &signed_in_user_id).await?;
     let policy = load_policy(&state).await;
 
     Ok(Json(UserPackagePolicy {
+        handle: super::handles::handle_for(&state, &publisher_id).await?,
         can_publish: policy.check_can_publish(user_is_admin).is_ok(),
         can_delete_own: user_is_admin || policy.allow_owner_delete,
         can_publish_private: user_is_admin || policy.allow_private_packages,

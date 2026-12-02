@@ -36,7 +36,7 @@
 	});
 
 	onMount(async () => {
-		policy = await fetchUserPackagePolicy();
+		policy = await fetchUserPackagePolicy(projectId);
 		if (policy?.can_publish_private && policy.default_visibility === 'private') visibility = 'private';
 	});
 
@@ -54,7 +54,7 @@
 				error = await res.text();
 			} else {
 				const pkg = await res.json();
-				success = `Published @typstdrive/${pkg.name}`;
+				success = `Published @${pkg.namespace}/${pkg.name}:${pkg.latest_version}`;
 			}
 		} catch (e) {
 			error = 'Network error while publishing.';
@@ -66,7 +66,7 @@
 <Modal title="Publish as package" icon="ph:package" onclose={onClose}>
 	<p class="text-sm text-[var(--color-ink-muted)] mb-4">
 		Snapshots this project's files into an immutable package version, importable as
-		<code class="font-mono text-xs bg-[var(--color-surface-sunken)] px-1.5 py-0.5 rounded">@typstdrive/&lt;name&gt;:&lt;version&gt;</code>.
+		<code class="font-mono text-xs bg-[var(--color-surface-sunken)] px-1.5 py-0.5 rounded">@{policy?.handle ?? 'username'}/&lt;name&gt;:&lt;version&gt;</code>.
 		The name, version and entrypoint come from your <code class="font-mono text-xs bg-[var(--color-surface-sunken)] px-1.5 py-0.5 rounded">typst.toml</code>.
 	</p>
 
@@ -86,7 +86,7 @@
 		class="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:border-[var(--color-accent)] focus:outline-none disabled:opacity-60"
 	>
 		<option value="public">Public: everyone on this instance</option>
-		<option value="private">Private: only you, until you share it</option>
+		<option value="private">Private: only you or the project's team, until you share it</option>
 	</select>
 	<p class="text-xs text-[var(--color-ink-muted)] mt-1">
 		Applies when the package is first published. Share a private package with people or team spaces from the Packages page.

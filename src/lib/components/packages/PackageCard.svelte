@@ -16,7 +16,7 @@
     let copiedVersion = $state('');
 
     function importSnippet(version: string) {
-        return `#import "@typstdrive/${pkg.name}:${version}": *`;
+        return `#import "@${pkg.namespace}/${pkg.name}:${version}": *`;
     }
 
     function formatDate(date: string) {
@@ -38,7 +38,7 @@
         if (!showVersions || versions !== null) return;
         versionsLoading = true;
         try {
-            const res = await fetch(`/api/packages/${pkg.name}`);
+            const res = await fetch(`/api/packages/${pkg.id}`);
             versions = res.ok ? await res.json() : [];
         } catch {
             versions = [];
