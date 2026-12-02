@@ -9,14 +9,11 @@
 	import { redoEdit, undoEdit } from '#lib/ts/editor/undo';
 	import { editorViewStore, commentsSidebarOpen } from '../../ts/store';
 	import { suggestingModeStore } from '#lib/ts/review/suggestions';
-	import { startCommentOnSelection } from '#lib/ts/review/comments';
 	import { formatDocument } from '#lib/ts/editor/format';
 	import { currentKeybind } from '#lib/ts/editor/keybinds/keybinds-store';
 	import { editShortcuts, matchesKeybind, shortcutText } from '#lib/ts/editor/keybinds/key-format';
 	import { buildPageActions, registerPageActions } from '#lib/ts/editor/slash/page-actions';
 	import { latexImageFormat, projectImageLibrary, typstImageFormat } from '#lib/ts/editor/image-library';
-	import { latexFileReference } from '#lib/ts/editor/latex-file-reference';
-	import { insertDialogStore } from '#lib/ts/editor/insert-dialog';
 	import InsertDialogs from '../editor/insert/InsertDialogs.svelte';
 	import { untrack } from 'svelte';
 	import EditingModeSwitch from '../editor/EditingModeSwitch.svelte';
@@ -26,6 +23,9 @@
 	import HeaderIconButton from '../editor/header/HeaderIconButton.svelte';
 	import HeaderTypstLinks from '../editor/header/HeaderTypstLinks.svelte';
 	import HeaderExportMenu from '../editor/header/HeaderExportMenu.svelte';
+	import MenuExportItems from '../editor/header/MenuExportItems.svelte';
+	import { downloadBlob, exportWithPandoc, printPdf } from '#lib/ts/preview/file-exports';
+	import { applyPageSettings, readPageSettings } from '#lib/ts/editor/page-settings';
 	import { exportProject, type ExportFormat } from '#lib/ts/preview/typst-api';
 	import PageSettingsModal from '../PageSettingsModal.svelte';
 	import PresentationMode from '../PresentationMode.svelte';
@@ -42,8 +42,8 @@
 	import LatexFormattingBar from '../editor/LatexFormattingBar.svelte';
 	import MarkdownFormattingBar from '../editor/MarkdownFormattingBar.svelte';
 	import PlainFileBar from '../editor/PlainFileBar.svelte';
+	import ProjectFormattingBar from './ProjectFormattingBar.svelte';
 	import { editorFileKind } from '#lib/ts/editor/file-kind';
-	import ZoomControl from '../editor/ZoomControl.svelte';
 
 	let {
 		projectName = 'Project',
@@ -90,17 +90,8 @@
 		return file.name;
 	}
 
-	let uploadedFonts = $state<string[]>([]);
-	$effect(() => {
-		fetch('/api/fonts')
-			.then((res) => res.json())
-			.then((data) => { uploadedFonts = Array.isArray(data) ? data : []; })
-			.catch(() => {});
-	});
-
 	let isPageSettingsOpen = $state(false);
 	let presentationLayout = $state<PresentationLayout | null>(null);
-	let fileInput = $state<HTMLInputElement | null>(null);
 	let activeMenu = $state<string | null>(null);
 	let showInfoModal = $state(false);
 	let showRenameModal = $state(false);
@@ -118,14 +109,8 @@
 
 	function handleExport(format: ExportFormat | 'typ') {
 		if (format === 'typ') {
-			const content = activeText ? activeText.toString() : '';
-			const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = `${(activePath || 'main').replace(/\.[^.]+$/, '')}.${isLatexFile ? 'tex' : 'typ'}`;
-			a.click();
-			URL.revokeObjectURL(url);
+			const fileName = `${(activePath || 'main').replace(/\.[^.]+$/, '')}.${isLatexFile ? 'tex' : 'typ'}`;
+			downloadBlob(new Blob([activeText ? activeText.toString() : ''], { type: 'text/plain;charset=utf-8' }), fileName);
 			return;
 		}
 		exportProject(projectId, getAllText(), format, safeName()).catch((e) => {
@@ -135,179 +120,16 @@
 	}
 
 	function handlePrint() {
-		fetch(`/api/export/pdf`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ project_id: projectId, files: getAllText() })
-		})
-			.then((res) => {
-				if (!res.ok) throw new Error('Print failed');
-				return res.blob();
-			})
-			.then((blob) => {
-				const url = URL.createObjectURL(blob);
-				const iframe = document.createElement('iframe');
-				iframe.style.position = 'fixed';
-				iframe.style.right = '0';
-				iframe.style.bottom = '0';
-				iframe.style.width = '0';
-				iframe.style.height = '0';
-				iframe.style.border = '0';
-				iframe.src = url;
-				document.body.appendChild(iframe);
-				iframe.onload = () => setTimeout(() => iframe.contentWindow?.print(), 100);
-			})
-			.catch((e) => {
-				console.error('Print failed:', e);
-				alert('Failed to print');
-			});
+		printPdf({ project_id: projectId, files: getAllText() });
 	}
 
 	function handlePandocExport(format: string) {
-		const files = getAllText();
-		const content = files[entrypoint] ?? (activeText ? activeText.toString() : '');
-		fetch(`/api/export/pandoc/${format}`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ text: content, project_id: projectId })
-		})
-			.then((res) => {
-				if (!res.ok) throw new Error('Export failed');
-				return res.blob();
-			})
-			.then((blob) => {
-				const url = URL.createObjectURL(blob);
-				const a = document.createElement('a');
-				a.href = url;
-				let ext = format;
-				if (format === 'latex') ext = 'tex';
-				if (format === 'markdown') ext = 'md';
-				a.download = `${safeName()}.${ext}`;
-				a.click();
-				URL.revokeObjectURL(url);
-			})
-			.catch((err) => {
-				console.error(err);
-				alert(`Failed to export as ${format}`);
-			});
-	}
-
-	function applyFormat(prefix: string, suffix: string, defaultText: string = '') {
-		const view = $editorViewStore;
-		if (!view) return;
-		const selection = view.state.selection.main;
-		const selectedText = view.state.doc.sliceString(selection.from, selection.to);
-		const replacement = prefix + (selectedText || defaultText) + suffix;
-		view.dispatch({
-			changes: { from: selection.from, to: selection.to, insert: replacement },
-			selection: { anchor: selection.from + prefix.length, head: selection.from + prefix.length + (selectedText || defaultText).length }
-		});
-		view.focus();
-	}
-
-	function insertTypstConfig(setting: string, value: string) {
-		if (!activeText) return;
-		const content = activeText.toString();
-		const regex = new RegExp(`^#set\\s+${setting}\\s*\\(([^)]*)\\)`, 'm');
-		const match = content.match(regex);
-		const [propKey, ...propValParts] = value.split(':');
-		const propKeyTrimmed = propKey.trim();
-		const propValTrimmed = propValParts.join(':').trim();
-		if (match) {
-			const index = match.index!;
-			const oldArgs = match[1];
-			const propRegex = new RegExp(`${propKeyTrimmed}\\s*:\\s*(?:\\([^)]*\\)|"[^"]*"|[^,)]+)`);
-			let newArgs;
-			if (propRegex.test(oldArgs)) {
-				newArgs = oldArgs.replace(propRegex, `${propKeyTrimmed}: ${propValTrimmed}`);
-			} else {
-				newArgs = oldArgs.trim() ? `${oldArgs}, ${propKeyTrimmed}: ${propValTrimmed}` : `${propKeyTrimmed}: ${propValTrimmed}`;
-			}
-			activeText.delete(index, match[0].length);
-			activeText.insert(index, `#set ${setting}(${newArgs})`);
-		} else {
-			activeText.insert(0, `#set ${setting}(${value})\n`);
-		}
+		const content = getAllText()[entrypoint] ?? (activeText ? activeText.toString() : '');
+		exportWithPandoc(format, { text: content, project_id: projectId }, safeName());
 	}
 
 	function handlePageSettings(settings: Record<string, string>, docSettings: Record<string, string>) {
-		if (!activeText) return;
-		if (Object.keys(settings).length > 0) {
-			const args = Object.entries(settings).map(([k, v]) => `${k}: ${v}`).join(', ');
-			const regex = new RegExp(`^#set\\s+page\\s*\\(([^)]*)\\)`, 'm');
-			const match = activeText.toString().match(regex);
-			if (match) {
-				activeText.delete(match.index!, match[0].length);
-				activeText.insert(match.index!, `#set page(${args})`);
-			} else {
-				activeText.insert(0, `#set page(${args})\n`);
-			}
-		}
-		if (Object.keys(docSettings).length > 0) {
-			const docArgs = Object.entries(docSettings).map(([k, v]) => `${k}: ${v}`).join(', ');
-			const docRegex = new RegExp(`^#set\\s+document\\s*\\(([^)]*)\\)`, 'm');
-			const docMatch = activeText.toString().match(docRegex);
-			if (docMatch) {
-				activeText.delete(docMatch.index!, docMatch[0].length);
-				activeText.insert(docMatch.index!, `#set document(${docArgs})`);
-			} else {
-				activeText.insert(0, `#set document(${docArgs})\n`);
-			}
-		}
-	}
-
-	function parseSettings() {
-		if (!activeText) return {};
-		const content = activeText.toString();
-		const settings: Record<string, string> = {};
-		const pageMatch = content.match(/^#set\s+page\s*\(([^)]*)\)/m);
-		if (pageMatch) {
-			for (const arg of pageMatch[1].split(',').map((s: string) => s.trim())) {
-				const [k, ...vParts] = arg.split(':').map((s: string) => s.trim());
-				if (k && vParts.length) {
-					let v = vParts.join(':').trim();
-					if (v.startsWith('"') && v.endsWith('"')) v = v.substring(1, v.length - 1);
-					settings[k] = v;
-				}
-			}
-		}
-		return settings;
-	}
-
-	function handleUpload(e: Event) {
-		const target = e.target as HTMLInputElement;
-		if (!target.files || target.files.length === 0) return;
-		const file = target.files[0];
-		const form = new FormData();
-		form.append('file', file);
-		fetch(`/api/projects/${projectId}/files/upload`, { method: 'POST', body: form })
-			.then((res) => res.json())
-			.then(() => {
-				const lower = file.name.toLowerCase();
-				const view = $editorViewStore;
-				if (view) {
-					const selection = view.state.selection.main;
-					let replacement = '';
-					if (isLatexFile) {
-						replacement = latexFileReference(file.name);
-					} else if (lower.endsWith('.ttf') || lower.endsWith('.otf')) {
-						replacement = `// Font ${file.name} uploaded — use #set text(font: "Family Name")\n`;
-					} else {
-						replacement = `#image("${file.name}")\n`;
-					}
-					view.dispatch({
-						changes: { from: selection.from, to: selection.to, insert: replacement },
-						selection: { anchor: selection.from + replacement.length }
-					});
-					view.focus();
-				}
-				onFilesChanged();
-			})
-			.catch((err) => {
-				console.error(err);
-				alert('Failed to upload file');
-			});
-		target.value = '';
+		if (activeText) applyPageSettings(activeText, settings, docSettings);
 	}
 
 	function submitRename(name: string) {
@@ -450,20 +272,12 @@
 										<button onclick={() => { activeMenu = null; onPublish(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Publish as Package</button>
 									{/if}
 								{/if}
-								<div class="h-px bg-[var(--theme-border)] my-1"></div>
-								<div class="px-4 py-1.5 text-xs font-semibold uppercase tracking-wider opacity-60">Download</div>
-								<button onclick={() => { activeMenu = null; handlePrint(); }} class="w-full text-left px-4 py-1 text-sm hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:printer" /> Print</button>
-								<button onclick={() => { activeMenu = null; handleExport('typ'); }} class="w-full text-left px-4 py-1 text-sm hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:code-braces" /> active .{isLatexFile ? 'tex' : 'typ'}</button>
-								<button onclick={() => { activeMenu = null; handleExport('pdf'); }} class="w-full text-left px-4 py-1 text-sm hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:file-pdf-box" /> .pdf document</button>
-								<button onclick={() => { activeMenu = null; handleExport('png'); }} class="w-full text-left px-4 py-1 text-sm hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:image" /> .png image</button>
-								<button onclick={() => { activeMenu = null; handleExport('svg'); }} class="w-full text-left px-4 py-1 text-sm hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:svg" /> .svg graphics</button>
-								<button onclick={() => { activeMenu = null; handleExport('html'); }} class="w-full text-left px-4 py-1 text-sm hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:language-html5" /> .html page</button>
-								<div class="h-px bg-[var(--theme-border)] my-1"></div>
-								<div class="px-4 py-1.5 text-xs font-semibold uppercase tracking-wider opacity-60">Export (Pandoc)</div>
-								<button onclick={() => { activeMenu = null; handlePandocExport('docx'); }} class="w-full text-left px-4 py-1 text-sm hover:bg-[var(--theme-border)]">Word (.docx)</button>
-								<button onclick={() => { activeMenu = null; handlePandocExport('latex'); }} class="w-full text-left px-4 py-1 text-sm hover:bg-[var(--theme-border)]">LaTeX (.tex)</button>
-								<button onclick={() => { activeMenu = null; handlePandocExport('markdown'); }} class="w-full text-left px-4 py-1 text-sm hover:bg-[var(--theme-border)]">Markdown (.md)</button>
-								<button onclick={() => { activeMenu = null; handlePandocExport('html'); }} class="w-full text-left px-4 py-1 text-sm hover:bg-[var(--theme-border)]">HTML (.html)</button>
+								<MenuExportItems
+									sourceLabel={`active .${isLatexFile ? 'tex' : 'typ'}`}
+									onPrint={() => { activeMenu = null; handlePrint(); }}
+									onExport={(format) => { activeMenu = null; handleExport(format === 'source' ? 'typ' : format); }}
+									onConvert={(format) => { activeMenu = null; handlePandocExport(format); }}
+								/>
 								{#if role === 'owner'}
 									<div class="h-px bg-[var(--theme-border)] my-1"></div>
 									<button onclick={() => { activeMenu = null; showDeleteModal = true; }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10">Delete Project</button>
@@ -543,64 +357,12 @@
 	{:else if plainFileLabels[activeFileKind]}
 		<PlainFileBar readOnly={!directEditing} canComment={!isViewer} label={plainFileLabels[activeFileKind]} />
 	{:else}
-	<div class="flex items-center px-4 py-1.5 bg-[var(--color-surface-muted)] border-t border-[var(--color-line)] gap-4 overflow-x-auto no-scrollbar">
-		<div class="flex items-center gap-1">
-			<button onclick={() => applyFormat('*', '*', 'bold')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Bold"><Icon icon="mdi:format-bold" class="text-lg" /></button>
-			<button onclick={() => applyFormat('_', '_', 'italic')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Italic"><Icon icon="mdi:format-italic" class="text-lg" /></button>
-			<button onclick={() => applyFormat('`', '`', 'code')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Code"><Icon icon="mdi:code-tags" class="text-lg" /></button>
-			<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
-			<button onclick={() => applyFormat('$ ', ' $', 'x = y')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Math (Inline)"><Icon icon="mdi:sigma" class="text-lg" /></button>
-			<button onclick={() => applyFormat('- ', '', 'List item')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Bullet List"><Icon icon="mdi:format-list-bulleted" class="text-lg" /></button>
-			<button onclick={() => applyFormat('+ ', '', 'Numbered item')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Numbered List"><Icon icon="mdi:format-list-numbered" class="text-lg" /></button>
-			<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
-			{#if !isViewer}
-				<button onclick={startCommentOnSelection} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Comment on selection"><Icon icon="mdi:comment-plus-outline" class="text-lg" /></button>
-			{/if}
-			<input type="file" bind:this={fileInput} onchange={handleUpload} class="hidden" accept="image/*,.ttf,.otf" />
-			{#if directEditing}
-				<button onclick={() => insertDialogStore.set('image')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Insert image"><Icon icon="mdi:image-search-outline" class="text-lg" /></button>
-				<button onclick={() => insertDialogStore.set('table')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Insert table"><Icon icon="mdi:table" class="text-lg" /></button>
-				<button onclick={() => fileInput?.click()} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Upload Image / Font"><Icon icon="mdi:image-plus" class="text-lg" /></button>
-			{/if}
-		</div>
-
-		<div class="w-px h-4 bg-[var(--color-line)]"></div>
-
-		<div class="flex items-center gap-2">
-			<label for="project-font-select" class="text-[11px] font-semibold uppercase tracking-wider opacity-60">Font</label>
-			<select id="project-font-select" onchange={(e) => insertTypstConfig('text', `font: "${e.currentTarget.value}"`)} class="bg-[var(--theme-bg)] text-[var(--theme-text)] border border-[var(--theme-border)] text-xs rounded shadow-sm block py-1 pl-2 pr-6 appearance-none cursor-pointer">
-				<option value="New Computer Modern">Default (New CM)</option>
-				<option value="Libertinus Serif">Libertinus Serif</option>
-				<option value="PT Sans">PT Sans</option>
-				<option value="Roboto">Roboto</option>
-				{#if uploadedFonts.length > 0}
-					<optgroup label="Uploaded Fonts">
-						{#each uploadedFonts as font}
-							<option value={font}>{font}</option>
-						{/each}
-					</optgroup>
-				{/if}
-			</select>
-		</div>
-
-		<div class="w-px h-4 bg-[var(--color-line)]"></div>
-
-		{#if directEditing}
-			<button onclick={() => (isPageSettingsOpen = true)} class="flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold bg-[var(--theme-bg)] text-[var(--theme-text)] border border-[var(--theme-border)] rounded shadow-sm transition-colors opacity-90 hover:opacity-100">
-				<Icon icon="mdi:file-document-edit-outline" class="text-sm" /> Page Settings
-			</button>
-			<div class="w-px h-4 bg-[var(--color-line)]"></div>
-		{/if}
-
-		<ZoomControl />
-
-		<div class="flex-grow"></div>
-	</div>
+		<ProjectFormattingBar {projectId} {activeText} {directEditing} canComment={!isViewer} {onFilesChanged} onOpenPageSettings={() => (isPageSettingsOpen = true)} />
 	{/if}
 </header>
 
 {#if isPageSettingsOpen}
-	<PageSettingsModal onClose={() => (isPageSettingsOpen = false)} onApply={handlePageSettings} currentSettings={parseSettings()} />
+	<PageSettingsModal onClose={() => (isPageSettingsOpen = false)} onApply={handlePageSettings} currentSettings={activeText ? readPageSettings(activeText.toString()) : {}} />
 {/if}
 
 {#if presentationLayout}

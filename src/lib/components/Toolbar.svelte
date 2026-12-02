@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { exportTypst, type ExportFormat } from '#lib/ts/preview/typst-api';
+	import { downloadBlob, exportWithPandoc, printPdf } from '#lib/ts/preview/file-exports';
+	import { applyPageSettings, readPageSettings } from '#lib/ts/editor/page-settings';
 	import { text } from '#lib/ts/collab/yjs-setup';
 	import { editorViewStore, commentsSidebarOpen } from '../ts/store';
 	import { saveVersion } from '#lib/ts/review/versions';
 	import { SAVE_STATUS_VISIBLE_MS, saveStatusIcons, saveStatusLabels, type SaveStatus } from '#lib/ts/review/save-status';
-	import { themes } from '#lib/ts/themes/colors';
 	import { goto } from '$app/navigation';
 	import ShareModal from './ShareModal.svelte';
 	import DocumentAssetsModal from './DocumentAssetsModal.svelte';
@@ -23,6 +24,7 @@
 	import HeaderIconButton from './editor/header/HeaderIconButton.svelte';
 	import HeaderTypstLinks from './editor/header/HeaderTypstLinks.svelte';
 	import HeaderExportMenu from './editor/header/HeaderExportMenu.svelte';
+	import MenuExportItems from './editor/header/MenuExportItems.svelte';
 	import FormattingBar from './editor/FormattingBar.svelte';
 	import { userStore } from '#lib/ts/account/auth';
 	import { duplicateItem, duplicatePath } from '#lib/ts/drive/duplicates';
@@ -95,15 +97,7 @@
 		const safeTitle = title.replace(/[^a-z0-9_-]/gi, '_');
 
 		if (format === 'source') {
-			const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = `${safeTitle}.${sourceFileExtension}`;
-			document.body.appendChild(a);
-			a.click();
-			document.body.removeChild(a);
-			URL.revokeObjectURL(url);
+			downloadBlob(new Blob([content], { type: 'text/plain;charset=utf-8' }), `${safeTitle}.${sourceFileExtension}`);
 			return;
 		}
 
@@ -132,73 +126,11 @@
 
 
 	function handlePrint() {
-		if (!text) return;
-		const content = text.toString();
-		const safeTitle = title.replace(/[^a-z0-9_-]/gi, '_');
-		
-		fetch(`/api/export/pdf`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ text: content, document_id: docId }),
-		})
-		.then((res) => {
-			if (!res.ok) throw new Error('Print failed');
-			return res.blob();
-		})
-		.then((blob) => {
-			const url = URL.createObjectURL(blob);
-			const iframe = document.createElement('iframe');
-			iframe.style.position = 'fixed';
-			iframe.style.right = '0';
-			iframe.style.bottom = '0';
-			iframe.style.width = '0';
-			iframe.style.height = '0';
-			iframe.style.border = '0';
-			iframe.src = url;
-			document.body.appendChild(iframe);
-			
-			iframe.onload = () => {
-				setTimeout(() => {
-					iframe.contentWindow?.print();
-				}, 100);
-			};
-		})
-		.catch((e) => {
-			console.error(`Print failed:`, e);
-			alert(`Failed to print document`);
-		});
+		if (text) printPdf({ text: text.toString(), document_id: docId });
 	}
 
 	function handlePandocExport(format: string) {
-		if (!text || !docId) return;
-		const content = text.toString();
-		const safeTitle = title.replace(/[^a-z0-9_-]/gi, "_");
-		fetch(`/api/export/pandoc/${format}`, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ text: content, document_id: docId })
-		})
-		.then(res => {
-			if (!res.ok) throw new Error("Export failed");
-			return res.blob();
-		})
-		.then(blob => {
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement("a");
-			a.href = url;
-			let ext = format;
-			if (format === "latex") ext = "tex";
-			if (format === "markdown") ext = "md";
-			a.download = `${safeTitle}.${ext}`;
-			document.body.appendChild(a);
-			a.click();
-			document.body.removeChild(a);
-			URL.revokeObjectURL(url);
-		})
-		.catch(err => {
-			console.error(err);
-			alert(`Failed to export as ${format}`);
-		});
+		if (text && docId) exportWithPandoc(format, { text: text.toString(), document_id: docId }, title.replace(/[^a-z0-9_-]/gi, '_'));
 	}
 
 	function insertLinkedFile(file: { name: string }) {
@@ -215,84 +147,8 @@
 	}
 
 	function handlePageSettings(settings: Record<string, string>, docSettings: Record<string, string>) {
-		if (!text) return;
-		const content = text.toString();
-		
-		
-		if (Object.keys(settings).length > 0) {
-			let args = Object.entries(settings).map(([k, v]) => `${k}: ${v}`).join(', ');
-			const regex = new RegExp(`^#set\\s+page\\s*\\(([^)]*)\\)`, 'm');
-			const match = content.match(regex);
-			
-			if (match) {
-				const index = match.index!;
-				const lengthToReplace = match[0].length;
-				text.delete(index, lengthToReplace);
-				text.insert(index, `#set page(${args})`);
-			} else {
-				text.insert(0, `#set page(${args})\n`);
-			}
-		}
-
-		
-		if (Object.keys(docSettings).length > 0) {
-			let docArgs = Object.entries(docSettings).map(([k, v]) => `${k}: ${v}`).join(', ');
-			const docRegex = new RegExp(`^#set\\s+document\\s*\\(([^)]*)\\)`, 'm');
-			const docMatch = text.toString().match(docRegex);
-			
-			if (docMatch) {
-				const index = docMatch.index!;
-				const lengthToReplace = docMatch[0].length;
-				text.delete(index, lengthToReplace);
-				text.insert(index, `#set document(${docArgs})`);
-			} else {
-				text.insert(0, `#set document(${docArgs})\n`);
-			}
-		}
+		if (text) applyPageSettings(text, settings, docSettings);
 	}
-
-	const themeNames = Object.keys(themes);
-
-	function parseSettings() {
-		if (!text) return {};
-		const content = text.toString();
-		const settings: Record<string, string> = {};
-		
-		const pageMatch = content.match(/^#set\s+page\s*\(([^)]*)\)/m);
-		if (pageMatch) {
-			const args = pageMatch[1].split(',').map(s => s.trim());
-			for (const arg of args) {
-				const [k, ...vParts] = arg.split(':').map(s => s.trim());
-				if (k && vParts.length) {
-					let v = vParts.join(':').trim();
-					
-					if (v.startsWith('"') && v.endsWith('"')) v = v.substring(1, v.length - 1);
-					
-					if (v === 'true') v = 'true';
-					if (v === 'false') v = 'false';
-					settings[k] = v;
-				}
-			}
-		}
-		
-		const docMatch = content.match(/^#set\s+document\s*\(([^)]*)\)/m);
-		if (docMatch) {
-			const args = docMatch[1].split(',').map(s => s.trim());
-			for (const arg of args) {
-				const [k, ...vParts] = arg.split(':').map(s => s.trim());
-				if (k && vParts.length) {
-					let v = vParts.join(':').trim();
-					if (v.startsWith('"') && v.endsWith('"')) v = v.substring(1, v.length - 1);
-					
-					if (k === 'title') settings.docTitle = v;
-					if (k === 'author') settings.author = v;
-				}
-			}
-		}
-		
-		return settings;
-	}
-
 
 	let isMenuOpen = $state(false);
 	let activeMenu = $state<string | null>(null);
@@ -448,22 +304,13 @@
 								<button onclick={() => { activeMenu = null; isPageSettingsOpen = true; }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)]">Page Settings</button>
 								{/if}
 								{/if}
-								<div class="h-px bg-[var(--theme-border)] my-1"></div>
-								<div class="px-4 py-1.5 text-xs font-semibold uppercase tracking-wider opacity-60">Download</div>
-								<button onclick={() => { activeMenu = null; handlePrint(); }} class="w-full text-left px-4 py-1 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:printer" /> Print Document</button>
-								<button onclick={() => { activeMenu = null; handleExport('source'); }} class="w-full text-left px-4 py-1 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:code-braces" /> .{sourceFileExtension} source</button>
-								<button onclick={() => { activeMenu = null; handleExport('pdf'); }} class="w-full text-left px-4 py-1 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:file-pdf-box" /> .pdf document</button>
-								<button onclick={() => { activeMenu = null; handleExport('png'); }} class="w-full text-left px-4 py-1 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:image" /> .png image</button>
-								<button onclick={() => { activeMenu = null; handleExport('svg'); }} class="w-full text-left px-4 py-1 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:svg" /> .svg graphics</button>
-								<button onclick={() => { activeMenu = null; handleExport('html'); }} class="w-full text-left px-4 py-1 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center gap-1.5"><Icon icon="mdi:language-html5" /> .html page</button>
-								{#if !isLatex}
-								<div class="h-px bg-[var(--theme-border)] my-1"></div>
-								<div class="px-4 py-1.5 text-xs font-semibold uppercase tracking-wider opacity-60">Export (Pandoc)</div>
-								<button onclick={() => { activeMenu = null; handlePandocExport('docx'); }} class="w-full text-left px-4 py-1 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)]">Word (.docx)</button>
-								<button onclick={() => { activeMenu = null; handlePandocExport('latex'); }} class="w-full text-left px-4 py-1 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)]">LaTeX (.tex)</button>
-								<button onclick={() => { activeMenu = null; handlePandocExport('markdown'); }} class="w-full text-left px-4 py-1 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)]">Markdown (.md)</button>
-								<button onclick={() => { activeMenu = null; handlePandocExport('html'); }} class="w-full text-left px-4 py-1 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)]">HTML (.html)</button>
-								{/if}
+								<MenuExportItems
+									sourceLabel={`.${sourceFileExtension} source`}
+									showConversions={!isLatex}
+									onPrint={() => { activeMenu = null; handlePrint(); }}
+									onExport={(format) => { activeMenu = null; handleExport(format); }}
+									onConvert={(format) => { activeMenu = null; handlePandocExport(format); }}
+								/>
 								{#if !readOnly}
 								<div class="h-px bg-[var(--theme-border)] my-1"></div>
 								<button onclick={() => { activeMenu = null; deleteDoc(); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10">Delete</button>
@@ -615,7 +462,7 @@
 {/if}
 
 {#if isPageSettingsOpen}
-	<PageSettingsModal onClose={() => (isPageSettingsOpen = false)} onApply={handlePageSettings} currentSettings={parseSettings()} />
+	<PageSettingsModal onClose={() => (isPageSettingsOpen = false)} onApply={handlePageSettings} currentSettings={text ? readPageSettings(text.toString()) : {}} />
 {/if}
 
 {#if presentationLayout}
