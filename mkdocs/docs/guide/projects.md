@@ -41,6 +41,12 @@ The project editor looks like the document editor, with a file list on the left.
 
 The project editor has the same formatting tools, page settings, preview, view modes, presentation mode and export options as the document editor. The toolbar follows the open file: `.tex` files get the LaTeX toolbar, and **Page settings** is hidden for them.
 
+## Switching files and running commands
+
+Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the file switcher. Type part of a filename to filter the list, use the arrow keys to choose a file, and press Enter to open it. Escape closes the switcher. While it is open, typing goes into its search field and the editor behind it stays inactive.
+
+Press **Cmd+Shift+P** on macOS or **Ctrl+Shift+P** on Windows/Linux to open the slash command palette in the active editor. This also works from the file switcher. Type to filter commands and press Enter to run one.
+
 ## Version history
 
 A project version is a snapshot of every file in the project, including images, and which file is the main file.

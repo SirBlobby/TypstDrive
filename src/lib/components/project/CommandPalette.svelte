@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import type { ProjectFile } from '#lib/ts/drive/project-tree';
 	import { fuzzyMatch } from '#lib/ts/editor/slash/fuzzy-match';
 	import { closePalette } from '#lib/ts/editor/palette';
+	import { shortcutText } from '#lib/ts/editor/keybinds/key-format';
 
 	let { files, openTabs, onSelectFile }: {
 		files: ProjectFile[];
@@ -11,7 +11,6 @@
 		onSelectFile: (file: ProjectFile) => void;
 	} = $props();
 
-	let input: HTMLInputElement;
 	let query = $state('');
 	let selectedIndex = $state(0);
 
@@ -37,13 +36,17 @@
 	});
 
 	function handleKey(event: KeyboardEvent) {
+		event.stopPropagation();
 		if (event.key === 'Escape') { closePalette(); return; }
 		if (event.key === 'ArrowDown') { event.preventDefault(); selectedIndex = Math.min(selectedIndex + 1, items.length - 1); }
 		if (event.key === 'ArrowUp') { event.preventDefault(); selectedIndex = Math.max(selectedIndex - 1, 0); }
 		if (event.key === 'Enter') { event.preventDefault(); if (items[selectedIndex]) { onSelectFile(items[selectedIndex]); closePalette(); } }
 	}
 
-	onMount(() => input?.focus());
+	function openModal(dialog: HTMLDialogElement) {
+		dialog.showModal();
+		return { destroy: () => dialog.close() };
+	}
 
 	function fileName(path: string) {
 		return path.split('/').pop() ?? path;
@@ -55,16 +58,17 @@
 	}
 </script>
 
-<div
-	class="fixed inset-0 z-50 flex items-start justify-center pt-[15vh] bg-black/40"
-	role="presentation"
+<dialog
+	use:openModal
+	class="fixed inset-0 m-0 flex h-screen max-h-none w-screen max-w-none items-start justify-center border-0 p-0 pt-[15vh] bg-black/40"
+	aria-label="Go to file"
+	oncancel={(event) => { event.preventDefault(); closePalette(); }}
 	onmousedown={(e) => { if (e.target === e.currentTarget) closePalette(); }}
 >
 	<div class="w-full max-w-lg rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-2xl overflow-hidden">
 		<div class="flex items-center gap-2 px-3 border-b border-[var(--color-line)]">
 			<Icon icon="mdi:magnify" class="text-lg text-[var(--color-ink-muted)] flex-shrink-0" />
 			<input
-				bind:this={input}
 				bind:value={query}
 				onkeydown={handleKey}
 				type="text"
@@ -101,7 +105,7 @@
 			<span><kbd class="font-mono">↑↓</kbd> navigate</span>
 			<span><kbd class="font-mono">↵</kbd> open</span>
 			<span><kbd class="font-mono">Esc</kbd> close</span>
-			<span class="ml-auto opacity-60">Ctrl+Shift+P for commands</span>
+			<span class="ml-auto opacity-60">{shortcutText('Mod-Shift-p')} for commands</span>
 		</div>
 	</div>
-</div>
+</dialog>

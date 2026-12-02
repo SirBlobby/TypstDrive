@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { brandingStore } from '#lib/ts/themes/branding';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { get } from 'svelte/store';
 	import { Transaction } from '@codemirror/state';
 	import { page } from '$app/state';
@@ -52,7 +52,7 @@
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
-	import { paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
+	import { paletteOpenStore, openFilePalette, closePalette } from '#lib/ts/editor/palette';
 
 	const projectId = page.params.id as string;
 
@@ -461,11 +461,17 @@
 		startProjectReview();
 		const stopFollowController = createFollowController({ sources: presenceSources, activeFileId: () => activeFileId, openFile: followIntoFile });
 
-		function handleGlobalKey(event: KeyboardEvent) {
-			if (!event.ctrlKey || event.metaKey) return;
-			if (event.key === 'p' && !event.shiftKey) { event.preventDefault(); openFilePalette(); }
-			if (event.key === 'p' && event.shiftKey) {
-				event.preventDefault();
+		async function handleGlobalKey(event: KeyboardEvent) {
+			const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+			const commandKey = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+			if (!commandKey || event.altKey || event.key.toLowerCase() !== 'p') return;
+			event.preventDefault();
+			event.stopPropagation();
+			if (event.repeat) return;
+			if (!event.shiftKey) openFilePalette();
+			else {
+				closePalette();
+				await tick();
 				const view = get(editorViewStore);
 				if (!view) return;
 				view.focus();
@@ -483,7 +489,7 @@
 				});
 			}
 		}
-		window.addEventListener('keydown', handleGlobalKey);
+		window.addEventListener('keydown', handleGlobalKey, { capture: true });
 
 		fetch(`/api/projects/${projectId}`)
 			.then((r) => r.json())
@@ -500,7 +506,7 @@
 			.catch((e) => console.error('Failed to load project', e));
 
 		return () => {
-			window.removeEventListener('keydown', handleGlobalKey);
+			window.removeEventListener('keydown', handleGlobalKey, { capture: true });
 			stopFollowController();
 			endReviewSession();
 			cleanupProject();
