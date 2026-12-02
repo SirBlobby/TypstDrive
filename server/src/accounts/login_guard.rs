@@ -1,8 +1,10 @@
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use axum::http::StatusCode;
+
+use crate::cluster::{Cluster, ClusterEvent};
 
 const ADDRESS_FAILURE_MULTIPLIER: u32 = 4;
 const MAX_TRACKED_KEYS: usize = 10_000;
@@ -28,6 +30,7 @@ struct FailureRecord {
 #[derive(Default)]
 pub struct LoginGuard {
     failures: Mutex<HashMap<String, FailureRecord>>,
+    cluster: Option<Arc<Cluster>>,
 }
 
 fn account_key(scope: &str, account: &str) -> String {
@@ -57,6 +60,10 @@ fn locked_error(remaining: Duration) -> (StatusCode, String) {
 }
 
 impl LoginGuard {
+    pub fn shared_through(cluster: Arc<Cluster>) -> Self {
+        Self { failures: Mutex::default(), cluster: Some(cluster) }
+    }
+
     fn remaining_lock(&self, key: &str) -> Option<Duration> {
         let failures = self.failures.lock().ok()?;
         let locked_until = failures.get(key)?.locked_until?;
@@ -97,6 +104,22 @@ impl LoginGuard {
         if !rules.is_enabled() {
             return;
         }
+        self.record_failure_local(scope, account, ip_address, rules);
+        if let Some(cluster) = &self.cluster {
+            cluster.publish_event(&ClusterEvent::LoginFailure {
+                scope: scope.to_string(),
+                account: account.to_string(),
+                ip_address: ip_address.to_string(),
+                max_failures: rules.max_failures,
+                lockout_seconds: rules.lockout.as_secs(),
+            });
+        }
+    }
+
+    pub fn record_failure_local(&self, scope: &str, account: &str, ip_address: &str, rules: LockoutRules) {
+        if !rules.is_enabled() {
+            return;
+        }
         self.count_failure(account_key(scope, account), rules.max_failures, rules.lockout);
         self.count_failure(
             address_key(scope, ip_address),
@@ -106,6 +129,13 @@ impl LoginGuard {
     }
 
     pub fn record_success(&self, scope: &str, account: &str) {
+        self.record_success_local(scope, account);
+        if let Some(cluster) = &self.cluster {
+            cluster.publish_event(&ClusterEvent::LoginSuccess { scope: scope.to_string(), account: account.to_string() });
+        }
+    }
+
+    pub fn record_success_local(&self, scope: &str, account: &str) {
         if let Ok(mut failures) = self.failures.lock() {
             failures.remove(&account_key(scope, account));
         }

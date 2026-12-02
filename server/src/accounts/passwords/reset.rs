@@ -76,6 +76,7 @@ pub async fn confirm_reset(
 
     sessions::end_all_sessions(&state, &consumed.user_id, None).await?;
     crate::sharing::access::revoke_user_sessions(&state, &consumed.user_id).await;
+    crate::desktop::tokens::revoke_all_devices(&state, &consumed.user_id).await.map_err(crate::server_errors::hidden)?;
     state.login_guard.record_success("login", &consumed.email);
     state.login_guard.record_success(RESET_SCOPE, &consumed.email);
 

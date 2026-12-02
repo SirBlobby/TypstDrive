@@ -61,6 +61,7 @@ pub async fn exchange_code(provider: &ProviderConfig, redirect_uri: &str, code: 
     Ok(ExternalProfile {
         subject,
         email_verified: email.is_some(),
+        can_match_existing_account: true,
         email,
         preferred_username: user.get("login").and_then(Value::as_str).map(str::to_string),
         display_name: user.get("name").and_then(Value::as_str).map(str::to_string),

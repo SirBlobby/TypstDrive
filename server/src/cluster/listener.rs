@@ -5,6 +5,7 @@ use std::time::Duration;
 use futures_util::StreamExt;
 
 use super::ClusterEvent;
+use crate::accounts::login_guard::LockoutRules;
 use crate::desktop::devices;
 use crate::realtime::relay;
 use crate::sharing::access::{self, Resource};
@@ -63,6 +64,11 @@ async fn apply_event(state: &AppState, event: ClusterEvent) {
         }
         ClusterEvent::DeviceNotification { user_id, event } => devices::deliver_local(state, &user_id, event).await,
         ClusterEvent::ReloadThemes { owner_id } => crate::themes::cache::reload(state, owner_id.as_deref()).await,
+        ClusterEvent::LoginFailure { scope, account, ip_address, max_failures, lockout_seconds } => {
+            let rules = LockoutRules { max_failures, lockout: Duration::from_secs(lockout_seconds) };
+            state.login_guard.record_failure_local(&scope, &account, &ip_address, rules);
+        }
+        ClusterEvent::LoginSuccess { scope, account } => state.login_guard.record_success_local(&scope, &account),
         ClusterEvent::ReloadSettings => {
             crate::admin::site_settings::forget_cached();
             crate::compile::latex::policy::reload(state).await;

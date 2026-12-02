@@ -175,12 +175,13 @@ pub async fn unlock_speaker(
     let link = target::find(&state, &slug, Format::Speaker)
         .await
         .ok_or((StatusCode::NOT_FOUND, "Public link not found".to_string()))?;
-    state.login_guard.ensure_allowed(UNLOCK_SCOPE, &link.id, &client.ip_address)?;
+    let attempt_key = format!("{}:{}", link.id, client.ip_address);
+    state.login_guard.ensure_allowed(UNLOCK_SCOPE, &attempt_key, &client.ip_address)?;
     let password_hash = link.speaker_password_hash.clone().unwrap_or_default();
     if !crate::accounts::passwords::verify_password(&payload.password, &password_hash).await {
-        state.login_guard.record_failure(UNLOCK_SCOPE, &link.id, &client.ip_address, UNLOCK_ATTEMPT_RULES);
+        state.login_guard.record_failure(UNLOCK_SCOPE, &attempt_key, &client.ip_address, UNLOCK_ATTEMPT_RULES);
         return Err((StatusCode::UNAUTHORIZED, "Wrong password".to_string()));
     }
-    state.login_guard.record_success(UNLOCK_SCOPE, &link.id);
+    state.login_guard.record_success(UNLOCK_SCOPE, &attempt_key);
     Ok((jar.add(unlock_cookie(&link)), StatusCode::NO_CONTENT))
 }

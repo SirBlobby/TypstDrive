@@ -103,6 +103,7 @@ async fn main() {
         }
     };
 
+    let cluster = Arc::new(cluster::Cluster::from_environment());
     let state = AppState {
         live_rooms: Arc::new(Mutex::new(HashMap::new())),
         db,
@@ -112,15 +113,16 @@ async fn main() {
         device_events: Arc::new(Mutex::new(HashMap::new())),
         live_sessions: Arc::new(Mutex::new(HashMap::new())),
         live_documents: Arc::new(Mutex::new(HashMap::new())),
-        cluster: Arc::new(cluster::Cluster::from_environment()),
+        cluster: cluster.clone(),
         file_storage: Arc::new(file_storage::FileStorage::from_environment()),
-        login_guard: Arc::new(accounts::login_guard::LoginGuard::default()),
+        login_guard: Arc::new(accounts::login_guard::LoginGuard::shared_through(cluster)),
         mailer: Arc::new(email::Mailer::from_environment()),
         sso: Arc::new(accounts::sso::SsoRegistry::from_environment()),
         themes: Arc::new(RwLock::new(themes::cache::ThemeCache::default())),
     };
 
     accounts::two_factor::reset_from_environment(&state).await;
+    accounts::two_factor::secrets::reseal_legacy_secrets(&state).await;
 
     themes::cache::load(&state).await;
     cluster::start(state.clone());

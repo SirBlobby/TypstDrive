@@ -1,5 +1,6 @@
 pub mod account;
 pub mod backup_codes;
+pub mod secrets;
 pub mod totp;
 
 use axum::http::StatusCode;
@@ -11,7 +12,6 @@ use crate::AppState;
 
 type ApiError = (StatusCode, String);
 
-const SEALED_NAME: &str = "totp_secret";
 const PERSISTENT_KEY_BYTES: usize = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
@@ -42,14 +42,6 @@ pub fn authenticator_available() -> bool {
     std::env::var("COOKIE_SECRET").is_ok_and(|secret| secret.len() >= PERSISTENT_KEY_BYTES)
 }
 
-pub fn seal_secret(state: &AppState, secret: &str) -> String {
-    crate::sealed_secrets::seal(&state.key, SEALED_NAME, secret)
-}
-
-pub fn open_secret(state: &AppState, sealed: &str) -> Option<String> {
-    crate::sealed_secrets::open(&state.key, SEALED_NAME, sealed)
-}
-
 pub async fn method_of(state: &AppState, user_id: &str) -> Option<Method> {
     sqlx::query_as::<_, (Option<String>,)>(sql("SELECT two_factor_method FROM users WHERE id = $1"))
         .bind(user_id)
@@ -71,7 +63,7 @@ async fn accepts_authenticator_code(state: &AppState, user_id: &str, code: &str)
     let Some((Some(sealed), last_step)) = row else {
         return false;
     };
-    let Some(secret) = open_secret(state, &sealed) else {
+    let Some(secret) = secrets::open_secret(state, user_id, &sealed) else {
         return false;
     };
     let Some(step) = totp::matching_step(&secret, code, last_step) else {

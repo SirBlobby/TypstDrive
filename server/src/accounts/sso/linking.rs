@@ -108,6 +108,12 @@ pub async fn resolve_account(
     };
 
     if let Some(user) = lookup::user_by_email(state, email).await.map_err(|(_, message)| message)? {
+        if !profile.can_match_existing_account {
+            return Err(format!(
+                "An account already uses this email address. Sign in to it another way and connect {} in Settings.",
+                provider.name
+            ));
+        }
         attach_identity(state, &user.id, &provider.id, profile).await?;
         let _ = sqlx::query(sql("UPDATE users SET email_verified = 1 WHERE id = $1"))
             .bind(&user.id)

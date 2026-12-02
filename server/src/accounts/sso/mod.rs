@@ -183,6 +183,7 @@ pub struct ExternalProfile {
     pub subject: String,
     pub email: Option<String>,
     pub email_verified: bool,
+    pub can_match_existing_account: bool,
     pub preferred_username: Option<String>,
     pub display_name: Option<String>,
 }

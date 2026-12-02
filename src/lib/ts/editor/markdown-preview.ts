@@ -5,17 +5,28 @@ export type ImageResolver = (href: string) => string | null;
 
 const EXTERNAL_LINK = /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i;
 
-let linksOpenInNewTab = false;
+const REMOTE_IMAGE_NOTE = 'Images from other websites are not loaded';
 
-function openLinksInNewTab() {
-	if (linksOpenInNewTab) return;
+let hooksAdded = false;
+
+function isLocalImageSource(source: string): boolean {
+	return (source.startsWith('/') && !source.startsWith('//')) || source.startsWith('blob:') || source.startsWith('data:image/');
+}
+
+function addSanitizerHooks() {
+	if (hooksAdded) return;
 	DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 		if (node.tagName === 'A' && node.getAttribute('href')) {
 			node.setAttribute('target', '_blank');
 			node.setAttribute('rel', 'noopener noreferrer');
 		}
+		if (node.tagName === 'IMG' && !isLocalImageSource(node.getAttribute('src') ?? '')) {
+			node.removeAttribute('src');
+			node.removeAttribute('srcset');
+			node.setAttribute('title', REMOTE_IMAGE_NOTE);
+		}
 	});
-	linksOpenInNewTab = true;
+	hooksAdded = true;
 }
 
 export function resolveRelativePath(fromFile: string, href: string): string | null {
@@ -34,7 +45,7 @@ export function resolveRelativePath(fromFile: string, href: string): string | nu
 }
 
 export function renderMarkdown(source: string, resolveImage?: ImageResolver): string {
-	openLinksInNewTab();
+	addSanitizerHooks();
 	const parser = new Marked({
 		gfm: true,
 		async: false,

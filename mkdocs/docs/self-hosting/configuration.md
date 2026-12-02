@@ -74,7 +74,7 @@ See [Sign-in and single sign-on](sign-in.md).
 | `OIDC_<NAME>_CLIENT_ID`, `OIDC_<NAME>_CLIENT_SECRET` | The client made for TypstDrive. |
 | `OIDC_<NAME>_NAME` | Text on the sign-in button. Defaults to the name. |
 | `OIDC_<NAME>_SCOPES` | Defaults to `openid email profile`. |
-| `OIDC_<NAME>_TRUST_EMAIL` | `true` treats emails from this provider as confirmed even if it does not say so. Only for providers you control. |
+| `OIDC_<NAME>_TRUST_EMAIL` | `true` treats emails from this provider as confirmed even if it does not say so. Only for providers you control. Such emails can create new accounts but are never matched to an existing account; people connect the provider from **Settings** instead. |
 | `OIDC_<NAME>_TOKEN_AUTH` | `post` if the provider expects the secret in the request body. |
 
 `<NAME>` is the provider name in capitals, with dashes turned into underscores: `my-sso` becomes `OIDC_MY_SSO_ISSUER`.

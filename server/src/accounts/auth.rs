@@ -214,5 +214,6 @@ pub async fn change_password(
         .map_err(crate::server_errors::hidden)?;
 
     sessions::end_all_sessions(&state, &session.user_id, Some(&session.session_id)).await?;
+    crate::desktop::tokens::revoke_all_devices(&state, &session.user_id).await.map_err(crate::server_errors::hidden)?;
     Ok(StatusCode::OK)
 }

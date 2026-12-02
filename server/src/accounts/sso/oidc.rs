@@ -4,6 +4,8 @@ use serde_json::Value;
 use super::http::{basic_credentials, get_json, post_form, query_string};
 use super::{ExternalProfile, ProviderConfig};
 
+const TENANT_PLACEHOLDER: &str = "{tenantid}";
+
 #[derive(Clone)]
 pub struct OidcEndpoints {
     pub issuer: String,
@@ -77,6 +79,13 @@ fn audience_matches(claims: &Value, client_id: &str) -> bool {
     }
 }
 
+fn expected_issuer(claims: &Value, issuer: &str) -> String {
+    match text_field(claims, "tid") {
+        Some(tenant) if issuer.contains(TENANT_PLACEHOLDER) => issuer.replace(TENANT_PLACEHOLDER, &tenant),
+        _ => issuer.to_string(),
+    }
+}
+
 fn check_claims(claims: &Value, endpoints: &OidcEndpoints, provider: &ProviderConfig, nonce: &str) -> Result<(), String> {
     if text_field(claims, "nonce").as_deref() != Some(nonce) {
         return Err("the sign-in response did not match this request".to_string());
@@ -84,8 +93,9 @@ fn check_claims(claims: &Value, endpoints: &OidcEndpoints, provider: &ProviderCo
     if !audience_matches(claims, &provider.client_id) {
         return Err("the ID token was issued for a different application".to_string());
     }
-    let issuer_is_template = endpoints.issuer.contains('{');
-    if !issuer_is_template && text_field(claims, "iss").as_deref() != Some(endpoints.issuer.as_str()) {
+    let expected_issuer = expected_issuer(claims, &endpoints.issuer);
+    let issuer_is_template = expected_issuer.contains('{');
+    if !issuer_is_template && text_field(claims, "iss").as_deref() != Some(expected_issuer.as_str()) {
         return Err("the ID token came from an unexpected issuer".to_string());
     }
     if let Some(expected_domain) = &provider.hosted_domain {
@@ -127,6 +137,7 @@ pub async fn exchange_code(
         subject: text_field(&claims, "sub").ok_or("the ID token has no subject")?,
         email: text_field(&claims, "email"),
         email_verified: bool_field(&claims, "email_verified"),
+        can_match_existing_account: !endpoints.issuer.contains('{'),
         preferred_username: text_field(&claims, "preferred_username"),
         display_name: text_field(&claims, "name"),
     };
@@ -143,6 +154,9 @@ pub async fn exchange_code(
     }
 
     if provider.trust_email && profile.email.is_some() {
+        if !profile.email_verified {
+            profile.can_match_existing_account = false;
+        }
         profile.email_verified = true;
     }
     Ok(profile)

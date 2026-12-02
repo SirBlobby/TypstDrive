@@ -227,6 +227,7 @@ pub async fn revoke_user_sessions(
 
     let revoked = crate::accounts::sessions::end_all_sessions(&state, &user_id, None).await?;
     crate::sharing::access::revoke_user_sessions(&state, &user_id).await;
+    crate::desktop::tokens::revoke_all_devices(&state, &user_id).await.map_err(crate::server_errors::hidden)?;
     audit::record(&state, &requester_id, &client, "user.sign_out_everywhere", &existing.username, "").await;
 
     Ok(Json(serde_json::json!({ "revoked": revoked })))
