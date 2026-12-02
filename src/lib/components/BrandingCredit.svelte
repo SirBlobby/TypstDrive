@@ -1,12 +1,9 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import { PROJECT_URL } from '#lib/ts/themes/branding';
-
-    let { width = $bindable(0) }: { width?: number } = $props();
 </script>
 
 <a
-    bind:offsetWidth={width}
     href={PROJECT_URL}
     target="_blank"
     rel="noopener noreferrer"

@@ -17,7 +17,9 @@
 
 	let { children } = $props();
 	let loaded = $state(false);
-	let brandingCreditWidth = $state(0);
+
+	const routesWithoutCredit = ['/doc/[id]', '/project/[id]', '/preview', '/present'];
+	let showCredit = $derived($brandingStore.customized && !routesWithoutCredit.includes(page.route.id ?? ''));
 
 	onMount(async () => {
 		installWorkspaceHeader();
@@ -84,12 +86,11 @@
 {#if loaded}
 	<div
 		class="min-h-screen w-full flex flex-col bg-[var(--color-surface-muted)] text-[var(--color-ink)] font-sans transition-colors duration-200"
-		style:--branding-credit-space={$brandingStore.customized ? `${brandingCreditWidth + 8}px` : '0px'}
 	>
 		{@render children()}
 	</div>
-	{#if $brandingStore.customized}
-		<BrandingCredit bind:width={brandingCreditWidth} />
+	{#if showCredit}
+		<BrandingCredit />
 	{/if}
 {:else}
 	<div class="min-h-screen w-full flex items-center justify-center bg-[var(--color-surface-muted)]">

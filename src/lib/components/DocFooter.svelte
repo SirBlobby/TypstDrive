@@ -52,7 +52,7 @@
         {/if}
     </div>
 
-    <div class="relative" style:margin-right="var(--branding-credit-space, 0px)">
+    <div class="relative">
         <button
             onclick={(e) => { e.stopPropagation(); showShortcuts = !showShortcuts; }}
             aria-label="Keyboard shortcuts"
