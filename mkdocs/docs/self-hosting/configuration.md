@@ -32,7 +32,7 @@ Only `COOKIE_SECRET` and `PUBLIC_URL` matter for most installs. Everything else 
 | `PUBLIC_URL` | not set | The address people use, such as `https://typst.example.com`, without a slash at the end. Needed for sign-in providers and links in emails. When it starts with `https://`, cookies are marked secure and browsers are told to always use HTTPS. Live editing and the language server accept connections only from this address or from the address in the request's `Host` header. |
 | `TRUST_PROXY_HEADERS` | `false` | Set to `true` behind a [reverse proxy](reverse-proxy.md) so Typserif sees visitors' real addresses. |
 | `TWO_FACTOR_RESET_EMAIL` | not set | Turns off two-factor authentication for the account with this email address when Typserif starts. For an administrator who lost their authenticator app and backup codes. Remove it after signing in. |
-| `HOST` | `::` | The address Typserif listens on. The default accepts both IPv6 and IPv4, and falls back to `0.0.0.0` when IPv6 is turned off. Set `0.0.0.0` for IPv4 only. |
+| `HOST` | `0.0.0.0` | The address Typserif listens on. The default accepts IPv4 only. Set `::` to turn on IPv6, which on Linux normally accepts IPv4 too. |
 | `PORT` | `3000` | The port Typserif listens on inside the container. |
 | `RUST_LOG` | `server=debug,tower_http=debug` | How much is written to the logs. `info` is quieter. |
 | `STATIC_DIR` | `/app/build` | Where the web app files are. Only change this outside Docker. |

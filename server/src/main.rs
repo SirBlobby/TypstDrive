@@ -43,6 +43,8 @@ mod user_content;
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
+const DEFAULT_HOST: &str = "0.0.0.0";
+
 pub type RateLimiterMap = Arc<Mutex<HashMap<String, (u32, std::time::Instant)>>>;
 
 #[derive(Clone)]
@@ -150,30 +152,20 @@ async fn main() {
         .unwrap();
 }
 
-// HOST picks the listen address. Without it, listen on [::], which on Linux also
-// accepts IPv4, so IPv6-only and dual-stack networks work too. Hosts with IPv6
-// turned off cannot bind [::] and fall back to 0.0.0.0.
 async fn bind_listener(port: &str) -> (tokio::net::TcpListener, String) {
-    if let Some(host) = std::env::var("HOST").ok().filter(|host| !host.trim().is_empty()) {
-        let addr = listen_address(host.trim(), port);
-        let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
-        return (listener, addr);
-    }
-
-    let dual_stack = listen_address("::", port);
-    match tokio::net::TcpListener::bind(&dual_stack).await {
-        Ok(listener) => (listener, dual_stack),
-        Err(error) => {
-            tracing::warn!("Could not listen on {}: {}. Falling back to IPv4 only.", dual_stack, error);
-            let ipv4 = listen_address("0.0.0.0", port);
-            let listener = tokio::net::TcpListener::bind(&ipv4).await.unwrap();
-            (listener, ipv4)
-        }
-    }
+    let host = std::env::var("HOST").unwrap_or_default();
+    let host = if host.trim().is_empty() { DEFAULT_HOST } else { host.trim() };
+    let address = listen_address(host, port);
+    let listener = tokio::net::TcpListener::bind(&address)
+        .await
+        .unwrap_or_else(|error| panic!("Could not listen on {address}: {error}"));
+    (listener, address)
 }
 
 fn listen_address(host: &str, port: &str) -> String {
-    if host.contains(':') && !host.starts_with('[') {
+    if host.parse::<std::net::SocketAddr>().is_ok() {
+        host.to_string()
+    } else if host.contains(':') && !host.starts_with('[') {
         format!("[{}]:{}", host, port)
     } else {
         format!("{}:{}", host, port)
@@ -194,5 +186,11 @@ mod listen_address_tests {
     fn keeps_ipv4_and_names() {
         assert_eq!(listen_address("0.0.0.0", "3000"), "0.0.0.0:3000");
         assert_eq!(listen_address("localhost", "3000"), "localhost:3000");
+    }
+
+    #[test]
+    fn a_port_in_the_host_wins() {
+        assert_eq!(listen_address("0.0.0.0:8080", "3000"), "0.0.0.0:8080");
+        assert_eq!(listen_address("[::]:8080", "3000"), "[::]:8080");
     }
 }
