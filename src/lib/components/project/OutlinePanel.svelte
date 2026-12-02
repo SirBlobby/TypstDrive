@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import type * as Y from 'yjs';
 	import { parseOutline, type OutlineEntry } from '#lib/ts/editor/outline';
@@ -14,7 +13,6 @@
 
 	let entries = $state<OutlineEntry[]>([]);
 	let panelHeight = $state(200);
-	let dragging = false;
 
 	$effect(() => {
 		void filePath;
@@ -35,16 +33,13 @@
 
 	function startResize(event: MouseEvent) {
 		event.preventDefault();
-		dragging = true;
 		const startY = event.clientY;
 		const startHeight = panelHeight;
 
 		function onMove(e: MouseEvent) {
-			// dragging up increases height
 			panelHeight = Math.max(80, Math.min(600, startHeight - (e.clientY - startY)));
 		}
 		function onUp() {
-			dragging = false;
 			window.removeEventListener('mousemove', onMove);
 			window.removeEventListener('mouseup', onUp);
 		}
@@ -65,7 +60,6 @@
 </script>
 
 <div class="flex flex-col border-t border-[var(--color-line)] bg-[var(--color-surface)] flex-shrink-0">
-	<!-- resize handle -->
 	{#if !collapsed}
 		<button
 			type="button"
