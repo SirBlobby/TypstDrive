@@ -77,24 +77,24 @@
 
 <dialog
 	use:openModal
-	class="fixed inset-0 m-0 flex h-screen max-h-none w-screen max-w-none items-start justify-center border-0 p-0 pt-[15vh] bg-black/40"
+	class="fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none items-start justify-center border-0 bg-transparent px-3 pb-4 pt-4 sm:pt-8"
 	aria-label={commandMode ? 'Commands' : 'Go to file'}
 	oncancel={(event) => { event.preventDefault(); closePalette(); }}
 	onmousedown={(e) => { if (e.target === e.currentTarget) closePalette(); }}
 >
-	<div class="w-full max-w-lg rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-2xl overflow-hidden">
-		<div class="flex items-center gap-2 px-3 border-b border-[var(--color-line)]">
-			<Icon icon={commandMode ? 'mdi:slash-forward' : 'mdi:magnify'} class="text-lg text-[var(--color-ink-muted)] flex-shrink-0" />
+	<div class="flex max-h-full w-full max-w-lg flex-col rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-2xl overflow-hidden">
+		<div class="flex shrink-0 items-center gap-2 px-3 border-b border-[var(--color-line)]">
+			<Icon icon="mdi:magnify" class="text-lg text-[var(--color-ink-muted)] flex-shrink-0" />
 			<input
 				bind:value={query}
 				onkeydown={handleKey}
 				type="text"
 				placeholder="Go to file or type / for commands…"
-				class="flex-1 py-3 bg-transparent text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:outline-none"
+				class="min-w-0 flex-1 py-3 bg-transparent text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:outline-none"
 			/>
 		</div>
 
-		<ul class="max-h-80 overflow-y-auto py-1" role="listbox">
+		<ul class="h-96 min-h-0 overflow-y-auto py-1" role="listbox">
 			{#if items.length === 0}
 				<li class="px-4 py-6 text-center text-sm text-[var(--color-ink-muted)]">No results.</li>
 			{/if}
@@ -122,7 +122,7 @@
 			{/each}
 		</ul>
 
-		<div class="px-3 py-1.5 border-t border-[var(--color-line)] flex gap-4 text-xs text-[var(--color-ink-muted)]">
+		<div class="px-3 py-1.5 border-t border-[var(--color-line)] flex shrink-0 flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--color-ink-muted)]">
 			<span><kbd class="font-mono">↑↓</kbd> navigate</span>
 			<span><kbd class="font-mono">↵</kbd> {commandMode ? 'run' : 'open'}</span>
 			<span><kbd class="font-mono">Esc</kbd> close</span>
@@ -130,3 +130,10 @@
 		</div>
 	</div>
 </dialog>
+
+<style>
+	dialog::backdrop {
+		background: transparent;
+		backdrop-filter: none;
+	}
+</style>
