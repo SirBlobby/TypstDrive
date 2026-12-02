@@ -1,11 +1,11 @@
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::Json;
-use axum_extra::extract::cookie::SignedCookieJar;
 use chrono::NaiveDateTime;
 use serde::Serialize;
 
 use super::{internal_error, marking, policy, purge, ApiError, TrashKind};
+use crate::accounts::signed_in::ActingAccount;
 use crate::db::sql;
 use crate::AppState;
 
@@ -36,12 +36,6 @@ pub struct EmptiedTrash {
     pub deleted: usize,
 }
 
-fn signed_in_account(jar: &SignedCookieJar) -> Result<String, ApiError> {
-    jar.get("session_user_id")
-        .map(|cookie| cookie.value().to_string())
-        .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))
-}
-
 fn expiry(deleted_at: &str, retention_days: i64) -> Option<String> {
     let deleted = NaiveDateTime::parse_from_str(deleted_at, TIMESTAMP_FORMAT).ok()?;
     Some((deleted + chrono::Duration::days(retention_days)).format(TIMESTAMP_FORMAT).to_string())
@@ -59,8 +53,7 @@ async fn owned_entry(state: &AppState, entry_id: &str, owner_id: &str) -> Result
     Ok((kind, item_id))
 }
 
-pub async fn list_trash(State(state): State<AppState>, jar: SignedCookieJar) -> Result<Json<TrashListing>, ApiError> {
-    let owner_id = signed_in_account(&jar)?;
+pub async fn list_trash(State(state): State<AppState>, ActingAccount(owner_id): ActingAccount) -> Result<Json<TrashListing>, ApiError> {
     purge::remove_orphans(&state).await;
     let retention_days = policy::retention_days(&state).await;
 
@@ -94,9 +87,8 @@ pub async fn list_trash(State(state): State<AppState>, jar: SignedCookieJar) -> 
 pub async fn restore_entry(
     State(state): State<AppState>,
     Path(entry_id): Path<String>,
-    jar: SignedCookieJar,
+    ActingAccount(owner_id): ActingAccount,
 ) -> Result<StatusCode, ApiError> {
-    let owner_id = signed_in_account(&jar)?;
     let (kind, item_id) = owned_entry(&state, &entry_id, &owner_id).await?;
     marking::restore_rows(&state, &entry_id, kind, &item_id).await?;
 
@@ -114,9 +106,8 @@ pub async fn restore_entry(
 pub async fn delete_entry(
     State(state): State<AppState>,
     Path(entry_id): Path<String>,
-    jar: SignedCookieJar,
+    ActingAccount(owner_id): ActingAccount,
 ) -> Result<StatusCode, ApiError> {
-    let owner_id = signed_in_account(&jar)?;
     let (kind, item_id) = owned_entry(&state, &entry_id, &owner_id).await?;
     let file_keys = purge::purge_entry(&state, &entry_id, kind, &item_id).await?;
     crate::file_storage::cleanup::remove_unused(&state, file_keys);
@@ -124,8 +115,7 @@ pub async fn delete_entry(
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn empty_trash(State(state): State<AppState>, jar: SignedCookieJar) -> Result<Json<EmptiedTrash>, ApiError> {
-    let owner_id = signed_in_account(&jar)?;
+pub async fn empty_trash(State(state): State<AppState>, ActingAccount(owner_id): ActingAccount) -> Result<Json<EmptiedTrash>, ApiError> {
     let entries = sqlx::query_as::<_, (String, String, String)>(sql("SELECT id, kind, item_id FROM trash_items WHERE owner_id = $1"))
         .bind(&owner_id)
         .fetch_all(&state.db)

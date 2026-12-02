@@ -4,7 +4,7 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 
-use crate::accounts::signed_in::SignedInUser;
+use crate::accounts::signed_in::ActingAccount;
 use crate::db::sql;
 use crate::drive::projects::decode_text_blob;
 use crate::AppState;
@@ -74,7 +74,7 @@ struct FoundDocument {
 pub async fn search_document_text(
     State(state): State<AppState>,
     Query(query): Query<ContentSearchQuery>,
-    SignedInUser(user_id): SignedInUser,
+    ActingAccount(user_id): ActingAccount,
 ) -> Result<Json<Vec<ContentSearchResult>>, ApiError> {
     let needle = query.q.trim().to_lowercase();
     if needle.chars().count() < MINIMUM_QUERY_LENGTH {

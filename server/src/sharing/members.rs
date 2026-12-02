@@ -3,10 +3,10 @@ use axum::{
     http::StatusCode,
     Json,
 };
-use axum_extra::extract::cookie::SignedCookieJar;
 use uuid::Uuid;
 
 use crate::{
+    accounts::signed_in::ActingAccount,
     sharing::access::{self, Resource},
     models::{CollaboratorView, InviteRequest},
     AppState,
@@ -67,12 +67,6 @@ impl ShareKind {
 
 fn internal_error(error: sqlx::Error) -> ApiError {
     crate::server_errors::hidden(error)
-}
-
-fn session_user(jar: &SignedCookieJar) -> Result<String, ApiError> {
-    jar.get("session_user_id")
-        .map(|c| c.value().to_string())
-        .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))
 }
 
 pub async fn owner_of(state: &AppState, kind: ShareKind, item_id: &str) -> Result<String, ApiError> {
@@ -145,9 +139,8 @@ pub async fn revalidate(state: &AppState, kind: ShareKind, item_id: &str, owner_
     }
 }
 
-async fn list(state: &AppState, kind: ShareKind, item_id: &str, jar: &SignedCookieJar) -> Result<Json<Vec<CollaboratorView>>, ApiError> {
-    let user_id = session_user(jar)?;
-    if !has_access(state, kind, item_id, &user_id).await? {
+async fn list(state: &AppState, kind: ShareKind, item_id: &str, user_id: &str) -> Result<Json<Vec<CollaboratorView>>, ApiError> {
+    if !has_access(state, kind, item_id, user_id).await? {
         return Err(access::forbidden());
     }
 
@@ -171,11 +164,10 @@ async fn invite(
     state: &AppState,
     kind: ShareKind,
     item_id: &str,
-    jar: &SignedCookieJar,
+    inviter_id: &str,
     payload: InviteRequest,
 ) -> Result<Json<CollaboratorView>, ApiError> {
-    let inviter_id = session_user(jar)?;
-    require_owner(state, kind, item_id, &inviter_id).await?;
+    require_owner(state, kind, item_id, inviter_id).await?;
 
     if !matches!(payload.role.as_str(), "viewer" | "suggester" | "editor") {
         return Err((StatusCode::BAD_REQUEST, "Role must be viewer, suggester or editor".to_string()));
@@ -202,8 +194,8 @@ async fn invite(
         .await
         .map_err(internal_error)?;
 
-    revalidate(state, kind, item_id, &inviter_id).await;
-    crate::sharing::notifications::item_shared(state, kind, item_id, &inviter_id, &invited_user_id, &payload.role);
+    revalidate(state, kind, item_id, inviter_id).await;
+    crate::sharing::notifications::item_shared(state, kind, item_id, inviter_id, &invited_user_id, &payload.role);
 
     let lookup = format!(
         "SELECT c.id, c.user_id, u.username, u.email, c.role, c.created_at \
@@ -221,9 +213,8 @@ async fn invite(
     Ok(Json(collaborator))
 }
 
-async fn remove(state: &AppState, kind: ShareKind, item_id: &str, collaborator_id: &str, jar: &SignedCookieJar) -> Result<StatusCode, ApiError> {
-    let user_id = session_user(jar)?;
-    require_owner(state, kind, item_id, &user_id).await?;
+async fn remove(state: &AppState, kind: ShareKind, item_id: &str, collaborator_id: &str, user_id: &str) -> Result<StatusCode, ApiError> {
+    require_owner(state, kind, item_id, user_id).await?;
 
     let statement = format!("DELETE FROM {} WHERE id = $1 AND {} = $2", kind.collaborator_table(), kind.item_column());
     let result = sqlx::query(sql_owned(statement))
@@ -237,42 +228,42 @@ async fn remove(state: &AppState, kind: ShareKind, item_id: &str, collaborator_i
         return Err((StatusCode::NOT_FOUND, "Collaborator not found".to_string()));
     }
 
-    revalidate(state, kind, item_id, &user_id).await;
+    revalidate(state, kind, item_id, user_id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn list_document_collaborators(State(state): State<AppState>, Path(id): Path<String>, jar: SignedCookieJar) -> Result<Json<Vec<CollaboratorView>>, ApiError> {
-    list(&state, ShareKind::Document, &id, &jar).await
+pub async fn list_document_collaborators(State(state): State<AppState>, Path(id): Path<String>, ActingAccount(account_id): ActingAccount) -> Result<Json<Vec<CollaboratorView>>, ApiError> {
+    list(&state, ShareKind::Document, &id, &account_id).await
 }
 
-pub async fn invite_document_collaborator(State(state): State<AppState>, Path(id): Path<String>, jar: SignedCookieJar, Json(payload): Json<InviteRequest>) -> Result<Json<CollaboratorView>, ApiError> {
-    invite(&state, ShareKind::Document, &id, &jar, payload).await
+pub async fn invite_document_collaborator(State(state): State<AppState>, Path(id): Path<String>, ActingAccount(account_id): ActingAccount, Json(payload): Json<InviteRequest>) -> Result<Json<CollaboratorView>, ApiError> {
+    invite(&state, ShareKind::Document, &id, &account_id, payload).await
 }
 
-pub async fn remove_document_collaborator(State(state): State<AppState>, Path((id, collaborator_id)): Path<(String, String)>, jar: SignedCookieJar) -> Result<StatusCode, ApiError> {
-    remove(&state, ShareKind::Document, &id, &collaborator_id, &jar).await
+pub async fn remove_document_collaborator(State(state): State<AppState>, Path((id, collaborator_id)): Path<(String, String)>, ActingAccount(account_id): ActingAccount) -> Result<StatusCode, ApiError> {
+    remove(&state, ShareKind::Document, &id, &collaborator_id, &account_id).await
 }
 
-pub async fn list_project_collaborators(State(state): State<AppState>, Path(id): Path<String>, jar: SignedCookieJar) -> Result<Json<Vec<CollaboratorView>>, ApiError> {
-    list(&state, ShareKind::Project, &id, &jar).await
+pub async fn list_project_collaborators(State(state): State<AppState>, Path(id): Path<String>, ActingAccount(account_id): ActingAccount) -> Result<Json<Vec<CollaboratorView>>, ApiError> {
+    list(&state, ShareKind::Project, &id, &account_id).await
 }
 
-pub async fn invite_project_collaborator(State(state): State<AppState>, Path(id): Path<String>, jar: SignedCookieJar, Json(payload): Json<InviteRequest>) -> Result<Json<CollaboratorView>, ApiError> {
-    invite(&state, ShareKind::Project, &id, &jar, payload).await
+pub async fn invite_project_collaborator(State(state): State<AppState>, Path(id): Path<String>, ActingAccount(account_id): ActingAccount, Json(payload): Json<InviteRequest>) -> Result<Json<CollaboratorView>, ApiError> {
+    invite(&state, ShareKind::Project, &id, &account_id, payload).await
 }
 
-pub async fn remove_project_collaborator(State(state): State<AppState>, Path((id, collaborator_id)): Path<(String, String)>, jar: SignedCookieJar) -> Result<StatusCode, ApiError> {
-    remove(&state, ShareKind::Project, &id, &collaborator_id, &jar).await
+pub async fn remove_project_collaborator(State(state): State<AppState>, Path((id, collaborator_id)): Path<(String, String)>, ActingAccount(account_id): ActingAccount) -> Result<StatusCode, ApiError> {
+    remove(&state, ShareKind::Project, &id, &collaborator_id, &account_id).await
 }
 
-pub async fn list_folder_collaborators(State(state): State<AppState>, Path(id): Path<String>, jar: SignedCookieJar) -> Result<Json<Vec<CollaboratorView>>, ApiError> {
-    list(&state, ShareKind::Folder, &id, &jar).await
+pub async fn list_folder_collaborators(State(state): State<AppState>, Path(id): Path<String>, ActingAccount(account_id): ActingAccount) -> Result<Json<Vec<CollaboratorView>>, ApiError> {
+    list(&state, ShareKind::Folder, &id, &account_id).await
 }
 
-pub async fn invite_folder_collaborator(State(state): State<AppState>, Path(id): Path<String>, jar: SignedCookieJar, Json(payload): Json<InviteRequest>) -> Result<Json<CollaboratorView>, ApiError> {
-    invite(&state, ShareKind::Folder, &id, &jar, payload).await
+pub async fn invite_folder_collaborator(State(state): State<AppState>, Path(id): Path<String>, ActingAccount(account_id): ActingAccount, Json(payload): Json<InviteRequest>) -> Result<Json<CollaboratorView>, ApiError> {
+    invite(&state, ShareKind::Folder, &id, &account_id, payload).await
 }
 
-pub async fn remove_folder_collaborator(State(state): State<AppState>, Path((id, collaborator_id)): Path<(String, String)>, jar: SignedCookieJar) -> Result<StatusCode, ApiError> {
-    remove(&state, ShareKind::Folder, &id, &collaborator_id, &jar).await
+pub async fn remove_folder_collaborator(State(state): State<AppState>, Path((id, collaborator_id)): Path<(String, String)>, ActingAccount(account_id): ActingAccount) -> Result<StatusCode, ApiError> {
+    remove(&state, ShareKind::Folder, &id, &collaborator_id, &account_id).await
 }

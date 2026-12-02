@@ -23,6 +23,7 @@ pub mod projects;
 pub mod folders;
 pub mod documents;
 pub mod files;
+pub mod packages;
 pub mod spaces;
 pub mod tokens;
 

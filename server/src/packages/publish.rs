@@ -55,12 +55,15 @@ pub async fn publish_package(
     session: CurrentSession,
     Json(payload): Json<PublishPackageRequest>,
 ) -> Result<Json<Package>, (StatusCode, String)> {
-    let user_id = session.0.user_id;
-    let user_is_admin = is_admin(&state, &user_id).await?;
-    let policy = load_policy(&state).await;
+    Ok(Json(publish_project(&state, &session.0.user_id, payload).await?))
+}
+
+pub async fn publish_project(state: &AppState, user_id: &str, payload: PublishPackageRequest) -> Result<Package, (StatusCode, String)> {
+    let user_is_admin = is_admin(state, user_id).await?;
+    let policy = load_policy(state).await;
     policy.check_can_publish(user_is_admin)?;
 
-    let project = publishable_project(&state, &payload.project_id, &user_id).await?;
+    let project = publishable_project(state, &payload.project_id, user_id).await?;
 
     if crate::compile::latex::is_latex_path(&project.entrypoint) {
         return Err((StatusCode::BAD_REQUEST, "LaTeX projects cannot be published as packages".to_string()));
@@ -112,11 +115,11 @@ pub async fn publish_package(
         template.check_files(&paths).map_err(|message| (StatusCode::BAD_REQUEST, message))?;
     }
 
-    let handle = handles::claim(&state, &project.owner_id).await?;
-    let existing = visibility::find_owned(&state, &project.owner_id, &name).await?;
+    let handle = handles::claim(state, &project.owner_id).await?;
+    let existing = visibility::find_owned(state, &project.owner_id, &name).await?;
 
     if let Some(package) = &existing {
-        check_new_version(&state, &policy, &package.id, &version).await?;
+        check_new_version(state, &policy, &package.id, &version).await?;
     }
 
     let mut transaction = state.db.begin().await.map_err(crate::server_errors::hidden)?;
@@ -162,9 +165,9 @@ pub async fn publish_package(
     }
     transaction.commit().await.map_err(crate::server_errors::hidden)?;
 
-    let mut package = visibility::find_by_id(&state, &package_id)
+    let mut package = visibility::find_by_id(state, &package_id)
         .await?
         .ok_or((StatusCode::NOT_FOUND, "Package not found".to_string()))?;
     package.latest_version = Some(version);
-    Ok(Json(package))
+    Ok(package)
 }

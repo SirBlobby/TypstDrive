@@ -1,5 +1,4 @@
 use axum::{extract::State, http::StatusCode, Json};
-use axum_extra::extract::cookie::SignedCookieJar;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -7,6 +6,7 @@ use super::authors::{fill_authors, TemplateAuthor};
 use super::files::{template_files, TemplateFile};
 use super::index::{self, Template, UNIVERSE_NAMESPACE};
 use super::{internal_error, server, ApiError};
+use crate::accounts::signed_in::ActingAccount;
 use crate::compile::latex::TYPST_LANGUAGE;
 use crate::db::sql;
 use crate::drive::projects::{encode_text_blob, is_text_path};
@@ -148,13 +148,9 @@ async fn load_template(state: &AppState, user_id: &str, payload: &CreateFromTemp
 
 pub async fn create_from_template(
     State(state): State<AppState>,
-    jar: SignedCookieJar,
+    ActingAccount(user_id): ActingAccount,
     Json(payload): Json<CreateFromTemplateRequest>,
 ) -> Result<Json<CreatedItem>, ApiError> {
-    let user_id = jar
-        .get("session_user_id")
-        .map(|cookie| cookie.value().to_string())
-        .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))?;
     require_owned_folder(&state, &payload.folder_id, &user_id).await?;
 
     let title: String = payload.title.trim().chars().take(MAX_TITLE_LENGTH).collect();

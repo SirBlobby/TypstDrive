@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::accounts::client_info::ClientInfo;
 use crate::accounts::passwords;
+use crate::accounts::signed_in::ActingAccount;
 use crate::db::{sql_owned, timestamp_now};
 use crate::sharing::access::{self, AccessRole, Resource};
 use crate::AppState;
@@ -235,13 +236,9 @@ fn parse_expiry(value: &str) -> Result<Option<String>, ApiError> {
 pub async fn update_link(
     State(state): State<AppState>,
     Path((kind, item_id)): Path<(String, String)>,
-    jar: SignedCookieJar,
+    ActingAccount(user_id): ActingAccount,
     Json(payload): Json<LinkSettingsRequest>,
 ) -> Result<Json<LinkStatus>, ApiError> {
-    let user_id = jar
-        .get("session_user_id")
-        .map(|cookie| cookie.value().to_string())
-        .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))?;
     let kind = LinkKind::parse(&kind)?;
     let link = load_link(&state, kind, &item_id).await?;
     if link.owner_id != user_id {

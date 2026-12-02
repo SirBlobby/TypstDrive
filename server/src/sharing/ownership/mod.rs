@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
 
+use crate::accounts::signed_in::ActingAccount;
 use crate::{
     desktop::devices::{notify_devices, DeviceEvent},
     sharing::ownership::moves::{item_size, transfer_item},
@@ -250,9 +251,8 @@ pub async fn cancel_transfer(
 pub async fn share_info(
     State(state): State<AppState>,
     Path((item_kind, item_id)): Path<(String, String)>,
-    jar: SignedCookieJar,
+    ActingAccount(user_id): ActingAccount,
 ) -> Result<Json<ShareInfo>, ApiError> {
-    let user_id = session_user(&jar)?;
     let kind = parse_kind(&item_kind)?;
     let owner_id = owner_of(&state, kind, &item_id).await?;
     let is_owner = owner_id == user_id;

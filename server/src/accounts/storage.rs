@@ -6,6 +6,7 @@ use axum::{
 use axum_extra::extract::cookie::SignedCookieJar;
 use serde::{Deserialize, Serialize};
 
+use crate::accounts::signed_in::ActingAccount;
 use crate::admin::users::require_admin;
 use crate::AppState;
 use crate::db::sql;
@@ -190,13 +191,8 @@ fn validate_quota(quota: i64) -> Result<(), ApiError> {
 
 pub async fn own_storage(
     State(state): State<AppState>,
-    jar: SignedCookieJar,
+    ActingAccount(user_id): ActingAccount,
 ) -> Result<Json<OwnStorage>, ApiError> {
-    let user_id = jar
-        .get("session_user_id")
-        .map(|c| c.value().to_string())
-        .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))?;
-
     Ok(Json(OwnStorage {
         usage: usage_for(&state, &user_id).await,
         quota_bytes: quota_for(&state, &user_id).await,

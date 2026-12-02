@@ -4,12 +4,12 @@ use axum::extract::{Path, State};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use axum_extra::extract::cookie::SignedCookieJar;
 
 use super::create::mime_type;
 use super::files::{check_layout, check_limits, TemplateFile};
 use super::index::{author_name, version_parts, Template};
 use super::{internal_error, self_imports, ApiError};
+use crate::accounts::signed_in::ActingAccount;
 use crate::db::sql;
 use crate::packages::imports::{load_version, visible_version_id, PackageImport};
 use crate::packages::manifest::{clean_path, Manifest};
@@ -19,12 +19,6 @@ type VersionRow = (String, String, String, String, Option<Vec<u8>>);
 
 fn not_found() -> ApiError {
     (StatusCode::NOT_FOUND, "Template not found".to_string())
-}
-
-fn session_user(jar: &SignedCookieJar) -> Result<String, ApiError> {
-    jar.get("session_user_id")
-        .map(|cookie| cookie.value().to_string())
-        .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))
 }
 
 fn published_seconds(created_at: &str) -> Option<i64> {
@@ -73,8 +67,7 @@ async fn visible_versions(state: &AppState, account_id: &str) -> Result<Vec<Vers
     .map_err(internal_error)
 }
 
-pub async fn list_templates(State(state): State<AppState>, jar: SignedCookieJar) -> Result<Json<Vec<Template>>, ApiError> {
-    let account_id = session_user(&jar)?;
+pub async fn list_templates(State(state): State<AppState>, ActingAccount(account_id): ActingAccount) -> Result<Json<Vec<Template>>, ApiError> {
     let mut latest: HashMap<(String, String), VersionRow> = HashMap::new();
     for row in visible_versions(&state, &account_id).await? {
         let package = (row.0.clone(), row.1.clone());
@@ -121,9 +114,8 @@ pub async fn template_files(state: &AppState, account_id: &str, package: &Packag
 pub async fn thumbnail(
     State(state): State<AppState>,
     Path((namespace, name, version)): Path<(String, String, String)>,
-    jar: SignedCookieJar,
+    ActingAccount(account_id): ActingAccount,
 ) -> Result<Response, ApiError> {
-    let account_id = session_user(&jar)?;
     let package = PackageImport::new(&namespace, &name, &version);
     let path = find(&state, &account_id, &package).await?.thumbnail_path.ok_or_else(not_found)?;
     let mime_type = mime_type(&path);
