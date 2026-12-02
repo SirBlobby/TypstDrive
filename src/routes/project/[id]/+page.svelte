@@ -482,8 +482,7 @@
 			.catch((e) => console.error('Failed to load project', e));
 
 		function handleKeydown(event: KeyboardEvent) {
-			const mod = event.ctrlKey || event.metaKey;
-			if (event.key === 'F' && event.shiftKey && mod) {
+			if (event.key === 'F' && event.shiftKey && event.ctrlKey && !event.metaKey) {
 				event.preventDefault();
 				findInFilesOpen = true;
 			}
