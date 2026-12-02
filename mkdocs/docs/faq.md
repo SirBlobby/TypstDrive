@@ -30,7 +30,7 @@
     The images are probably not shared with them yet. Open the paperclip button in the editor and choose **Share these files**. See [Document files](guide/sharing.md#document-files).
 
 ??? question "Can I work offline?"
-    Yes, with the [Typserif Desktop](guide/desktop.md) app for Linux. It keeps documents on your computer and syncs them when you are back online.
+    Yes, with the [Typserif Desktop](guide/desktop.md) app for Linux, Windows and macOS. It keeps documents on your computer and syncs them when you are back online.
 
 ??? question "Can I keep my documents in Git?"
     Yes. Import a repository with **New → From Git**, or link an existing project with **File → Git Sync**. You can pull changes and push your own as commits. See [Git sync](guide/git.md).

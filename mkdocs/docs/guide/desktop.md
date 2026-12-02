@@ -1,11 +1,11 @@
 # Typserif Desktop
 
-[Typserif Desktop](https://github.com/SirBlobby/typserif-desktop) is a companion app for Linux that keeps your documents as ordinary files on your computer and syncs them with Typserif.
+[Typserif Desktop](https://github.com/SirBlobby/typserif-desktop) is a companion app for Linux, Windows and macOS that keeps your documents as ordinary files on your computer and syncs them with Typserif.
 
 ## What it does
 
 - Write Typst offline, with a live preview and the same kind of editor as the web app.
-- Write basic LaTeX in `.tex` files and projects too, with a LaTeX toolbar. The app previews LaTeX offline with a simpler converter, so packages and `\input` only work in the Typserif web editor. See [LaTeX documents](latex.md).
+- Write basic LaTeX in `.tex` files and projects too, with a LaTeX toolbar. The app previews LaTeX with a simpler converter. For packages, `\input` and bibliographies, download Tectonic in the app's **Settings → System**, and only open LaTeX files you trust. See [LaTeX documents](latex.md).
 - Add references by DOI, arXiv, PubMed, PMC or Semantic Scholar ID and sync Zotero into bibliography files, like the web editor's [citation tools](citations.md). Connect Zotero in the app's own **Settings → Citations**.
 - Show the editor and preview side by side, the editor only, or the preview only.
 - Write on the page itself in preview only: select and format text, use `/` commands, and edit simple tables and images, like the web editor.
@@ -17,6 +17,9 @@
 - Download the ones you want onto your computer and keep them in sync.
 - Edit together with others live when you are online, with comments, suggestions and version history. Projects get comments and suggestions too.
 - Resolve conflicts when the same file changed in two places.
+- Share cloud items, star them, restore them from the trash, and search inside cloud documents.
+- Use templates and packages published on your server, and publish a cloud project as a package.
+- Keep the app in the tray and start it when you sign in, in **Settings → System**.
 - Use the custom themes you made in Typserif, in **Settings → Appearance**.
 - Folder colors you choose in Typserif show in the app, and the other way around.
 
@@ -35,6 +38,6 @@ Every connected app is listed in **Settings → Devices** in Typserif, with whet
 
 ## Installing
 
-Download a package for Debian, Ubuntu, Fedora, Arch or an AppImage from the [Typserif Desktop releases](https://github.com/SirBlobby/typserif-desktop/releases).
+Download a package for Windows, macOS, Debian, Ubuntu, Fedora or Arch, or an AppImage, from the [Typserif Desktop releases](https://github.com/SirBlobby/typserif-desktop/releases).
 
 Typserif Desktop is also a community project and is not affiliated with the official Typst project.
