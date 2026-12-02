@@ -20,6 +20,7 @@
     let errorMessage = $state('');
     let searchQuery = $state('');
     let width = $state(untrack(() => format.defaultWidth));
+    let caption = $state('');
     let highlighted = $state(0);
     let dragging = $state(false);
     let fileInput = $state<HTMLInputElement | null>(null);
@@ -50,7 +51,9 @@
         busyMessage = message;
         errorMessage = '';
         try {
-            onInsert(format.build(await task(), width.trim()));
+            const imageCode = format.build(await task(), width.trim());
+            const captionText = caption.trim();
+            onInsert(captionText ? format.withCaption(imageCode, captionText) : imageCode);
         } catch (err) {
             errorMessage = (err as Error).message;
         }
@@ -134,6 +137,10 @@
             <label class="flex items-center gap-2 text-xs text-[var(--color-ink-muted)]">
                 Width
                 <input bind:value={width} placeholder="auto" class="w-24 rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-2 py-2 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none" />
+            </label>
+            <label class="flex items-center gap-2 text-xs text-[var(--color-ink-muted)]">
+                Caption
+                <input bind:value={caption} placeholder="optional" class="w-32 rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-2 py-2 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none" />
             </label>
             <input type="file" accept="image/*" bind:this={fileInput} onchange={(event) => { upload(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} class="hidden" />
             <button

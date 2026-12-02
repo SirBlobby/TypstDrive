@@ -1,6 +1,7 @@
 import { LSPClient, type Transport } from '@codemirror/lsp-client';
 import type { Extension } from '@codemirror/state';
 import { writable } from 'svelte/store';
+import { sanitizeHtml } from '../markdown-preview';
 import { typstLspExtensions } from './extensions';
 import { YjsWorkspace, languageIdFor, type TrackedText } from './workspace';
 
@@ -123,6 +124,7 @@ export class LspSession {
 			rootUri,
 			timeout: REQUEST_TIMEOUT_MS,
 			extensions: typstLspExtensions(),
+			sanitizeHTML: sanitizeHtml,
 			workspace: (client) => {
 				this.workspace = new YjsWorkspace(client, rootUri, {
 					files: this.options.files,

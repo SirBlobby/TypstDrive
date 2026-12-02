@@ -11,12 +11,20 @@ export type LatestRelease = {
 
 type CachedRelease = LatestRelease & { checkedAt: number };
 
+// Remembered across component mounts so the sidebar can render immediately after navigation.
+let knownServerVersion: string | null = null;
+let knownLatestRelease: LatestRelease | null = null;
+
+export const lastServerVersion = () => knownServerVersion;
+export const lastLatestRelease = () => knownLatestRelease;
+
 export async function fetchServerVersion(): Promise<string | null> {
     try {
         const res = await fetch('/api/desktop/version');
         if (!res.ok) return null;
         const info = await res.json();
-        return info.server_version ?? null;
+        knownServerVersion = info.server_version ?? null;
+        return knownServerVersion;
     } catch {
         return null;
     }
@@ -43,7 +51,7 @@ function writeCachedRelease(release: LatestRelease) {
 
 export async function fetchLatestRelease(): Promise<LatestRelease | null> {
     const cached = readCachedRelease();
-    if (cached) return cached;
+    if (cached) return (knownLatestRelease = cached);
 
     try {
         const res = await fetch(LATEST_RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } });
@@ -56,7 +64,7 @@ export async function fetchLatestRelease(): Promise<LatestRelease | null> {
             url: release.html_url ?? RELEASES_URL
         };
         writeCachedRelease(latest);
-        return latest;
+        return (knownLatestRelease = latest);
     } catch {
         return null;
     }

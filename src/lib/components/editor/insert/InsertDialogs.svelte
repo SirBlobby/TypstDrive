@@ -1,7 +1,7 @@
 <script lang="ts">
     import { editorViewStore } from '#lib/ts/store';
     import { insertDialogStore } from '#lib/ts/editor/insert-dialog';
-    import { insertAtCursor, insertBlock } from '#lib/ts/editor/insert';
+    import { insertAtCursor, insertBlock, relativePathTo } from '#lib/ts/editor/insert';
     import { symbolCategories, type PickerCharacter } from '#lib/ts/editor/symbols';
     import { emojiCategories } from '#lib/ts/editor/emoji';
     import type { ImageCodeFormat, ImageLibrary } from '#lib/ts/editor/image-library';
@@ -10,11 +10,17 @@
     import InsertDocumentModal from './InsertDocumentModal.svelte';
     import CharacterPickerModal from './CharacterPickerModal.svelte';
 
-    let { docId = undefined, imageLibrary, imageFormat }: {
+    let { docId = undefined, imageLibrary, imageFormat, activePath = '' }: {
         docId?: string;
         imageLibrary: ImageLibrary;
         imageFormat: ImageCodeFormat;
+        activePath?: string;
     } = $props();
+
+    let resolvedImageFormat: ImageCodeFormat = $derived(activePath
+        ? { ...imageFormat, build: (path: string, width: string) => imageFormat.build(relativePathTo(activePath, path), width) }
+        : imageFormat
+    );
 
     function close() {
         insertDialogStore.set(null);
@@ -35,7 +41,7 @@
 </script>
 
 {#if $insertDialogStore === 'image'}
-    <InsertImageModal library={imageLibrary} format={imageFormat} onInsert={insertAsBlock} onClose={close} />
+    <InsertImageModal library={imageLibrary} format={resolvedImageFormat} onInsert={insertAsBlock} onClose={close} />
 {:else if $insertDialogStore === 'table'}
     <InsertTableModal onInsert={insertAsBlock} onClose={close} />
 {:else if $insertDialogStore === 'document' && docId}

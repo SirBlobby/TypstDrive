@@ -10,7 +10,7 @@ The Typserif API turns Typst and LaTeX into PDFs and images, and lets your own c
 | | `POST /v1/typst/math`, `/v1/typst/snippet`, `/v1/typst/check` | [Typst formulas and snippets](typst.md) |
 | | `POST /v1/latex/render`, `/v1/latex/math`, `/v1/latex/snippet`, `/v1/latex/check` | [LaTeX](latex.md) |
 | Reading data | `GET /v1/me`, `/storage`, `/usage`, `/documents`, `/projects`, `/folders`, `/files`, `/starred`, `/teams` and more | [Read endpoints](read.md) |
-| Desktop app | The sync API used by Typst Desktop | [Desktop sync API](desktop.md) |
+| Desktop app | The sync API used by Typserif Desktop | [Desktop sync API](desktop.md) |
 
 See [Examples](examples.md) for complete requests in several languages, and [Limits and caching](limits.md) for rate limits and the render cache.
 

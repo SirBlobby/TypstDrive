@@ -72,7 +72,7 @@ Full documentation, including a user guide, self-hosting, administration and the
 - **Export**: PDF, HTML, PNG, SVG and Typst or LaTeX source from the editor or straight from the drive's action menu, plus Word, Markdown, LaTeX and HTML through Pandoc.
 - **Presentation Mode**: Full-screen slides with a slide overview, timer, progress bar, laser pointer, pen, highlighter and eraser, plus a speaker view with the next slide and speaker notes from Touying, Polylux or Mosaic.
 - **Developer API**: Turn Typst and LaTeX into PDF, PNG, SVG or HTML from your own code, render single formulas and snippets as tightly cropped images, pick a page and size, check documents for errors, and read your documents, projects, files, account, storage and API usage, with scoped keys, rate limits and usage charts.
-- **Typst Desktop**: Keep documents on your computer and in sync with the [Typst Desktop](https://github.com/SirBlobby/typst-desktop) app.
+- **Typserif Desktop**: Keep documents on your computer and in sync with the [Typserif Desktop](https://github.com/SirBlobby/typserif-desktop) app.
 
 ### Accounts and Administration
 

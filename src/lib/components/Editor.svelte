@@ -2,10 +2,10 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { EditorState, Compartment, type Extension } from '@codemirror/state';
 	import { EditorView, keymap } from '@codemirror/view';
-	import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+	import { defaultKeymap, indentWithTab } from '@codemirror/commands';
 	import { autocompletion, snippetCompletion, type CompletionContext } from '@codemirror/autocomplete';
 	import { typst_lezer, typstTags } from 'codemirror-lang-typst/lezer';
-	import { yCollab } from 'y-codemirror.next';
+	import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 	import { text, provider } from '#lib/ts/collab/yjs-setup';
 	import { getThemeExtension, type ExtraTagStyles } from '#lib/ts/themes/editor-theme';
 	import { customThemesStore } from '#lib/ts/themes/custom';
@@ -37,6 +37,7 @@
 	let {
 		ytext = undefined,
 		awarenessProvider = undefined,
+		undoManager = undefined,
 		lsp = null,
 		lspPath = undefined,
 		filePath = undefined,
@@ -46,6 +47,7 @@
 	}: {
 		ytext?: any;
 		awarenessProvider?: any;
+		undoManager?: any;
 		lsp?: LspSession | null;
 		lspPath?: string;
 		filePath?: string;
@@ -201,13 +203,12 @@
 			extensions: [
 				preferencesCompartment.of(editorPreferenceExtensions($editorSettingsStore)),
 				lintGutter(),
-				history(),
 				...searchExtensions(),
 				editorKeybindExtension(commentMarker, isTypst, isLatex),
 				isTypst ? formatScopeFacet.of(formatScope) : [],
-				keymap.of([...searchKeymap.filter((binding) => binding.key !== 'Mod-f'), ...defaultKeymap, ...historyKeymap, indentWithTab] as any),
+				keymap.of([...searchKeymap.filter((binding) => binding.key !== 'Mod-f'), ...defaultKeymap, ...yUndoManagerKeymap, indentWithTab] as any),
 				languageExtension,
-				yCollab(activeText, activeProvider.awareness),
+				yCollab(activeText, activeProvider.awareness, undoManager ? { undoManager } : undefined),
 				...completionExtensions,
 				slashExtensions,
 				themeCompartment.of(editorTheme(currentTheme as any, isDark)),

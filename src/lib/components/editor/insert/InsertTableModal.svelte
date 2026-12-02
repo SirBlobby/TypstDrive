@@ -8,9 +8,10 @@
     let hoveredRows = $state(3);
     let hoveredColumns = $state(3);
     let withHeader = $state(true);
+    let caption = $state('');
 
     function insert(rowCount: number, columnCount: number) {
-        onInsert(buildTable(rowCount, columnCount, withHeader));
+        onInsert(buildTable(rowCount, columnCount, withHeader, caption.trim() || undefined));
     }
 </script>
 
@@ -35,5 +36,15 @@
             <input type="checkbox" bind:checked={withHeader} class="rounded border-[var(--color-line)]" />
             Add a header row
         </label>
+        <div class="w-full">
+            <label for="table-caption" class="block text-xs text-[var(--color-ink-muted)] mb-1">Caption (optional)</label>
+            <input
+                id="table-caption"
+                type="text"
+                bind:value={caption}
+                placeholder="Table caption"
+                class="w-full rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-2 py-1.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none"
+            />
+        </div>
     </div>
 </Modal>

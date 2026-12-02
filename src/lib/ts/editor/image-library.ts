@@ -1,4 +1,5 @@
 import { uploadDocumentFile } from './document-uploads';
+import { latexFigure, typstFigure } from './captions';
 
 export interface LibraryImage {
     id: string;
@@ -24,16 +25,19 @@ export interface ImageLibrary {
 export interface ImageCodeFormat {
     defaultWidth: string;
     build: (path: string, width: string) => string;
+    withCaption: (code: string, caption: string) => string;
 }
 
 export const typstImageFormat: ImageCodeFormat = {
     defaultWidth: '100%',
-    build: (path, width) => `#image("${path}"${width ? `, width: ${width}` : ''})`
+    build: (path, width) => `#image("${path}"${width ? `, width: ${width}` : ''})`,
+    withCaption: typstFigure
 };
 
 export const latexImageFormat: ImageCodeFormat = {
     defaultWidth: '0.8\\linewidth',
-    build: (path, width) => `\\includegraphics${width ? `[width=${width}]` : ''}{${path}}`
+    build: (path, width) => `\\includegraphics${width ? `[width=${width}]` : ''}{${path}}`,
+    withCaption: latexFigure
 };
 
 interface ProjectFileEntry {

@@ -52,6 +52,7 @@
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
 	import { paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
+	import OutlinePanel from '#lib/components/project/OutlinePanel.svelte';
 
 	const projectId = page.params.id as string;
 
@@ -68,6 +69,7 @@
 	let draftsActive = $state(false);
 	let showPublish = $state(false);
 	let ready = $state(false);
+	let outlineCollapsed = $state(false);
 
 	const viewerId = $userStore?.id ?? null;
 
@@ -294,13 +296,16 @@
 		}
 	}
 
-	async function uploadFiles(fileList: FileList) {
+	async function uploadFiles(fileList: FileList, folder = '') {
 		const form = new FormData();
+		if (folder) form.append('folder', folder);
 		for (const f of fileList) form.append('file', f);
 		const res = await fetch(`/api/projects/${projectId}/files/upload`, { method: 'POST', body: form });
 		if (res.ok) {
 			await loadFiles();
 			recompileAfterFileChange();
+		} else {
+			alert(`Upload failed: ${(await res.text()) || res.statusText}`);
 		}
 	}
 
@@ -334,6 +339,16 @@
 	function closeTab(fileId: string) {
 		if (fileId === activeFileId) activeFileId = tabAfterClosing(openTabs, fileId);
 		openTabs = openTabs.filter((id) => id !== fileId);
+	}
+
+	function reorderTab(draggedId: string, targetId: string) {
+		const from = openTabs.indexOf(draggedId);
+		const to = openTabs.indexOf(targetId);
+		if (from === -1 || to === -1) return;
+		const next = [...openTabs];
+		next.splice(from, 1);
+		next.splice(from < to ? to - 1 : to, 0, draggedId);
+		openTabs = next;
 	}
 
 	let tabFiles = $derived(openTabs.map((id) => files.find((f) => f.id === id)).filter((f): f is ProjectFile => !!f));
@@ -519,24 +534,29 @@
 				</button>
 			</aside>
 		{:else}
-			<aside class="w-56 flex-shrink-0 hidden md:block">
-				<FileTree
-					{files}
-					activeFileId={previewFile?.id ?? activeFileId}
-					{entrypoint}
-					readOnly={!canEdit}
-					presence={$filePresenceStore}
-					onSelect={selectFile}
-					onCreate={createFile}
-					onCreateFolder={createFolder}
-					onUpload={uploadFiles}
-					onRename={renameFile}
-					onDelete={deleteFile}
-					onRenameFolder={renameFolder}
-					onDeleteFolder={deleteFolder}
-					onSetEntry={setEntry}
-					onCollapse={() => fileTreeCollapsedStore.set(true)}
-				/>
+			<aside class="w-56 flex-shrink-0 hidden md:flex flex-col h-full overflow-hidden">
+				<div class="flex-1 min-h-0">
+					<FileTree
+						{files}
+						activeFileId={previewFile?.id ?? activeFileId}
+						{entrypoint}
+						readOnly={!canEdit}
+						presence={$filePresenceStore}
+						onSelect={selectFile}
+						onCreate={createFile}
+						onCreateFolder={createFolder}
+						onUpload={uploadFiles}
+						onRename={renameFile}
+						onDelete={deleteFile}
+						onRenameFolder={renameFolder}
+						onDeleteFolder={deleteFolder}
+						onSetEntry={setEntry}
+						onCollapse={() => fileTreeCollapsedStore.set(true)}
+					/>
+				</div>
+				{#if activeEntry && (activePath.endsWith('.typ') || activePath.endsWith('.tex') || activePath.endsWith('.md'))}
+					<OutlinePanel text={activeEntry.text} filePath={activePath} bind:collapsed={outlineCollapsed} />
+				{/if}
 			</aside>
 		{/if}
 
@@ -546,13 +566,13 @@
 					<SourcePopupHeader popup={typing.popup} onClose={() => typing.closePopup()} />
 				{/if}
 				{#if !readOnly}
-					<EditorTabs tabs={tabFiles} activeId={previewFile ? '' : activeFileId} onSelect={selectFile} onClose={closeTab} />
+					<EditorTabs tabs={tabFiles} activeId={previewFile ? '' : activeFileId} onSelect={selectFile} onClose={closeTab} onReorder={reorderTab} />
 				{/if}
 				{#if previewFile}
 					<AssetPreview {projectId} file={previewFile} onClose={() => (previewFileId = '')} />
 				{:else if ready && activeEntry}
 					{#key activeFileId}
-						<Editor ytext={activeEntry.text} awarenessProvider={activeEntry.provider} filePath={activePath} lsp={lspSession} lspPath={activePath} extensions={[...editorExtensions, rememberPosition(positionKey(activeFileId))]} slash={{ insertDialogs: canEdit, embedDocuments: false, canComment: !readOnly }} />
+						<Editor ytext={activeEntry.text} undoManager={activeEntry.undoManager} awarenessProvider={activeEntry.provider} filePath={activePath} lsp={lspSession} lspPath={activePath} extensions={[...editorExtensions, rememberPosition(positionKey(activeFileId))]} slash={{ insertDialogs: canEdit, embedDocuments: false, canComment: !readOnly }} />
 						<CommentHighlights />
 						<SuggestionHighlights />
 					{/key}

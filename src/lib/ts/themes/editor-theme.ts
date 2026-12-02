@@ -50,6 +50,8 @@ export function getThemeExtension(themeName: string, isDark: boolean, extraTagSt
             color: colors.comment
         },
         ".cm-tooltip": {
+            "--editor-tooltip-surface": `color-mix(in srgb, ${colors.background} 92%, ${colors.text})`,
+            "--editor-tooltip-border": `color-mix(in srgb, ${colors.background} 75%, ${colors.text})`,
             border: `1px solid ${colors.selection}`,
             backgroundColor: colors.background,
             color: colors.text

@@ -21,7 +21,7 @@ Typserif uses WebSockets, so the proxy must pass those through. Both examples be
 |---|---|
 | `/yjs/` | Live editing, and the live preview at `/yjs/preview/`. |
 | `/api/lsp/` and `/api/projects/<id>/lsp` | Suggestions in the Typst editor. |
-| `/api/desktop/ws` | Change notifications for Typst Desktop. |
+| `/api/desktop/ws` | Change notifications for Typserif Desktop. |
 
 The server sends a ping on live preview connections every 30 seconds. The proxy must also pass on the original `Host` header, or `PUBLIC_URL` must be set, because connections from other sites are refused.
 

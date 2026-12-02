@@ -99,19 +99,6 @@ pub async fn usage_for(state: &AppState, user_id: &str) -> StorageUsage {
     StorageUsage::new(documents, files, projects)
 }
 
-pub async fn project_file_size(state: &AppState, project_id: &str, path: &str) -> i64 {
-    sqlx::query_as::<_, (i64,)>(
-        sql("SELECT CAST(COALESCE(LENGTH(content), 0) AS BIGINT) FROM project_files WHERE project_id = $1 AND path = $2")
-    )
-    .bind(project_id)
-    .bind(path)
-    .fetch_optional(&state.db)
-    .await
-    .unwrap_or(None)
-    .map(|(size,)| size)
-    .unwrap_or(0)
-}
-
 pub struct DefaultQuotas {
     pub users: i64,
     pub teams: i64,

@@ -1,6 +1,6 @@
-# Typst Desktop
+# Typserif Desktop
 
-[Typst Desktop](https://github.com/SirBlobby/typst-desktop) is a companion app for Linux that keeps your documents as ordinary files on your computer and syncs them with Typserif.
+[Typserif Desktop](https://github.com/SirBlobby/typserif-desktop) is a companion app for Linux that keeps your documents as ordinary files on your computer and syncs them with Typserif.
 
 ## What it does
 
@@ -17,7 +17,7 @@
 
 ## Connecting the app
 
-1. In Typst Desktop, open **Settings** and enter the address of your Typserif server.
+1. In Typserif Desktop, open **Settings** and enter the address of your Typserif server.
 2. Choose **Sign in**. Your browser opens Typserif.
 3. Sign in as usual. Typserif shows a one-time key.
 4. Paste the key into the app.
@@ -30,6 +30,6 @@ Every connected app is listed in **Settings → Devices** in Typserif, with whet
 
 ## Installing
 
-Download a package for Debian, Ubuntu, Fedora, Arch or an AppImage from the [Typst Desktop releases](https://github.com/SirBlobby/typst-desktop/releases).
+Download a package for Debian, Ubuntu, Fedora, Arch or an AppImage from the [Typserif Desktop releases](https://github.com/SirBlobby/typserif-desktop/releases).
 
-Typst Desktop is also a community project and is not affiliated with the official Typst project.
+Typserif Desktop is also a community project and is not affiliated with the official Typst project.
