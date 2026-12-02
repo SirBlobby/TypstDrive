@@ -7,7 +7,6 @@
 	import Preview from '#lib/components/Preview.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import DocFooter from '#lib/components/DocFooter.svelte';
-	import ShortcutsFooter from '#lib/components/project/ShortcutsFooter.svelte';
 	import FileTree from '#lib/components/project/FileTree.svelte';
 	import AssetPreview from '#lib/components/project/AssetPreview.svelte';
 	import MarkdownPreview from '#lib/components/project/MarkdownPreview.svelte';
@@ -582,7 +581,6 @@
 	</main>
 
 	<DocFooter />
-	<ShortcutsFooter />
 </div>
 
 {#if ready && !readOnly}
