@@ -1,8 +1,8 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
-    import { thumbnailUrl, type UniverseTemplate } from '#lib/ts/drive/templates';
+    import { thumbnailUrl, type Template } from '#lib/ts/drive/templates';
 
-    let { template, class: className = '' }: { template: UniverseTemplate; class?: string } = $props();
+    let { template, class: className = '' }: { template: Template; class?: string } = $props();
 
     let failed = $state(false);
 </script>

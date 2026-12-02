@@ -6,7 +6,7 @@ This guide explains everything you can do in TypstDrive, one topic at a time. Yo
 
 | Page | What it covers |
 |---|---|
-| [Your drive](drive.md) | Folders, colors, search filters, stars, duplicating, exporting, selecting several items, the trash, uploads, downloads and importing files. |
+| [Your drive](drive.md) | Folders, colors, search filters, stars, duplicating, exporting, selecting several items, the trash, uploads, downloads and importing files and ZIP archives. |
 | [Writing in the editor](editor.md) | The toolbar, view modes, slash commands, inserting images and tables, find and replace, spell checking and keyboard shortcuts. |
 | [Preview and export](preview-and-export.md) | The live preview, downloading PDFs, HTML pages and images from the editor or the drive, printing and converting to other formats. |
 | [Presenting](presenting.md) | Showing your document as full-screen slides and drawing on them. |
@@ -16,8 +16,8 @@ This guide explains everything you can do in TypstDrive, one topic at a time. Yo
 | Page | What it covers |
 |---|---|
 | [Projects](projects.md) | Documents made of many files, such as books, theses and templates. |
-| [Templates](templates.md) | Starting a document or project from a Typst Universe template. |
-| [Packages](packages.md) | Sharing reusable templates and code with everyone on your server. |
+| [Templates](templates.md) | Starting a document or project from a template on your server or Typst Universe. |
+| [Packages](packages.md) | Sharing reusable code and templates with everyone on your server, and how their import names work. |
 | [LaTeX documents](latex.md) | Writing and compiling LaTeX, and what is supported. |
 
 ## Sources and media

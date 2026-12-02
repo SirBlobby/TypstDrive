@@ -42,6 +42,7 @@ pub async fn issue_temporary_password(
     let temporary = crate::accounts::passwords::temporary::assign(&state, &user_id).await?;
     crate::accounts::sessions::end_all_sessions(&state, &user_id, None).await?;
     crate::sharing::access::revoke_user_sessions(&state, &user_id).await;
+    crate::desktop::tokens::revoke_all_devices(&state, &user_id).await.map_err(crate::server_errors::hidden)?;
     audit::record(&state, &requester_id, &client, "user.temporary_password", &username, "").await;
 
     Ok(Json(IssuedPassword { temporary_password: temporary.password, expires_at: temporary.expires_at }))

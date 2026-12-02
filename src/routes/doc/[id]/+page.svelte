@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { brandingStore } from '#lib/ts/themes/branding';
 	import { onMount, untrack } from 'svelte';
+	import { get } from 'svelte/store';
 	import Editor from '#lib/components/Editor.svelte';
 	import Preview from '#lib/components/Preview.svelte';
 	import Toolbar from '#lib/components/Toolbar.svelte';
@@ -8,9 +9,9 @@
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import { doc, text, provider, initYjs, cleanupYjs, presenceSources } from '#lib/ts/collab/yjs-setup';
 	import { createFollowController } from '#lib/ts/collab/follow';
-	import { compileTypst, syncClick, syncCursor, type PagePoint } from '#lib/ts/preview/typst-api';
+	import type { Diagnostic, PagePoint } from '#lib/ts/preview/typst-api';
+	import { locateError } from '#lib/ts/preview/error-location';
 	import { cursorClickSync, revealOffset } from '#lib/ts/editor/preview-sync';
-	import type { Diagnostic } from '#lib/ts/preview/typst-api';
 	import { page } from '$app/state';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
 	import SlashCommandPalette from '#lib/components/editor/SlashCommandPalette.svelte';
@@ -23,6 +24,7 @@
 	import { layoutModeStore, previewVisibleStore, previewWindowStore, splitRatioStore } from '#lib/ts/preview/mode';
 	import PreviewWindowHost from '#lib/components/editor/PreviewWindowHost.svelte';
 	import SplitDivider from '#lib/components/editor/SplitDivider.svelte';
+	import SourcePopupHeader from '#lib/components/editor/SourcePopupHeader.svelte';
 	import { reviewExtensions } from '#lib/ts/review/extensions';
 	import { suggestingModeStore, suggestionsStore } from '#lib/ts/review/suggestions';
 	import { liveDraftStore } from '#lib/ts/review/suggestion-drafts';
@@ -32,14 +34,18 @@
 	import type { DocumentRole } from '#lib/ts/sharing/document-role';
 	import { documentLanguage, type DocumentLanguage } from '#lib/ts/editor/document-language';
 	import { LspSession, activeLspSession } from '#lib/ts/editor/lsp/session.svelte';
-	import { HeldPages } from '#lib/ts/preview/held-pages';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
+	import { userStore } from '#lib/ts/account/auth';
+	import { LivePreview } from '#lib/ts/preview/live/live-preview.svelte';
+	import { CODE_TEXT_MESSAGE, PreviewTyping, caretFollower, hiddenSourceClass, sourcePopupClass } from '#lib/ts/preview/live/preview-typing.svelte';
 
-	let svgs = $state<string[]>([]);
-	let errors = $state<Diagnostic[]>([]);
-	let timeoutId: number | undefined;
-	let lastCompiledContent: string | null = null;
+	const DRAFT_KEY = 'main';
+
+	let live = $state.raw<LivePreview | null>(null);
+	let svgs = $derived(live?.svgs ?? []);
+	let errors = $derived(live?.errors ?? []);
+	let draftsActive = $state(false);
 	let initialized = $state(false);
 	let documentTitle = $state('Untitled Document');
 	let role = $state<DocumentRole>('viewer');
@@ -53,104 +59,99 @@
 	let canComment = $derived(role !== 'viewer');
 	let showPreview = $derived($previewVisibleStore || isViewer);
 	let previewPoppedOut = $derived($previewWindowStore && !isViewer);
-	let compilePreview = $derived(showPreview || previewPoppedOut);
+	let typingInPreview = $derived($editorSettingsStore.typeInPreview && $layoutModeStore === 'preview' && canEdit && language === 'typst');
+	let canOpenErrors = $derived(!isViewer && (typingInPreview || $layoutModeStore !== 'preview'));
 	let editorWidthClass = $derived(
 		$layoutModeStore === 'preview' ? 'hidden' : $layoutModeStore === 'split' ? 'w-full min-w-0 md:w-0 md:flex-[var(--editor-grow)_1_0%]' : 'w-full min-w-0'
 	);
-	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor)];
-	let lastCompiledInput: { text: string; document_id?: string } | null = null;
+	const typing = new PreviewTyping(
+		() => live,
+		() => {
+			const view = get(editorViewStore);
+			return view ? { view, path: undefined } : null;
+		}
+	);
+	let codeVisible = $derived(!typingInPreview || typing.popup !== null);
+	let editorContainerClass = $derived(
+		typingInPreview
+			? typing.popup
+				? sourcePopupClass
+				: hiddenSourceClass
+			: `flex flex-col relative min-h-[50%] md:min-h-0 bg-transparent z-10 ${editorWidthClass}`
+	);
+	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
 
-	function syncInput() {
-		if (!$editorSettingsStore.previewSync || language === 'latex' || !compilePreview || !text || !lastCompiledInput) return null;
-		return text.toString() === lastCompiledInput.text ? lastCompiledInput : null;
+	function followCaret(edited: boolean) {
+		if (typingInPreview) typing.followCursor(edited);
 	}
 
 	async function syncPreviewToCursor(offset: number) {
-		const input = syncInput();
-		if (!input) return;
-		const [position] = await syncCursor(input, undefined, offset);
+		if (!$editorSettingsStore.previewSync || language === 'latex' || !live || typingInPreview) return;
+		const [position] = await live.jump(undefined, offset);
 		if (position) jumpTo = { ...position, seq: (jumpTo?.seq ?? 0) + 1 };
 	}
 
 	async function syncCursorToPreview(point: PagePoint) {
-		const input = syncInput();
-		if (!input) return;
-		const target = await syncClick(input, point);
+		if (!live || language === 'latex' || (!typingInPreview && !$editorSettingsStore.previewSync)) return;
+		const target = await live.click(point);
 		if (target?.kind === 'page') jumpTo = { ...target, seq: (jumpTo?.seq ?? 0) + 1 };
-		if (target?.kind === 'source' && $editorViewStore) {
-			revealOffset($editorViewStore, target.offset);
-		}
+		if (target?.kind !== 'source' || !$editorViewStore) return;
+		revealOffset($editorViewStore, target.offset);
+		if (typingInPreview && !target.editable) typing.openPopup({ reason: 'code', message: CODE_TEXT_MESSAGE });
 	}
 
-	function scheduleCompile() {
-		if (timeoutId) clearTimeout(timeoutId);
-		timeoutId = window.setTimeout(triggerCompile, $editorSettingsStore.previewDelayMs);
+	function locateInSource(error: Diagnostic) {
+		if (draftsActive || !text || (error.file && error.file !== live?.entrypoint)) return null;
+		return locateError(text.toString(), error);
 	}
 
-	const heldPages = new HeldPages();
-	let compileInFlight = false;
-	let compileQueued = false;
+	function openError(error: Diagnostic) {
+		if ($editorViewStore && error.from != null && locateInSource(error)) revealOffset($editorViewStore, error.from);
+		if (typingInPreview) typing.openPopup({ reason: 'error', message: error.message });
+	}
 
-	function triggerCompile() {
-		if (!text || !doc || !compilePreview) return;
-		if (compileInFlight) {
-			compileQueued = true;
-			return;
-		}
-		const content = previewText({ doc, text, awareness: provider?.awareness });
-		if (content === lastCompiledContent) return;
-		lastCompiledContent = content;
-		const matchesEditor = content === text.toString();
+	function updateDrafts() {
+		if (!live || !text || !doc || !canEdit) return;
+		const preview = previewText({ doc, text, awareness: provider?.awareness });
+		draftsActive = preview !== text.toString();
+		live.setDrafts(draftsActive ? { [DRAFT_KEY]: preview } : null);
+	}
+
+	$effect(() => {
 		const docId = page.params.id;
-		compileInFlight = true;
-		compileTypst(content, docId, heldPages.knownHashes())
-			.then((res) => {
-				if (res.stats) {
-					$documentStatsStore = res.stats;
-				}
-				if (res.svgs) {
-					const pages = heldPages.assemble(res);
-					if (!pages) {
-						lastCompiledContent = null;
-						compileQueued = true;
-						return;
-					}
-					svgs = pages.svgs;
-					lastCompiledInput = { text: content, document_id: docId };
-					$speakerNotesStore = res.notes ?? [];
-					errors = [];
-					$editorErrors = [];
-				} else if (res.errors) {
-					errors = res.errors;
-					$editorErrors = matchesEditor ? res.errors : [];
-				}
-			})
-			.catch((e) => {
-				console.error('Compilation fetch failed', e);
-				lastCompiledContent = null;
-				errors = [{ message: 'Network or Server Error compiling document.', severity: 'error' }];
-			})
-			.finally(() => {
-				compileInFlight = false;
-				if (!compileQueued) return;
-				compileQueued = false;
-				triggerCompile();
-			});
-	}
+		if (!initialized || !docId) return;
+		const preview = untrack(() => new LivePreview({ kind: 'document', id: docId }, $userStore?.id ?? null));
+		live = preview;
+		return () => {
+			preview.close();
+			live = null;
+		};
+	});
+
+	$effect(() => {
+		if (!live) return;
+		const entry = live.entrypoint;
+		$editorErrors = draftsActive ? [] : live.errors.filter((error) => !error.file || error.file === entry);
+		if (live.stats) $documentStatsStore = live.stats;
+		$speakerNotesStore = live.notes;
+	});
+
+	$effect(() => {
+		if (!typingInPreview) untrack(() => typing.reset());
+	});
 
 	$effect(() => {
 		if ($bibliographyChangedStore === 0) return;
 		untrack(() => {
-			lastCompiledContent = null;
-			triggerCompile();
+			live?.refresh();
 			lspSession?.restart();
 		});
 	});
 
 	$effect(() => {
 		const docId = page.params.id;
-		if (!initialized || !roleLoaded || !canEdit || language !== 'typst' || !docId || !$lspEnabledStore) return;
+		if (!initialized || !roleLoaded || !canEdit || language !== 'typst' || !docId || !$lspEnabledStore || !codeVisible) return;
 		const session = untrack(
 			() => new LspSession({ path: `/api/lsp/${docId}`, files: () => (text ? [{ path: `${docId}.typ`, text }] : []) })
 		);
@@ -158,14 +159,9 @@
 		activeLspSession.set(session);
 		return () => {
 			session.close();
+			lspSession = null;
 			activeLspSession.set(null);
 		};
-	});
-
-	$effect(() => {
-		if (compilePreview && initialized) {
-			triggerCompile();
-		}
 	});
 
 	$effect(() => {
@@ -178,9 +174,8 @@
 		$remoteDraftsChangedStore;
 		$slashSessionStore;
 		$suggestingModeStore;
-		untrack(() => {
-			if (initialized) scheduleCompile();
-		});
+		void live;
+		untrack(updateDrafts);
 	});
 
 	onMount(() => {
@@ -214,12 +209,10 @@
 		initialized = true;
 		const stopFollowController = createFollowController({ sources: presenceSources });
 
-		text?.observe(() => {
-			scheduleCompile();
-		});
+		text?.observe(updateDrafts);
 
 		return () => {
-			if (timeoutId) clearTimeout(timeoutId);
+			text?.unobserve(updateDrafts);
 			endReviewSession();
 			stopFollowController();
 			cleanupYjs();
@@ -239,7 +232,10 @@
 	<main class="flex-1 flex flex-col md:flex-row overflow-hidden relative" style="--editor-grow: {$splitRatioStore}; --preview-grow: {1 - $splitRatioStore}">
 
 		{#if !isViewer}
-		<div class="flex flex-col relative min-h-[50%] md:min-h-0 bg-transparent z-10 {editorWidthClass}">
+		<div class={editorContainerClass}>
+			{#if typingInPreview && typing.popup}
+				<SourcePopupHeader popup={typing.popup} onClose={() => typing.closePopup()} />
+			{/if}
 			{#if initialized && roleLoaded}
 				<Editor extensions={editorExtensions} {language} lsp={lspSession} {lspPath} slash={{ insertDialogs: role === 'owner' || role === 'editor', embedDocuments: role === 'owner' || role === 'editor', canComment }} />
 				<CommentHighlights />
@@ -254,8 +250,15 @@
 
 		{#if showPreview}
 		<div class="{isViewer || $layoutModeStore === 'preview' ? 'w-full' : 'w-full md:w-0 md:flex-[var(--preview-grow)_1_0%]'} min-w-0 relative bg-[var(--color-surface)] min-h-[50%] md:min-h-0 flex flex-col">
-			<Preview {svgs} {jumpTo} onPageClick={syncCursorToPreview} />
-			<ErrorBanner {errors} />
+			<Preview
+				{svgs}
+				{jumpTo}
+				caret={typingInPreview ? typing.caret : null}
+				caretWarning={errors.length > 0}
+				onPageClick={syncCursorToPreview}
+				onVisiblePages={(pages) => live?.setViewport(pages)}
+			/>
+			<ErrorBanner {errors} locate={locateInSource} onOpen={canOpenErrors ? openError : undefined} openWithoutLocation={typingInPreview} />
 		</div>
 		{/if}
 

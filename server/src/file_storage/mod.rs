@@ -1,4 +1,5 @@
 mod cache;
+pub mod cleanup;
 pub mod maintenance;
 
 use std::sync::Arc;
@@ -119,6 +120,17 @@ impl FileStorage {
             .map_err(storage_error)?;
         self.cache.insert(&storage_key, data);
         Ok(StoredData { inline_data: Vec::new(), storage_key: Some(storage_key), size_bytes })
+    }
+
+    pub async fn delete(&self, storage_key: &str) {
+        self.cache.remove(storage_key);
+        let Some(remote) = &self.remote else {
+            return;
+        };
+        match remote.store.delete(&ObjectPath::from(storage_key)).await {
+            Ok(()) | Err(object_store::Error::NotFound { .. }) => {}
+            Err(error) => tracing::warn!("Could not delete {storage_key} from object storage, trying again within the hour: {error}"),
+        }
     }
 
     pub async fn load(&self, inline_data: Vec<u8>, storage_key: Option<String>) -> Result<Vec<u8>, ApiError> {

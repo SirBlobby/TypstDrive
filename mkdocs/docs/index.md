@@ -12,7 +12,7 @@ You run TypstDrive on your own server, so your documents stay with you.
 ## What you can do
 
 **Write**
-:   A comfortable editor with syntax colors, suggestions as you type, a formatting toolbar, find and replace, spell checking, a `/` command list and shortcuts you can change. The preview updates as you type, and you can show the editor, the preview or both.
+:   A comfortable editor with syntax colors, suggestions as you type, a formatting toolbar, find and replace, spell checking, a `/` command list and shortcuts you can change. The preview updates as you type, and you can show the editor, the preview or both. With only the preview open, click a word on a page and type right there.
 
 **LaTeX too**
 :   Write [LaTeX documents and projects](guide/latex.md) with their own editor and toolbar, compiled by a real TeX engine that fetches the packages you use.
@@ -27,10 +27,10 @@ You run TypstDrive on your own server, so your documents stay with you.
 :   Share with people by email as editors, suggesters or viewers, or send a link that anyone can open, with an optional password and expiry date.
 
 **Start quickly**
-:   Begin a paper, thesis, CV or slides from any [Typst Universe template](guide/templates.md), with search, filters, previews and authors filled in from ORCID.
+:   Begin a paper, thesis, CV or slides from any [template](guide/templates.md) on your server or Typst Universe, with search, filters, previews and authors filled in from ORCID.
 
 **Go bigger**
-:   Projects hold many files for books, theses and templates. Turn a project into a package that everyone on your server can use.
+:   Projects hold many files for books, theses and templates. Turn a project into a [package or template](guide/packages.md) that everyone on your server can use.
 
 **Git sync**
 :   Import a project from GitHub, GitLab or any Git server, pull changes and push your own as commits. Only the document files are copied, so large repositories are fine. See [Git sync](guide/git.md).
@@ -42,7 +42,7 @@ You run TypstDrive on your own server, so your documents stay with you.
 :   Export to PDF, PNG, SVG, HTML, Markdown, Word or LaTeX, from the editor or straight from your drive, or present your slides full screen and draw on them while you talk.
 
 **Teams**
-:   Team spaces are shared drives that belong to a group instead of one person.
+:   Team spaces are shared drives that belong to a group instead of one person, with their own icon and color.
 
 **Take it offline**
 :   The [Typst Desktop](guide/desktop.md) app keeps your TypstDrive documents in sync on your computer.

@@ -27,8 +27,6 @@
 	import { editorFileKind, commentMarkerFor, dataFileLanguage } from '#lib/ts/editor/file-kind';
 	import { isSlashPaletteOpen, slashCommands } from '#lib/ts/editor/slash/slash-extension';
 	import { latexPackageLoader } from '#lib/ts/editor/latex-packages';
-	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
-	import { get } from 'svelte/store';
 
 	const typstTagStyles: ExtraTagStyles = (colors) => [
 		{ tag: [typstTags.interpolated, typstTags.listMarker], color: colors.keyword },
@@ -161,16 +159,6 @@
 		snippetCompletion("mid(${|})", { label: "mid", type: "function", info: "Mid delimiter (Math)" })
 	];
 
-	function openSlashLine() {
-		const session = get(slashSessionStore);
-		if (!view || session?.trigger !== 'typed') return null;
-		return view.state.doc.lineAt(Math.min(session.from, view.state.doc.length)).number - 1;
-	}
-
-	function skipSlashLine(diagnostic: { range?: { start?: { line?: number } } }) {
-		return diagnostic.range?.start?.line === openSlashLine();
-	}
-
 	function lspCompletions(context: CompletionContext) {
 		return isSlashPaletteOpen(context.state) ? null : serverCompletionSource(context);
 	}
@@ -295,8 +283,6 @@
 				isDark = dark;
 			}
 		});
-
-		if (isTypst && lsp) lsp.skipDiagnostic = skipSlashLine;
 	});
 
 	$effect(() => {
@@ -305,7 +291,6 @@
 	});
 
 	onDestroy(() => {
-		if (lsp?.skipDiagnostic === skipSlashLine) lsp.skipDiagnostic = null;
 		if (unsubscribeTheme) unsubscribeTheme();
 		if (unsubscribeDark) unsubscribeDark();
 		if (unsubscribeCustomThemes) unsubscribeCustomThemes();

@@ -24,7 +24,7 @@ Type the email address of someone's TypstDrive account, choose a role, and add t
 Under **General access**, choose **Viewer**, **Suggester** or **Editor** to let anyone with the link open the document or project. Copy the link and send it.
 
 - **Password**: visitors type it once before the item opens.
-- **Expires**: after this date and time the link stops working.
+- **Expires**: after this date and time the link stops working. Pages already open through it are disconnected within about a minute.
 - Choose **Off** to stop the link working.
 
 Choose **Save link settings** to apply changes. Visitors need to sign in to comment or suggest.

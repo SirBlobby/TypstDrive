@@ -53,7 +53,7 @@ pub struct AppState {
     pub rate_limiter: RateLimiterMap,
     pub device_presence: Arc<Mutex<HashMap<String, DevicePresence>>>,
     pub device_events: Arc<Mutex<HashMap<String, broadcast::Sender<DeviceEvent>>>>,
-    pub live_sessions: Arc<Mutex<sharing::access::LiveSessions>>,
+    pub live_sessions: Arc<Mutex<sharing::live_sessions::LiveSessions>>,
     pub live_documents: Arc<Mutex<realtime::live_documents::LiveDocuments>>,
     pub cluster: Arc<cluster::Cluster>,
     pub file_storage: Arc<file_storage::FileStorage>,
@@ -83,6 +83,7 @@ async fn main() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     let db = db::init_db().await;
+    git::forget_ssh_sessions();
     compile::compiler::spawn_cache_eviction();
     tokio::task::spawn_blocking(compile::preview::store::init);
 
@@ -102,6 +103,7 @@ async fn main() {
         }
     };
 
+    let cluster = Arc::new(cluster::Cluster::from_environment());
     let state = AppState {
         live_rooms: Arc::new(Mutex::new(HashMap::new())),
         db,
@@ -111,25 +113,29 @@ async fn main() {
         device_events: Arc::new(Mutex::new(HashMap::new())),
         live_sessions: Arc::new(Mutex::new(HashMap::new())),
         live_documents: Arc::new(Mutex::new(HashMap::new())),
-        cluster: Arc::new(cluster::Cluster::from_environment()),
+        cluster: cluster.clone(),
         file_storage: Arc::new(file_storage::FileStorage::from_environment()),
-        login_guard: Arc::new(accounts::login_guard::LoginGuard::default()),
+        login_guard: Arc::new(accounts::login_guard::LoginGuard::shared_through(cluster)),
         mailer: Arc::new(email::Mailer::from_environment()),
         sso: Arc::new(accounts::sso::SsoRegistry::from_environment()),
         themes: Arc::new(RwLock::new(themes::cache::ThemeCache::default())),
     };
 
     accounts::two_factor::reset_from_environment(&state).await;
+    accounts::two_factor::secrets::reseal_legacy_secrets(&state).await;
 
+    packages::handles::claim_for_existing_publishers(&state).await;
     themes::cache::load(&state).await;
     cluster::start(state.clone());
     file_storage::maintenance::spawn(state.clone());
     trash::purge::spawn(state.clone());
+    sharing::live_sessions::spawn_rechecks(state.clone());
     metrics::start();
     api::usage_buffer::spawn(state.clone());
     compile::warm_up::spawn_start_up_warm_up(state.clone());
     compile::latex::policy::reload(&state).await;
     compile::lsp::policy::reload(&state).await;
+    compile::live::policy::reload(&state).await;
     if compile::latex::policy::is_enabled() {
         compile::tectonic::warm_up();
     }

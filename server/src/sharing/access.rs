@@ -1,13 +1,13 @@
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
-
 use axum::http::StatusCode;
-use tokio::sync::oneshot;
 
-use crate::cluster::ClusterEvent;
 use crate::models::{Document, Project};
 use crate::AppState;
 use crate::db::sql;
+
+pub use crate::sharing::live_sessions::{
+    register_session, revalidate_local, revalidate_resource, revoke_device_sessions, revoke_device_sessions_local, revoke_user_sessions,
+    revoke_user_sessions_local, unregister_session,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AccessRole {
@@ -70,32 +70,6 @@ pub enum Resource {
     Document(String),
     Project(String),
 }
-
-pub struct LiveSession {
-    id: u64,
-    user_id: Option<String>,
-    device_token_id: Option<String>,
-    can_edit: bool,
-    revoke: Option<oneshot::Sender<()>>,
-}
-
-impl LiveSession {
-    fn revoke(&mut self) {
-        if let Some(sender) = self.revoke.take() {
-            let _ = sender.send(());
-        }
-    }
-}
-
-pub type LiveSessions = HashMap<Resource, Vec<LiveSession>>;
-
-pub struct SessionHandle {
-    pub resource: Resource,
-    pub session_id: u64,
-    pub revoked: oneshot::Receiver<()>,
-}
-
-static NEXT_SESSION_ID: AtomicU64 = AtomicU64::new(1);
 
 pub fn forbidden() -> (StatusCode, String) {
     (StatusCode::FORBIDDEN, "You do not have access to this item".to_string())
@@ -236,102 +210,9 @@ pub async fn project_access(
     Some((project, role))
 }
 
-async fn current_role(state: &AppState, resource: &Resource, user_id: &Option<String>) -> Option<AccessRole> {
+pub(crate) async fn current_role(state: &AppState, resource: &Resource, user_id: &Option<String>) -> Option<AccessRole> {
     match resource {
         Resource::Document(id) => document_role(state, id, user_id).await.map(|(_, role)| role),
         Resource::Project(id) => project_access(state, id, user_id).await.map(|(_, role)| role),
     }
-}
-
-pub async fn register_session(
-    state: &AppState,
-    resource: Resource,
-    user_id: Option<String>,
-    device_token_id: Option<String>,
-    can_edit: bool,
-) -> SessionHandle {
-    let session_id = NEXT_SESSION_ID.fetch_add(1, Ordering::Relaxed);
-    let (sender, receiver) = oneshot::channel();
-    let mut sessions = state.live_sessions.lock().await;
-    sessions.entry(resource.clone()).or_default().push(LiveSession {
-        id: session_id,
-        user_id,
-        device_token_id,
-        can_edit,
-        revoke: Some(sender),
-    });
-    SessionHandle { resource, session_id, revoked: receiver }
-}
-
-pub async fn unregister_session(state: &AppState, resource: &Resource, session_id: u64) {
-    let mut sessions = state.live_sessions.lock().await;
-    if let Some(list) = sessions.get_mut(resource) {
-        list.retain(|session| session.id != session_id);
-        if list.is_empty() {
-            sessions.remove(resource);
-        }
-    }
-}
-
-pub async fn revalidate_resource(state: &AppState, resource: Resource) {
-    let event = match &resource {
-        Resource::Document(id) => ClusterEvent::RevalidateDocument { document_id: id.clone() },
-        Resource::Project(id) => ClusterEvent::RevalidateProject { project_id: id.clone() },
-    };
-    state.cluster.publish_event(&event);
-    revalidate_local(state, resource).await;
-}
-
-pub async fn revalidate_local(state: &AppState, resource: Resource) {
-    let checks: Vec<(u64, Option<String>, bool)> = {
-        let sessions = state.live_sessions.lock().await;
-        match sessions.get(&resource) {
-            Some(list) => list.iter().map(|s| (s.id, s.user_id.clone(), s.can_edit)).collect(),
-            None => return,
-        }
-    };
-
-    let mut stale_session_ids = Vec::new();
-    for (session_id, user_id, had_edit_access) in checks {
-        let still_matches = match current_role(state, &resource, &user_id).await {
-            Some(role) => role.can_edit() == had_edit_access,
-            None => false,
-        };
-        if !still_matches {
-            stale_session_ids.push(session_id);
-        }
-    }
-
-    revoke_matching(state, |key, session| key == &resource && stale_session_ids.contains(&session.id)).await;
-}
-
-pub async fn revoke_user_sessions(state: &AppState, user_id: &str) {
-    state.cluster.publish_event(&ClusterEvent::RevokeUser { user_id: user_id.to_string() });
-    revoke_user_sessions_local(state, user_id).await;
-}
-
-pub async fn revoke_user_sessions_local(state: &AppState, user_id: &str) {
-    revoke_matching(state, |_, session| session.user_id.as_deref() == Some(user_id)).await;
-}
-
-pub async fn revoke_device_sessions(state: &AppState, device_token_id: &str) {
-    state.cluster.publish_event(&ClusterEvent::RevokeDevice { device_token_id: device_token_id.to_string() });
-    revoke_device_sessions_local(state, device_token_id).await;
-}
-
-pub async fn revoke_device_sessions_local(state: &AppState, device_token_id: &str) {
-    revoke_matching(state, |_, session| session.device_token_id.as_deref() == Some(device_token_id)).await;
-}
-
-async fn revoke_matching(state: &AppState, should_revoke: impl Fn(&Resource, &LiveSession) -> bool) {
-    let mut sessions = state.live_sessions.lock().await;
-    for (resource, list) in sessions.iter_mut() {
-        for session in list.iter_mut() {
-            if should_revoke(resource, session) {
-                session.revoke();
-            }
-        }
-        list.retain(|session| session.revoke.is_some());
-    }
-    sessions.retain(|_, list| !list.is_empty());
 }

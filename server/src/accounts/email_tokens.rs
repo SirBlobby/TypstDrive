@@ -134,12 +134,13 @@ async fn consume_hash(state: &AppState, token_hash: &str, purpose: TokenPurpose)
     .await
     .ok()??;
 
-    let _ = sqlx::query(sql("DELETE FROM email_tokens WHERE id = $1"))
+    let removed = sqlx::query(sql("DELETE FROM email_tokens WHERE id = $1"))
         .bind(&id)
         .execute(&state.db)
-        .await;
+        .await
+        .ok()?;
 
-    if expires_at < format_time(Utc::now()) {
+    if removed.rows_affected() != 1 || expires_at < format_time(Utc::now()) {
         return None;
     }
     Some(ConsumedToken { user_id, email })

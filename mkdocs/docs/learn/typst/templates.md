@@ -153,11 +153,11 @@ Your text here.
 ![Result of the example above](../../assets/learn/typst-templates-07.png){ .learn-result loading=lazy }
 
 
-This keeps your writing short and lets everyone on a team share the same look. To share a template with everyone on your server, publish the project as a package. See [Packages](../../guide/packages.md).
+This keeps your writing short and lets everyone on a team share the same look. To share a template with everyone on your server, publish the project as a package. With a `[template]` section it also appears on the **New** page. See [Publishing a template](../../guide/packages.md#publishing-a-template).
 
 ## Starting from someone else's template
 
-TypstDrive can create a document or project from any template on Typst Universe, with the authors filled in for you. See [Templates](../../guide/templates.md). Open the template's main file to see how it uses `set`, `show` and `#show: template.with(...)`, exactly as on this page.
+TypstDrive can create a document or project from any template on your server or Typst Universe, with the authors filled in for you. See [Templates](../../guide/templates.md). Open the template's main file to see how it uses `set`, `show` and `#show: template.with(...)`, exactly as on this page.
 
 ## A complete letter template
 

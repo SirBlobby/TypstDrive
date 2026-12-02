@@ -52,26 +52,26 @@
 
     function chooseVisibility(visibility: PackageVisibility) {
         if (access?.visibility === visibility) return;
-        run(() => setPackageVisibility(pkg.name, visibility));
+        run(() => setPackageVisibility(pkg.id, visibility));
     }
 
     async function addUser(e: Event) {
         e.preventDefault();
         const address = email.trim();
         if (!address) return;
-        await run(() => addPackageUser(pkg.name, address));
+        await run(() => addPackageUser(pkg.id, address));
         if (!errorMsg) email = '';
     }
 
     async function addTeam(e: Event) {
         e.preventDefault();
         if (!selectedTeamId) return;
-        await run(() => addPackageTeam(pkg.name, selectedTeamId));
+        await run(() => addPackageTeam(pkg.id, selectedTeamId));
         if (!errorMsg) selectedTeamId = '';
     }
 
     onMount(async () => {
-        const [loadedTeams] = await Promise.all([refreshTeams(), run(() => fetchPackageAccess(pkg.name))]);
+        const [loadedTeams] = await Promise.all([refreshTeams(), run(() => fetchPackageAccess(pkg.id))]);
         teams = loadedTeams;
     });
 </script>
@@ -121,7 +121,7 @@
                                 {user.username}
                                 {#if user.email}<span class="text-xs text-[var(--color-ink-muted)]"> {user.email}</span>{/if}
                             </span>
-                            <button type="button" onclick={() => run(() => removePackageUser(pkg.name, user.id))} disabled={busy} title="Remove" aria-label={`Remove ${user.username}`} class="p-1 rounded text-[var(--color-ink-muted)] hover:text-[var(--color-danger)]">
+                            <button type="button" onclick={() => run(() => removePackageUser(pkg.id, user.id))} disabled={busy} title="Remove" aria-label={`Remove ${user.username}`} class="p-1 rounded text-[var(--color-ink-muted)] hover:text-[var(--color-danger)]">
                                 <Icon icon="mdi:close" class="text-base" />
                             </button>
                         </div>
@@ -147,7 +147,7 @@
                                 <Icon icon="mdi:account-group-outline" class="text-base text-[var(--color-ink-muted)]" />
                                 {team.name}
                             </span>
-                            <button type="button" onclick={() => run(() => removePackageTeam(pkg.name, team.id))} disabled={busy} title="Remove" aria-label={`Remove ${team.name}`} class="p-1 rounded text-[var(--color-ink-muted)] hover:text-[var(--color-danger)]">
+                            <button type="button" onclick={() => run(() => removePackageTeam(pkg.id, team.id))} disabled={busy} title="Remove" aria-label={`Remove ${team.name}`} class="p-1 rounded text-[var(--color-ink-muted)] hover:text-[var(--color-danger)]">
                                 <Icon icon="mdi:close" class="text-base" />
                             </button>
                         </div>

@@ -148,6 +148,8 @@ nav:
           - Citations: admin/citations.md
           - LaTeX: admin/latex.md
           - Editor suggestions: admin/language-server.md
+          - Live preview: admin/live-preview.md
+          - ZIP import: admin/zip-import.md
           - Git: admin/git.md
       - Appearance:
           - Look and feel: admin/branding.md

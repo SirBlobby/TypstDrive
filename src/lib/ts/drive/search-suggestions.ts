@@ -1,4 +1,5 @@
-import { isValidTokenValue, parseTokenDraft, searchFilters, type SearchToken } from './search';
+import { isValidTokenValue, parseTokenDraft, type SearchToken } from './search';
+import { searchFilters } from './search-filters';
 
 export type SuggestionAction =
     | { kind: 'draft'; text: string }

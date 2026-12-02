@@ -14,6 +14,7 @@ use crate::{
     AppState,
 };
 use crate::db::sql;
+use crate::file_storage::cleanup::{remove_unused, stored_keys, FileHolder};
 
 pub(crate) async fn require_admin(state: &AppState, jar: &SignedCookieJar) -> Result<String, (StatusCode, String)> {
     let user_id = jar.get("session_user_id").map(|c| c.value().to_string())
@@ -75,6 +76,7 @@ pub async fn create_user(
     if payload.username.is_empty() || payload.email.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "Username and email are required".to_string()));
     }
+    crate::accounts::usernames::check_available(&state, &payload.username, "").await?;
 
     let user_id = Uuid::new_v4().to_string();
     let is_admin = payload.is_admin.unwrap_or(false);
@@ -200,6 +202,7 @@ pub async fn delete_user(
         .ok_or((StatusCode::NOT_FOUND, "User not found".to_string()))?;
 
     crate::teams::handle_departing_user(&state, &user_id).await;
+    let file_keys = stored_keys(&state, FileHolder::Account(&user_id)).await;
 
     sqlx::query(sql("DELETE FROM users WHERE id = $1"))
         .bind(&user_id)
@@ -207,6 +210,8 @@ pub async fn delete_user(
         .await
         .map_err(crate::server_errors::hidden)?;
 
+    remove_unused(&state, file_keys);
+    crate::trash::purge::remove_orphans(&state).await;
     crate::sharing::access::revoke_user_sessions(&state, &user_id).await;
     audit::record(&state, &requester_id, &client, "user.delete", &existing.username, &existing.email).await;
 
@@ -227,6 +232,7 @@ pub async fn revoke_user_sessions(
 
     let revoked = crate::accounts::sessions::end_all_sessions(&state, &user_id, None).await?;
     crate::sharing::access::revoke_user_sessions(&state, &user_id).await;
+    crate::desktop::tokens::revoke_all_devices(&state, &user_id).await.map_err(crate::server_errors::hidden)?;
     audit::record(&state, &requester_id, &client, "user.sign_out_everywhere", &existing.username, "").await;
 
     Ok(Json(serde_json::json!({ "revoked": revoked })))

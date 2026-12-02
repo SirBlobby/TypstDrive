@@ -1,6 +1,9 @@
+import { get } from 'svelte/store';
+import { activeTeamStore } from '../account/workspace';
 import type { TemplateAuthor } from '../integrations/orcid';
 
-export interface UniverseTemplate {
+export interface Template {
+    namespace: string;
     name: string;
     version: string;
     description: string;
@@ -19,6 +22,10 @@ export interface CreatedItem {
 }
 
 export type TemplateSort = 'name' | 'recent';
+
+export type TemplateSource = 'all' | 'server' | 'universe';
+
+const UNIVERSE_NAMESPACE = 'preview';
 
 const categoryLabels: Record<string, string> = {
     cv: 'CV',
@@ -43,10 +50,21 @@ async function request<T>(url: string, method = 'GET', body?: unknown): Promise<
     return res.json();
 }
 
-export const fetchTemplates = () => request<UniverseTemplate[]>('/api/templates');
+export const fetchUniverseTemplates = () => request<Template[]>('/api/templates');
 
-export const createFromTemplate = (template: UniverseTemplate, title: string, folderId: string | null, authors: TemplateAuthor[]) =>
+export const fetchServerTemplates = () => request<Template[]>('/api/server-templates');
+
+export const isServerTemplate = (template: Template) => template.namespace !== UNIVERSE_NAMESPACE;
+
+export const packageSpec = (template: Template) => `@${template.namespace}/${template.name}:${template.version}`;
+
+export function matchesSource(template: Template, source: TemplateSource) {
+    return source === 'all' || isServerTemplate(template) === (source === 'server');
+}
+
+export const createFromTemplate = (template: Template, title: string, folderId: string | null, authors: TemplateAuthor[]) =>
     request<CreatedItem>('/api/projects/from-template', 'POST', {
+        namespace: template.namespace,
         name: template.name,
         version: template.version,
         title,
@@ -54,11 +72,15 @@ export const createFromTemplate = (template: UniverseTemplate, title: string, fo
         authors
     });
 
-export function thumbnailUrl(template: UniverseTemplate) {
-    return `/api/templates/${encodeURIComponent(template.name)}/${encodeURIComponent(template.version)}/thumbnail`;
+export function thumbnailUrl(template: Template) {
+    const path = `${encodeURIComponent(template.name)}/${encodeURIComponent(template.version)}/thumbnail`;
+    if (!isServerTemplate(template)) return `/api/templates/${path}`;
+    const team = get(activeTeamStore);
+    const workspace = team ? `?workspace=${encodeURIComponent(team.id)}` : '';
+    return `/api/server-templates/${encodeURIComponent(template.namespace)}/${path}${workspace}`;
 }
 
-export function universeUrl(template: UniverseTemplate) {
+export function universeUrl(template: Template) {
     return `https://typst.app/universe/package/${encodeURIComponent(template.name)}`;
 }
 
@@ -77,23 +99,23 @@ export function readableName(name: string) {
         .join(' ');
 }
 
-export function matchesQuery(template: UniverseTemplate, query: string) {
+export function matchesQuery(template: Template, query: string) {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     if (words.length === 0) return true;
-    const haystack = [template.name, template.description, ...template.keywords, ...template.authors, ...template.categories, ...template.disciplines]
+    const haystack = [template.name, template.namespace, template.description, ...template.keywords, ...template.authors, ...template.categories, ...template.disciplines]
         .join(' ')
         .toLowerCase();
     return words.every((word) => haystack.includes(word));
 }
 
-export function sortTemplates(templates: UniverseTemplate[], sort: TemplateSort) {
+export function sortTemplates(templates: Template[], sort: TemplateSort) {
     const sorted = [...templates];
     if (sort === 'recent') sorted.sort((left, right) => (right.updated_at ?? 0) - (left.updated_at ?? 0));
     else sorted.sort((left, right) => left.name.localeCompare(right.name));
     return sorted;
 }
 
-export function categoryCounts(templates: UniverseTemplate[]) {
+export function categoryCounts(templates: Template[]) {
     const counts = new Map<string, number>();
     for (const template of templates) {
         for (const category of template.categories) counts.set(category, (counts.get(category) ?? 0) + 1);

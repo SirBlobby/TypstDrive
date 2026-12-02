@@ -3,6 +3,7 @@
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import CreateTeamModal from './CreateTeamModal.svelte';
     import TeamSettingsModal from './TeamSettingsModal.svelte';
+    import { teamIcon } from '#lib/ts/account/team-icons';
     import {
         activeTeamStore,
         fetchTeamPolicy,
@@ -65,11 +66,11 @@
             <div class="group flex items-center rounded-md {active ? 'bg-[var(--color-surface-sunken)]' : 'hover:bg-[var(--color-surface-muted)]'}">
                 <button
                     onclick={() => onSelectTeam(team)}
-                    title={collapsed ? team.name : undefined}
+                    title={collapsed ? team.name : (team.description ?? undefined)}
                     aria-label={team.name}
                     class="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 text-sm {collapsed ? 'justify-center px-0' : 'px-2.5'} {active ? 'font-semibold text-[var(--color-ink)]' : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'}"
                 >
-                    <Icon icon="mdi:account-group-outline" class="text-lg flex-shrink-0 {active ? 'text-[var(--color-accent)]' : ''}" />
+                    <Icon icon={teamIcon(team.icon)} class="text-lg flex-shrink-0 {active ? 'text-[var(--color-accent)]' : ''}" style={team.color ? `color: ${team.color};` : ''} />
                     {#if !collapsed}<span class="truncate">{team.name}</span>{/if}
                 </button>
                 {#if !collapsed}

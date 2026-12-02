@@ -16,9 +16,11 @@ use yrs::{Doc, ReadTxn, StateVector, Transact, Update};
 use yrs_axum::broadcast::BroadcastGroup;
 use yrs_axum::ws::AxumSink;
 
+use crate::realtime::presence::PresenceGuard;
 use crate::realtime::{relay, rooms};
 use crate::sharing::access::{self, AccessRole, Resource};
-use crate::desktop::devices::{notify_devices, DeviceEvent};
+use crate::sharing::live_sessions::{ConnectionLogin, LiveClient};
+use crate::desktop::devices::{notify_devices_of_save, DeviceEvent};
 use crate::AppState;
 use crate::db::sql;
 
@@ -30,6 +32,7 @@ pub struct ViewerFilterStream {
     room_id: String,
     user_id: Option<String>,
     edited: Arc<AtomicBool>,
+    presence: PresenceGuard,
 }
 
 fn contains_document_change(bytes: &[u8]) -> bool {
@@ -66,7 +69,7 @@ impl Stream for ViewerFilterStream {
             }
             match futures_util::ready!(std::pin::Pin::new(&mut self.inner).poll_next(cx)) {
                 Some(Ok(axum::extract::ws::Message::Binary(bytes))) => {
-                    if self.read_only && !is_read_only_frame(&bytes) {
+                    if (self.read_only && !is_read_only_frame(&bytes)) || !self.presence.allows(&bytes) {
                         continue;
                     }
                     if let Some(user_id) = self.user_id.as_deref().filter(|_| contains_document_change(&bytes)) {
@@ -176,7 +179,7 @@ async fn save_content(state: &AppState, target: &YjsSaveTarget, content: &[u8]) 
         Some(project_id) => crate::drive::activity::mark_project_edited(state, project_id, editor.as_deref()).await,
         None => crate::drive::activity::mark_document_edited(state, &target.row_id, editor.as_deref()).await,
     }
-    notify_devices(state, &target.owner_id, target.event.clone()).await;
+    notify_devices_of_save(state, &target.owner_id, target.event.clone()).await;
     true
 }
 
@@ -238,6 +241,7 @@ pub async fn yjs_handler(
     Query(params): Query<HashMap<String, String>>,
     State(state): State<AppState>,
     jar: axum_extra::extract::cookie::SignedCookieJar,
+    login: ConnectionLogin,
 ) -> Response {
     let (user_id, device_token_id) = match jar.get("session_user_id").map(|c| c.value().to_string()) {
         Some(uid) => (Some(uid), None),
@@ -254,10 +258,21 @@ pub async fn yjs_handler(
         Some(room) => room,
         None => return access::forbidden().into_response(),
     };
+    let username = match &user_id {
+        Some(id) => crate::accounts::lookup::user_by_id(&state, id).await.ok().flatten().map(|user| user.username),
+        None => None,
+    };
 
     ws.on_upgrade(move |socket| async move {
         let bcast = join_room(&state, &room_id, save_target).await;
-        let session = access::register_session(&state, resource, user_id.clone(), device_token_id, role.can_edit()).await;
+        let client = LiveClient {
+            user_id: user_id.clone(),
+            device_token_id,
+            login_session_id: login.session_id,
+            grants: login.grants,
+            can_edit: role.can_edit(),
+        };
+        let session = access::register_session(&state, resource, client).await;
 
         let (sink, stream) = socket.split();
         let sink = Arc::new(Mutex::new(AxumSink(sink)));
@@ -272,6 +287,7 @@ pub async fn yjs_handler(
             room_id: room_id.clone(),
             user_id: user_id.clone(),
             edited: edited_flag.clone(),
+            presence: PresenceGuard::new(user_id.clone(), username),
         };
 
         let subscription = bcast.subscribe(sink.clone(), filtered_stream);

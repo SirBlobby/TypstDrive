@@ -32,6 +32,23 @@ pub fn is_font_name(name: &str) -> bool {
     lower.ends_with(".ttf") || lower.ends_with(".otf")
 }
 
+pub async fn account_file_names(state: &AppState, owner_id: &str) -> Vec<String> {
+    sqlx::query_as::<_, (String,)>(sql("SELECT name FROM files WHERE owner_id = $1 AND deleted_at IS NULL"))
+        .bind(owner_id)
+        .fetch_all(&state.db)
+        .await
+        .map(|rows| rows.into_iter().map(|(name,)| name).collect())
+        .unwrap_or_default()
+}
+
+pub fn referenced_names(names: &[String], sources: &[&str]) -> Vec<String> {
+    names
+        .iter()
+        .filter(|name| !is_font_name(name) && sources.iter().any(|source| source.contains(name.as_str())))
+        .cloned()
+        .collect()
+}
+
 pub async fn account_files(state: &AppState, owner_id: &str, sources: &[&str], skipped_names: &HashSet<String>) -> HashMap<String, Vec<u8>> {
     let entries = sqlx::query_as::<_, (String, String)>(sql("SELECT id, name FROM files WHERE owner_id = $1 AND deleted_at IS NULL"))
         .bind(owner_id)

@@ -313,6 +313,8 @@ pub async fn move_document(
     .await
     .map_err(crate::server_errors::hidden)?;
 
+    crate::sharing::access::revalidate_resource(&state, crate::sharing::access::Resource::Document(id.clone())).await;
+
     let row = sqlx::query_as::<_, (String, String, Option<String>, String, Option<String>)>(sql("SELECT id, title, folder_id, updated_at, thumbnail_svg FROM documents WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL"))
     .bind(&id)
     .bind(&user_id)

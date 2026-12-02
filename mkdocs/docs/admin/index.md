@@ -10,24 +10,27 @@ The pages below follow the groups in the site settings sidebar.
 
 | Page | What you can do |
 |---|---|
-| [Users and accounts](users.md) | Create, remove and help users, and decide who can sign up. |
+| [Users and accounts](users.md) | Create, remove and help users, decide who can sign up, and see which usernames are allowed. |
 | [Team spaces](teams.md) | Decide who can create teams and how big they can be. |
 
 ### Security
 
 | Page | What you can do |
 |---|---|
-| [Sign-in and security](security.md) | Choose sign-in methods, lockout rules and session length, check email, and read the audit log. |
+| [Sign-in and security](security.md) | Choose sign-in methods, lockout rules and session length, check email and choose its theme, and read the audit log. |
 
 ### Content
 
 | Page | What you can do |
 |---|---|
 | [Storage and history](storage.md) | Set storage limits, how many versions each document keeps, and how long the trash keeps deleted items. |
-| [Packages](packages.md) | Control who can publish packages and how big they can be. |
+| [Packages](packages.md) | Control who can publish packages and templates and how big they can be, and see how name spaces work. |
 | [Public links](public-links.md) | Turn public PDFs, slides and speaker views on or off, limit them, and remove any link. |
 | [Citations](citations.md) | Turn reference lookups, ORCID lookups and Zotero sync on or off. |
 | [LaTeX](latex.md) | Turn LaTeX documents, projects and API renders on or off. |
+| [Editor suggestions](language-server.md) | Turn suggestions in the Typst editor on or off and limit them. |
+| [Live preview](live-preview.md) | Limit how many live previews can be open at once. |
+| [ZIP import](zip-import.md) | Turn creating projects from ZIP archives on or off, and set size limits. |
 | [Git](git.md) | Turn Git sync on or off, and decide whether repositories outside GitHub and GitLab are allowed. |
 
 ### Appearance

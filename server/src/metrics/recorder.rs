@@ -9,9 +9,20 @@ pub enum Metric {
     LatexCompile,
     ApiRequest,
     PageLoad,
+    LivePreviewUpdate,
+    LivePreviewLoad,
+    LivePreviewDraw,
 }
 
-const ALL_METRICS: [Metric; 4] = [Metric::TypstCompile, Metric::LatexCompile, Metric::ApiRequest, Metric::PageLoad];
+const ALL_METRICS: [Metric; 7] = [
+    Metric::TypstCompile,
+    Metric::LatexCompile,
+    Metric::ApiRequest,
+    Metric::PageLoad,
+    Metric::LivePreviewUpdate,
+    Metric::LivePreviewLoad,
+    Metric::LivePreviewDraw,
+];
 
 impl Metric {
     fn index(self) -> usize {
@@ -24,13 +35,16 @@ impl Metric {
             Metric::LatexCompile => "latex_compile",
             Metric::ApiRequest => "api_request",
             Metric::PageLoad => "page_load",
+            Metric::LivePreviewUpdate => "live_preview_update",
+            Metric::LivePreviewLoad => "live_preview_load",
+            Metric::LivePreviewDraw => "live_preview_draw",
         }
     }
 }
 
 struct Recorder {
     started: Instant,
-    timelines: [Mutex<Timeline>; 4],
+    timelines: [Mutex<Timeline>; ALL_METRICS.len()],
 }
 
 fn recorder() -> &'static Recorder {

@@ -118,7 +118,8 @@ pub async fn delete_entry(
 ) -> Result<StatusCode, ApiError> {
     let owner_id = signed_in_account(&jar)?;
     let (kind, item_id) = owned_entry(&state, &entry_id, &owner_id).await?;
-    purge::purge_entry(&state, &entry_id, kind, &item_id).await?;
+    let file_keys = purge::purge_entry(&state, &entry_id, kind, &item_id).await?;
+    crate::file_storage::cleanup::remove_unused(&state, file_keys);
     purge::remove_orphans(&state).await;
     Ok(StatusCode::NO_CONTENT)
 }

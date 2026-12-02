@@ -3,26 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="{{color_scheme}}">
+<meta name="supported-color-schemes" content="{{color_scheme}}">
 <title>{{subject}}</title>
+<style>
+@media (max-width: 480px) {
+.email-card { padding: 28px 22px !important; }
+}
+</style>
+{{{dark_style}}}
 </head>
-<body style="margin:0;padding:0;background-color:#f1f4f8;">
+<body class="email-page" style="margin:0;padding:0;background-color:{{color_page}};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{preheader}}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f4f8;">
+<table role="presentation" class="email-page" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="{{color_page}}" style="background-color:{{color_page}};">
 <tr>
-<td align="center" style="padding:32px 16px;">
+<td align="center" style="padding:40px 16px;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;">
 <tr>
-<td style="padding:0 4px 16px;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:bold;color:{{accent}};">{{{logo}}}{{site_name}}</td>
+<td class="email-ink" style="padding:0 4px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;font-weight:600;color:{{color_ink}};">{{{logo}}}<span style="vertical-align:middle;">{{site_name}}</span></td>
 </tr>
 <tr>
-<td style="background-color:#ffffff;border:1px solid #dde3ea;border-top:4px solid {{accent}};border-radius:10px;padding:32px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f2933;">
-<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;color:#1f2933;">{{heading}}</h1>
+<td class="email-card email-ink" bgcolor="{{color_card}}" style="background-color:{{color_card}};border:1px solid {{color_line}};border-radius:12px;padding:36px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:{{color_ink}};">
+<h1 class="email-ink" style="margin:0 0 20px;font-size:22px;font-weight:600;line-height:1.3;color:{{color_ink}};">{{heading}}</h1>
 {{{content}}}
 </td>
 </tr>
 <tr>
-<td style="padding:16px 4px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#7b8794;">
+<td class="email-muted" style="padding:20px 4px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:{{color_ink_muted}};">
 This email was sent by {{site_name}}{{{site_line}}}. You received it because of activity on your account.
 </td>
 </tr>

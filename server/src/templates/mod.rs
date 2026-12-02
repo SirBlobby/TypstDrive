@@ -2,6 +2,8 @@ mod authors;
 pub mod create;
 mod files;
 pub mod index;
+mod self_imports;
+pub mod server;
 pub mod thumbnails;
 
 use std::time::Duration;

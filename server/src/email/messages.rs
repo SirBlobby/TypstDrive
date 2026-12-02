@@ -1,3 +1,4 @@
+use super::appearance::EmailMode;
 use super::brand::EmailBrand;
 use super::templates::{self, Template};
 use super::OutgoingMessage;
@@ -8,7 +9,8 @@ struct Email<'a> {
     heading: &'a str,
     preheader: String,
     button: Option<(&'a str, &'a str)>,
-    values: Vec<(&'a str, String)>,
+    code: Option<&'a str>,
+    values: Vec<(&'static str, String)>,
 }
 
 pub struct SharedItem<'a> {
@@ -17,9 +19,13 @@ pub struct SharedItem<'a> {
     pub link: Option<&'a str>,
 }
 
-fn site_line() -> String {
+fn rendered(template: &str, colors: &[(&'static str, String)], values: &[(&'static str, String)]) -> String {
+    templates::render(template, &[values, colors].concat(), true)
+}
+
+fn site_line(colors: &[(&'static str, String)]) -> String {
     crate::site_url::public_url()
-        .map(|url| format!(" from <a href=\"{0}\" style=\"color:#7b8794;\">{0}</a>", templates::escape_html(&url)))
+        .map(|url| rendered(templates::SITE_LINE, colors, &[("url", url)]))
         .unwrap_or_default()
 }
 
@@ -27,38 +33,47 @@ fn logo(brand: &EmailBrand) -> String {
     brand
         .logo_url
         .as_ref()
-        .map(|url| templates::render(templates::LOGO, &[("logo_url", url.clone())], true))
+        .map(|url| rendered(templates::LOGO, &[], &[("logo_url", url.clone())]))
         .unwrap_or_default()
 }
 
+fn dark_style(brand: &EmailBrand) -> String {
+    match brand.mode {
+        EmailMode::Auto => rendered(templates::DARK_STYLE, &brand.palettes.dark.values(), &[]),
+        EmailMode::Light | EmailMode::Dark => String::new(),
+    }
+}
+
 fn build(brand: &EmailBrand, email: Email) -> OutgoingMessage {
+    let colors = match brand.mode {
+        EmailMode::Dark => brand.palettes.dark.values(),
+        EmailMode::Auto | EmailMode::Light => brand.palettes.light.values(),
+    };
     let mut values = email.values;
     values.push(("site_name", brand.site_name.clone()));
-    values.push(("accent", brand.accent.clone()));
     if let Some((label, link)) = email.button {
         values.push(("link", link.to_string()));
-        let button = templates::render(
-            templates::BUTTON,
-            &[("label", label.to_string()), ("link", link.to_string()), ("accent", brand.accent.clone())],
-            true,
-        );
-        values.push(("button", button));
+        values.push(("button", rendered(templates::BUTTON, &colors, &[("label", label.to_string()), ("link", link.to_string())])));
+    }
+    if let Some(code) = email.code {
+        values.push(("code", code.to_string()));
+        values.push(("code_block", rendered(templates::CODE, &colors, &[("code", code.to_string())])));
     }
 
-    let content = templates::render(email.template.html, &values, true);
-    let html = templates::render(
+    let html = rendered(
         templates::LAYOUT,
+        &colors,
         &[
             ("subject", email.subject.clone()),
             ("heading", email.heading.to_string()),
             ("preheader", email.preheader),
-            ("content", content),
+            ("content", rendered(email.template.html, &colors, &values)),
             ("site_name", brand.site_name.clone()),
-            ("accent", brand.accent.clone()),
+            ("color_scheme", brand.mode.color_scheme().to_string()),
+            ("dark_style", dark_style(brand)),
             ("logo", logo(brand)),
-            ("site_line", site_line()),
+            ("site_line", site_line(&colors)),
         ],
-        true,
     );
     let text = templates::render(email.template.text, &values, false).trim().to_string() + "\n";
 
@@ -72,9 +87,9 @@ pub fn email_verification(brand: &EmailBrand, username: &str, link: &str, code: 
         heading: "Confirm your email",
         preheader: "Enter the code or open the link to confirm your email address.".to_string(),
         button: Some(("Confirm email", link)),
+        code: Some(code),
         values: vec![
             ("username", username.to_string()),
-            ("code", code.to_string()),
             ("minutes", code_minutes.to_string()),
         ],
     })
@@ -87,6 +102,7 @@ pub fn password_reset(brand: &EmailBrand, username: &str, link: &str) -> Outgoin
         heading: "Reset your password",
         preheader: "Use this link within 1 hour to choose a new password.".to_string(),
         button: Some(("Choose a new password", link)),
+        code: None,
         values: vec![("username", username.to_string())],
     })
 }
@@ -98,9 +114,9 @@ pub fn sign_in_code(brand: &EmailBrand, username: &str, code: &str, minutes: i64
         heading: "Your sign-in code",
         preheader: format!("Enter this code to sign in to {}.", brand.site_name),
         button: None,
+        code: Some(code),
         values: vec![
             ("username", username.to_string()),
-            ("code", code.to_string()),
             ("minutes", minutes.to_string()),
         ],
     })
@@ -113,6 +129,7 @@ pub fn test_message(brand: &EmailBrand, admin_name: &str) -> OutgoingMessage {
         heading: "Email is working",
         preheader: format!("Outgoing email from {} is set up correctly.", brand.site_name),
         button: None,
+        code: None,
         values: vec![("admin", admin_name.to_string())],
     })
 }
@@ -125,6 +142,7 @@ pub fn team_invitation(brand: &EmailBrand, team_name: &str, inviter_name: &str, 
         heading: "You joined a team",
         preheader: format!("You now have access to a team space on {}.", brand.site_name),
         button: link.map(|link| (label.as_str(), link)),
+        code: None,
         values: vec![
             ("team", team_name.to_string()),
             ("inviter", inviter_name.to_string()),
@@ -149,6 +167,7 @@ pub fn item_shared(brand: &EmailBrand, username: &str, inviter_name: &str, item:
         heading: "Shared with you",
         preheader: format!("{inviter_name} gave you access to a {} on {}.", item.kind, brand.site_name),
         button: item.link.map(|link| (label.as_str(), link)),
+        code: None,
         values: vec![
             ("username", username.to_string()),
             ("inviter", inviter_name.to_string()),
@@ -166,6 +185,7 @@ pub fn ownership_offered(brand: &EmailBrand, username: &str, owner_name: &str, i
         heading: "Ownership offered to you",
         preheader: format!("Accept or decline in the drive on {}.", brand.site_name),
         button: item.link.map(|link| ("Review in the drive", link)),
+        code: None,
         values: vec![
             ("username", username.to_string()),
             ("owner", owner_name.to_string()),
@@ -173,4 +193,35 @@ pub fn ownership_offered(brand: &EmailBrand, username: &str, owner_name: &str, i
             ("item", item.name.to_string()),
         ],
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::email::palette::{EmailPalettes, DEFAULT_THEME};
+
+    fn html(mode: EmailMode) -> String {
+        let brand = EmailBrand {
+            site_name: "Docs & Co".to_string(),
+            logo_url: None,
+            palettes: EmailPalettes::builtin(DEFAULT_THEME).unwrap(),
+            mode,
+        };
+        email_verification(&brand, "<ana>", "https://example.com/verify", "123456", 30).html
+    }
+
+    #[test]
+    fn emails_use_the_chosen_mode() {
+        assert!(html(EmailMode::Light).contains("background-color:#ffffff"));
+        assert!(html(EmailMode::Dark).contains("background-color:#121212"));
+        assert!(html(EmailMode::Auto).contains("prefers-color-scheme: dark"));
+        assert!(!html(EmailMode::Light).contains("prefers-color-scheme: dark"));
+    }
+
+    #[test]
+    fn every_placeholder_is_filled_and_escaped() {
+        let html = html(EmailMode::Auto);
+        assert!(!html.contains("{{") && !html.contains("color:;"));
+        assert!(html.contains("Hi &lt;ana&gt;") && html.contains("Docs &amp; Co") && html.contains("123456"));
+    }
 }

@@ -6,7 +6,7 @@ use super::file_rules::{check_file_count, MAX_FILE_BYTES};
 use super::links::GitLink;
 use super::local_files::{self, LocalFile};
 use super::pull::{pull_into_project, PullInput, Resolution};
-use super::remote::{self, RemoteEntry};
+use super::remote::{self, host_key_fingerprint, RemoteEntry};
 use super::ApiError;
 use crate::accounts::storage::{quota_for, usage_for};
 use crate::models::Project;
@@ -29,6 +29,8 @@ pub struct ImportPreview {
     pub available_bytes: Option<i64>,
     pub replaced: Vec<String>,
     pub removed: Vec<String>,
+    pub host_key: Option<String>,
+    pub host_key_fingerprint: Option<String>,
 }
 
 fn preview_file(entry: &RemoteEntry) -> PreviewFile {
@@ -43,11 +45,12 @@ fn sorted(mut paths: Vec<String>) -> Vec<String> {
 pub async fn preview_import(
     state: &AppState,
     owner_id: &str,
+    user_id: &str,
     local: &HashMap<String, LocalFile>,
     link: &GitLink,
     replace_project_files: bool,
 ) -> Result<(ImportPreview, Vec<RemoteEntry>), ApiError> {
-    let repo = link.remote();
+    let repo = link.remote(user_id)?;
     let rules = link.rules();
     let commit = remote::head(&repo).await?;
     let listed = remote::list_files(&repo, &commit).await?;
@@ -84,6 +87,8 @@ pub async fn preview_import(
         available_bytes,
         replaced: sorted(replaced),
         removed: sorted(removed),
+        host_key: link.host_key.clone(),
+        host_key_fingerprint: link.host_key.as_deref().and_then(host_key_fingerprint),
     };
     Ok((preview, managed))
 }

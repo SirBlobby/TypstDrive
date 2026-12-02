@@ -69,7 +69,7 @@ async fn editable_project(state: &AppState, project_id: &str, user_id: &str) -> 
     if role.can_edit() {
         Ok(project)
     } else {
-        Err((StatusCode::FORBIDDEN, "Only editors can change version history".to_string()))
+        Err((StatusCode::FORBIDDEN, "Only editors can use version history".to_string()))
     }
 }
 
@@ -78,7 +78,7 @@ pub async fn get_versions(
     Path(project_id): Path<String>,
     SignedInUser(user_id): SignedInUser,
 ) -> Result<Json<Vec<ProjectVersionView>>, ApiError> {
-    readable_project(&state, &project_id, &user_id).await?;
+    editable_project(&state, &project_id, &user_id).await?;
     Ok(Json(history::list_versions(&state, &project_id).await.map_err(internal_error)?))
 }
 
@@ -136,7 +136,7 @@ pub async fn get_version_files(
     Path((project_id, version_id)): Path<(String, String)>,
     SignedInUser(user_id): SignedInUser,
 ) -> Result<Json<Vec<SnapshotFileView>>, ApiError> {
-    readable_project(&state, &project_id, &user_id).await?;
+    editable_project(&state, &project_id, &user_id).await?;
     let version = history::find_row(&state, &project_id, &version_id)
         .await
         .map_err(internal_error)?

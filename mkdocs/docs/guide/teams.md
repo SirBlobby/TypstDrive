@@ -14,7 +14,7 @@ Choose the **+** next to **Teams** and give it a name. You become its owner. You
 
 ## Roles
 
-| Role | Work on documents and projects | Invite and remove people | Change roles | Rename the team | Delete the team |
+| Role | Work on documents and projects | Invite and remove people | Change roles | Change the team settings | Delete the team |
 |---|---|---|---|---|---|
 | Owner | Yes | Everyone | Everyone | Yes | Yes |
 | Admin | Yes | Members and viewers | Members and viewers | Yes | No |
@@ -27,11 +27,22 @@ Each team has exactly one owner.
 
 Hover over the team in the sidebar and choose the gear button.
 
+**General** holds the team's look and an overview:
+
+- **Icon and color**: pick from a searchable list of icons. They show in the sidebar and at the top of the team's drive for everyone in the team.
+- **Name** and a short **description**. Hover over the team in the sidebar to read the description.
+- **Role for new members**: member or viewer, chosen for you when you add someone.
+- An **overview** of the storage used and the limit, with the number and size of the team's documents, files and projects.
+
+A bar with **Save changes** and **Discard** appears once you change something. The number of members and your own role are shown under the team's name.
+
+**Members** lists everyone in the team. Larger teams get a search box.
+
 - **Invite** someone by the email of their TypstDrive account and choose a role. If email is set up, they get a message with a link.
 - **Change** someone's role or **remove** them.
-- **Leave** a team. The owner has to hand the team to someone else first.
 - **Make owner** hands the team to another member. You stay on as an admin.
-- **Delete** the team and everything in its drive. This skips the trash.
+
+The last tab is **Delete** for the owner and **Leave** for everyone else. Deleting removes the team and everything in its drive, skips the trash, and asks you to type the team's name first. The owner has to hand the team to someone else before leaving.
 
 Items deleted from a team's drive go to the team's own [trash](drive.md#trash), shown while you are working in the team.
 

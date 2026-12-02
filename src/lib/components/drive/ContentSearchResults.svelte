@@ -68,7 +68,7 @@
 {#if queryTooShort}
     <DriveEmptyState icon="mdi:text-search" heading="Search inside documents" message={`Type at least ${MINIMUM_CONTENT_QUERY_LENGTH} characters after "doc:" to search the text of your documents.`} />
 {:else if requestParams === null}
-    <DriveEmptyState icon="mdi:text-search" heading="Only documents have text" message={'Remove the type filter or set it to document, typst or latex to search inside documents.'} />
+    <DriveEmptyState icon="mdi:text-search" heading="Only documents have text" message={'Remove the type and ext filters, or set them to document, typst, latex, typ or tex, to search inside documents.'} />
 {:else if loading}
     <div class="min-h-[45vh] flex items-center justify-center text-[var(--color-ink-muted)]">
         <Icon icon="mdi:loading" class="text-3xl animate-spin" />

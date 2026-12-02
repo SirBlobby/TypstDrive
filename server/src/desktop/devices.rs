@@ -41,21 +41,11 @@ async fn authenticate_device(
         StatusCode::UNAUTHORIZED,
         "Missing Authorization header".to_string(),
     ))?;
-
-    let row = sqlx::query_as::<_, (String, String)>(
-        sql("SELECT id, user_id FROM device_tokens WHERE token_hash = $1"),
-    )
-    .bind(hash_token(&token))
-    .fetch_optional(&state.db)
-    .await
-    .map_err(crate::server_errors::hidden)?;
-
-    let (device_id, user_id) = row.ok_or((
-        StatusCode::UNAUTHORIZED,
-        "Invalid device token".to_string(),
-    ))?;
-
-    Ok((user_id, device_id))
+    let device = super::tokens::find_device_token(state, &hash_token(&token))
+        .await
+        .map_err(crate::server_errors::hidden)?
+        .ok_or((StatusCode::UNAUTHORIZED, "Invalid device token".to_string()))?;
+    Ok((device.user_id, device.id))
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -92,6 +82,11 @@ impl DeviceEvent {
 }
 
 pub async fn notify_devices(state: &AppState, user_id: &str, event: DeviceEvent) {
+    crate::compile::live::changes::files_changed(state, &event);
+    notify_devices_of_save(state, user_id, event).await;
+}
+
+pub async fn notify_devices_of_save(state: &AppState, user_id: &str, event: DeviceEvent) {
     let mut recipients = vec![user_id.to_string()];
     for collaborator in collaborators_of(state, &event).await {
         if !recipients.contains(&collaborator) {
@@ -277,13 +272,7 @@ pub async fn revoke_device(
         return Err((StatusCode::NOT_FOUND, "Device not found".to_string()));
     }
 
-    let presence = state.device_presence.lock().await;
-    if let Some(entry) = presence.get(&id) {
-        let _ = entry.stop.send(true);
-    }
-    drop(presence);
-
-    crate::sharing::access::revoke_device_sessions(&state, &id).await;
+    super::tokens::disconnect_device(&state, &id).await;
 
     Ok(StatusCode::NO_CONTENT)
 }

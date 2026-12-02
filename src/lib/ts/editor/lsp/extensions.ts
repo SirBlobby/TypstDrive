@@ -1,6 +1,5 @@
 import {
 	serverCompletion,
-	serverDiagnostics,
 	signatureHelp,
 	renameKeymap,
 	jumpToDefinitionKeymap,
@@ -12,7 +11,6 @@ export function typstLspExtensions() {
 	return [
 		serverCompletion(),
 		signatureHelp(),
-		serverDiagnostics(),
 		keymap.of([...renameKeymap, ...jumpToDefinitionKeymap, ...findReferencesKeymap])
 	];
 }

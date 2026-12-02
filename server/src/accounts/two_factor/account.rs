@@ -110,6 +110,7 @@ async fn enable(state: &AppState, user_id: &str, method: Method, last_step: i64)
         return Err((StatusCode::CONFLICT, "Two-factor authentication is already on".to_string()));
     }
     let backup_codes = backup_codes::replace(state, user_id).await?;
+    crate::desktop::tokens::revoke_all_devices(state, user_id).await.map_err(crate::server_errors::hidden)?;
     Ok(Json(BackupCodes { backup_codes }))
 }
 
@@ -141,7 +142,7 @@ pub async fn start_authenticator(
     let user = signed_in_user(&state, &session.user_id).await?;
     let secret = totp::generate_secret();
     sqlx::query(sql("UPDATE users SET totp_setup_secret = $1 WHERE id = $2"))
-        .bind(super::seal_secret(&state, &secret))
+        .bind(super::secrets::seal_secret(&state, &user.id, &secret))
         .bind(&user.id)
         .execute(&state.db)
         .await
@@ -168,7 +169,7 @@ pub async fn confirm_authenticator(
         .map_err(crate::server_errors::hidden)?
         .and_then(|(sealed,)| sealed)
         .ok_or((StatusCode::BAD_REQUEST, "Start the authenticator setup again".to_string()))?;
-    let secret = super::open_secret(&state, &sealed).ok_or((StatusCode::BAD_REQUEST, "Start the authenticator setup again".to_string()))?;
+    let secret = super::secrets::open_secret(&state, &session.user_id, &sealed).ok_or((StatusCode::BAD_REQUEST, "Start the authenticator setup again".to_string()))?;
 
     let mut matched_step = 0;
     check_attempt(&state, &session.user_id, &client, async {

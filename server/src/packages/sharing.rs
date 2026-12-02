@@ -10,7 +10,7 @@ use crate::accounts::sessions::CurrentSession;
 use crate::db::sql;
 use crate::models::Package;
 use crate::packages::policy::{is_admin, load_policy, parse_visibility};
-use crate::packages::visibility::find_by_name;
+use crate::packages::visibility::find_by_id;
 use crate::AppState;
 
 type ApiError = (StatusCode, String);
@@ -64,13 +64,13 @@ async fn managed_package(
     state: &AppState,
     jar: &SignedCookieJar,
     session: &CurrentSession,
-    name: &str,
+    package_id: &str,
 ) -> Result<ManagedPackage, ApiError> {
     let acting_account_id = jar
         .get("session_user_id")
         .map(|cookie| cookie.value().to_string())
         .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))?;
-    let package = find_by_name(state, name)
+    let package = find_by_id(state, package_id)
         .await?
         .ok_or((StatusCode::NOT_FOUND, "Package not found".to_string()))?;
     let signed_in_user_id = session.0.user_id.clone();
@@ -114,9 +114,9 @@ pub async fn get_access(
     State(state): State<AppState>,
     jar: SignedCookieJar,
     session: CurrentSession,
-    Path(name): Path<String>,
+    Path(package_id): Path<String>,
 ) -> Result<Json<PackageAccess>, ApiError> {
-    let managed = managed_package(&state, &jar, &session, &name).await?;
+    let managed = managed_package(&state, &jar, &session, &package_id).await?;
     access_for(&state, &managed.package.id).await
 }
 
@@ -124,10 +124,10 @@ pub async fn update_visibility(
     State(state): State<AppState>,
     jar: SignedCookieJar,
     session: CurrentSession,
-    Path(name): Path<String>,
+    Path(package_id): Path<String>,
     Json(payload): Json<VisibilityRequest>,
 ) -> Result<Json<PackageAccess>, ApiError> {
-    let managed = managed_package(&state, &jar, &session, &name).await?;
+    let managed = managed_package(&state, &jar, &session, &package_id).await?;
     let visibility = parse_visibility(&payload.visibility)?;
     load_policy(&state).await.check_visibility(visibility, managed.is_admin)?;
 
@@ -144,10 +144,10 @@ pub async fn add_user(
     State(state): State<AppState>,
     jar: SignedCookieJar,
     session: CurrentSession,
-    Path(name): Path<String>,
+    Path(package_id): Path<String>,
     Json(payload): Json<AddUserRequest>,
 ) -> Result<Json<PackageAccess>, ApiError> {
-    let managed = managed_package(&state, &jar, &session, &name).await?;
+    let managed = managed_package(&state, &jar, &session, &package_id).await?;
     let member_id = shareable_user_id(&state, payload.email.trim()).await?;
     if member_id == managed.package.owner_id {
         return Err((StatusCode::BAD_REQUEST, "The owner can always use their own package".to_string()));
@@ -177,9 +177,9 @@ pub async fn remove_user(
     State(state): State<AppState>,
     jar: SignedCookieJar,
     session: CurrentSession,
-    Path((name, user_id)): Path<(String, String)>,
+    Path((package_id, user_id)): Path<(String, String)>,
 ) -> Result<Json<PackageAccess>, ApiError> {
-    let managed = managed_package(&state, &jar, &session, &name).await?;
+    let managed = managed_package(&state, &jar, &session, &package_id).await?;
     remove_member(&state, &managed.package.id, &user_id).await?;
     access_for(&state, &managed.package.id).await
 }
@@ -198,10 +198,10 @@ pub async fn add_team(
     State(state): State<AppState>,
     jar: SignedCookieJar,
     session: CurrentSession,
-    Path(name): Path<String>,
+    Path(package_id): Path<String>,
     Json(payload): Json<AddTeamRequest>,
 ) -> Result<Json<PackageAccess>, ApiError> {
-    let managed = managed_package(&state, &jar, &session, &name).await?;
+    let managed = managed_package(&state, &jar, &session, &package_id).await?;
     if !managed.is_admin {
         crate::teams::require_role(&state, &payload.team_id, &managed.signed_in_user_id).await?;
     }
@@ -220,9 +220,9 @@ pub async fn remove_team(
     State(state): State<AppState>,
     jar: SignedCookieJar,
     session: CurrentSession,
-    Path((name, team_id)): Path<(String, String)>,
+    Path((package_id, team_id)): Path<(String, String)>,
 ) -> Result<Json<PackageAccess>, ApiError> {
-    let managed = managed_package(&state, &jar, &session, &name).await?;
+    let managed = managed_package(&state, &jar, &session, &package_id).await?;
     remove_team_access(&state, &managed.package.id, &team_id).await?;
     access_for(&state, &managed.package.id).await
 }

@@ -1,6 +1,6 @@
 [package]
 name = "server"
-version = "2.3.2"
+version = "2.3.3"
 edition = "2021"
 
 [dependencies]
@@ -19,6 +19,7 @@ tower = "0.5.3"
 argon2 = "0.6.0"
 futures-util = "0.3.34"
 ecow = "0.2.6"
+ssh-key = { version = "0.6.7", default-features = false, features = ["ed25519", "ecdsa", "std", "getrandom"] }
 
 typst = { version = "0.15.1", path = "../typst/crates/typst" }
 typst-kit = { path = "../typst/crates/typst-kit", features = ["system-downloader", "system-packages", "embedded-fonts", "scan-fonts"] }

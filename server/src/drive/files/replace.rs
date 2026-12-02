@@ -4,6 +4,7 @@ use axum::Json;
 use axum_extra::extract::cookie::SignedCookieJar;
 
 use crate::db::{sql, timestamp_now};
+use crate::file_storage::cleanup::{remove_unused, stored_keys, FileHolder};
 use crate::models::File;
 use crate::sharing::access::{document_role, inherited_role};
 use crate::AppState;
@@ -87,6 +88,7 @@ pub async fn replace_file_data(
 
     crate::accounts::storage::ensure_room(&state, &file.owner_id, data.len() as i64 - file.size_bytes).await?;
     let stored = state.file_storage.store(data).await?;
+    let previous_keys = stored_keys(&state, FileHolder::File(&id)).await;
 
     sqlx::query(sql(
         "UPDATE files SET data = $1, storage_key = $2, size_bytes = $3, mime_type = $4, updated_at = $5, last_edited_by = $6 WHERE id = $7",
@@ -101,6 +103,8 @@ pub async fn replace_file_data(
     .execute(&state.db)
     .await
     .map_err(internal_error)?;
+
+    remove_unused(&state, previous_keys);
 
     let updated = sqlx::query_as::<_, File>(sql(
         "SELECT id, owner_id, document_id, folder_id, name, mime_type, created_at, size_bytes, updated_at FROM files WHERE id = $1",

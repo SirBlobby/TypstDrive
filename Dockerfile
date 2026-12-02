@@ -27,7 +27,7 @@ FROM alpine:3.19
 # Provided automatically by buildx (e.g. "amd64", "arm64").
 ARG TARGETARCH
 WORKDIR /app
-RUN apk add --no-cache libgcc openssl pandoc curl sqlite font-noto-emoji git ca-certificates
+RUN apk add --no-cache libgcc openssl pandoc curl sqlite font-noto-emoji git openssh-client ca-certificates
 RUN mkdir -p /data
 # Install tinymist for the target architecture.
 ARG TINYMIST_VERSION=v0.15.12

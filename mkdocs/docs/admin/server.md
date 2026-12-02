@@ -29,6 +29,9 @@ Below them, a chart and figures for each of these times:
 - **Server responses**: how long the server takes to answer the app and the [render API](api.md).
 - **Typst compiles**: compiling Typst documents for previews and exports.
 - **LaTeX compiles**: running [Tectonic](../guide/latex.md) for LaTeX documents. The first compile after a restart is slow while packages download.
+- **Live preview updates**: one update of the [live preview](../guide/preview-and-export.md), from its start until the result is ready to send.
+- **Live preview: loading files**: the part of an update spent reading text, files and packages. Loaded files are kept for up to 15 seconds between updates.
+- **Live preview: drawing pages**: the part of a Typst update spent drawing the pages that changed.
 
 Each shows the count, average, median, the slowest 5%, the slowest, and how many failed. A failed compile is usually a document with an error, not a server problem.
 

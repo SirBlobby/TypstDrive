@@ -1,6 +1,7 @@
 export interface Package {
     id: string;
     owner_id: string;
+    namespace: string;
     name: string;
     description?: string;
     owner_name?: string;
@@ -29,6 +30,7 @@ export interface PackagePolicy {
 }
 
 export interface UserPackagePolicy extends PackagePolicy {
+    handle: string;
     can_publish: boolean;
     can_delete_own: boolean;
     can_publish_private: boolean;
@@ -40,8 +42,8 @@ export interface PackageAccess {
     teams: { id: string; name: string }[];
 }
 
-async function accessRequest(name: string, path: string, method: string, body?: unknown): Promise<PackageAccess> {
-    const res = await fetch(`/api/packages/${encodeURIComponent(name)}/access${path}`, {
+async function accessRequest(packageId: string, path: string, method: string, body?: unknown): Promise<PackageAccess> {
+    const res = await fetch(`/api/packages/${encodeURIComponent(packageId)}/access${path}`, {
         method,
         headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body)
@@ -50,17 +52,18 @@ async function accessRequest(name: string, path: string, method: string, body?: 
     return res.json();
 }
 
-export const fetchPackageAccess = (name: string) => accessRequest(name, '', 'GET');
-export const setPackageVisibility = (name: string, visibility: PackageVisibility) =>
-    accessRequest(name, '/visibility', 'PUT', { visibility });
-export const addPackageUser = (name: string, email: string) => accessRequest(name, '/users', 'POST', { email });
-export const removePackageUser = (name: string, userId: string) => accessRequest(name, `/users/${userId}`, 'DELETE');
-export const addPackageTeam = (name: string, teamId: string) => accessRequest(name, '/teams', 'POST', { team_id: teamId });
-export const removePackageTeam = (name: string, teamId: string) => accessRequest(name, `/teams/${teamId}`, 'DELETE');
+export const fetchPackageAccess = (packageId: string) => accessRequest(packageId, '', 'GET');
+export const setPackageVisibility = (packageId: string, visibility: PackageVisibility) =>
+    accessRequest(packageId, '/visibility', 'PUT', { visibility });
+export const addPackageUser = (packageId: string, email: string) => accessRequest(packageId, '/users', 'POST', { email });
+export const removePackageUser = (packageId: string, userId: string) => accessRequest(packageId, `/users/${userId}`, 'DELETE');
+export const addPackageTeam = (packageId: string, teamId: string) => accessRequest(packageId, '/teams', 'POST', { team_id: teamId });
+export const removePackageTeam = (packageId: string, teamId: string) => accessRequest(packageId, `/teams/${teamId}`, 'DELETE');
 
-export async function fetchUserPackagePolicy(): Promise<UserPackagePolicy | null> {
+export async function fetchUserPackagePolicy(projectId?: string): Promise<UserPackagePolicy | null> {
     try {
-        const res = await fetch('/api/packages/policy');
+        const query = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+        const res = await fetch(`/api/packages/policy${query}`);
         return res.ok ? await res.json() : null;
     } catch {
         return null;

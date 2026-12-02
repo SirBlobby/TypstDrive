@@ -9,6 +9,15 @@ Choose **New → Project** in the drive and pick a **Language**. The project is 
 - A **Typst** project starts with a `main.typ` file and a `typst.toml` file that describes it.
 - A **LaTeX** project starts with a single `main.tex` file. Other files are pulled in with `\input`, `\include`, `\includegraphics` or a bibliography, as usual; see [LaTeX documents](latex.md).
 
+## Importing a project from a ZIP archive
+
+Choose **New → From ZIP** in the drive and pick a `.zip` file, for example a repository downloaded from GitHub. Every file in the archive is added to a new project in the folder you are looking at.
+
+- If one folder holds every file, as in GitHub downloads, that folder is removed so the files land at the top of the project.
+- Hidden files and folders, such as `.git` or `.DS_Store`, and the `__MACOSX` folder are skipped.
+- The entry point is the one named in `typst.toml`, otherwise `main.typ` or `main.tex`, otherwise the Typst or LaTeX file closest to the top.
+- An archive can hold up to 1000 files, 50 MB per file and 200 MB unpacked, unless your administrator chose other limits or turned ZIP import off. The upload itself is limited like any other upload, and the files count toward your storage.
+
 ## Working in a project
 
 The project editor looks like the document editor, with a file list on the left. Folders show as a tree you can open and close.
@@ -17,9 +26,10 @@ The project editor looks like the document editor, with a file list on the left.
 - **New folder** makes an empty folder. **Upload file** adds files from your computer.
 - Hover over a folder to add a file or folder inside it, **rename** it or **delete** it. Renaming a folder moves everything inside it. Deleting a folder removes every file inside it.
 - Hover over a file to rename or delete it. Renaming accepts a new path, so it can also move the file to another folder.
+- Drag a file or folder onto another folder to move it there. Drop it on **Move to top level** to move it out of every folder.
 - Click an image or PDF to preview it in place of the editor, with zoom, download and open-in-new-tab buttons. Other uploaded files, such as fonts, offer a download instead. Click a text file, or the close button, to go back to editing.
 - The toolbar matches the open file: Typst and LaTeX files get their formatting buttons, Markdown files get headings, bold, italic, strikethrough, links, lists, task lists, quotes, code blocks, tables and images, and bibliography, data and text files get comments, find and replace.
-- While a Markdown file (`.md`) is open, the preview shows it rendered as you type, in place of the compiled project. Images with a path relative to the file, such as `![Figure](figures/plot.png)`, show the project's own files. Switch to a `.typ` or `.tex` file to see the compiled project again.
+- While a Markdown file (`.md`) is open, the preview shows it rendered as you type, in place of the compiled project. Images with a path relative to the file, such as `![Figure](figures/plot.png)`, show the project's own files. Images from other websites are not loaded, so opening a shared file never contacts another server. Switch to a `.typ` or `.tex` file to see the compiled project again.
 - Every text file you open gets a tab above the editor. Click a tab to switch back to that file, with your cursor and scroll position where you left them. Close a tab with its close button or a middle click. Your open tabs are remembered in your browser for each project.
 - Choose which file is the **entry point**, the file that is rendered, with the star next to it. It is `main.typ`, or `main.tex` in a LaTeX project, unless you change it. Any `.typ` or `.tex` file can be the entry point, and the owner and editors can change it. Renaming or moving the entry point, or its folder, keeps it as the entry point. If it is deleted, `main.typ` or `main.tex` takes its place, or else the `.typ` or `.tex` file nearest the top of the project.
 - Files can include each other, for example `#include "chapters/intro.typ"`.
@@ -34,6 +44,8 @@ The project editor has the same formatting tools, page settings, preview, view m
 ## Version history
 
 A project version is a snapshot of every file in the project, including images, and which file is the main file.
+
+Only people who can edit see the version history. Viewers and public links never see older versions, so text you removed stays hidden from them.
 
 - A version is saved when someone who changed a file leaves the project, and when you choose **File → Save Version** or press ++ctrl+s++.
 - Nothing is saved if nothing changed. Automatic saves within 15 minutes of each other are merged into one.
@@ -54,4 +66,4 @@ Share a project like a document, from the **Share** button. See [Sharing](sharin
 
 ## Turning a project into a package
 
-A finished template or set of functions can be published as a [package](packages.md) so others on your server can use it with a single line. LaTeX projects cannot be published as packages.
+A finished template or set of functions can be published as a [package](packages.md) so others on your server can use it with a single line. Add a `[template]` section to `typst.toml` to offer it on the **New** page too; see [Publishing a template](packages.md#publishing-a-template). LaTeX projects cannot be published as packages.

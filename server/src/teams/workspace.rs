@@ -14,6 +14,7 @@ const TEAM_SCOPED_PREFIXES: &[&str] = &[
     "/api/fonts",
     "/api/projects",
     "/api/packages",
+    "/api/server-templates",
     "/api/compile",
     "/api/export",
     "/api/import",

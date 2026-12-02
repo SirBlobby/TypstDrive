@@ -5,17 +5,39 @@ export type ImageResolver = (href: string) => string | null;
 
 const EXTERNAL_LINK = /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i;
 
-let linksOpenInNewTab = false;
+const SANITIZER_OPTIONS = {
+	USE_PROFILES: { html: true },
+	FORBID_TAGS: ['style', 'form', 'input', 'button', 'picture', 'source', 'video', 'audio', 'track'],
+	FORBID_ATTR: ['style', 'srcset', 'poster', 'background']
+};
 
-function openLinksInNewTab() {
-	if (linksOpenInNewTab) return;
+const REMOTE_IMAGE_NOTE = 'Images from other websites are not loaded';
+
+let hooksAdded = false;
+
+function isLocalImageSource(source: string): boolean {
+	if (source.startsWith('blob:') || source.startsWith('data:image/')) return true;
+	if (!source.startsWith('/')) return false;
+	try {
+		return new URL(source, window.location.origin).origin === window.location.origin;
+	} catch {
+		return false;
+	}
+}
+
+function addSanitizerHooks() {
+	if (hooksAdded) return;
 	DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 		if (node.tagName === 'A' && node.getAttribute('href')) {
 			node.setAttribute('target', '_blank');
 			node.setAttribute('rel', 'noopener noreferrer');
 		}
+		if (node.tagName === 'IMG' && !isLocalImageSource(node.getAttribute('src') ?? '')) {
+			node.removeAttribute('src');
+			node.setAttribute('title', REMOTE_IMAGE_NOTE);
+		}
 	});
-	linksOpenInNewTab = true;
+	hooksAdded = true;
 }
 
 export function resolveRelativePath(fromFile: string, href: string): string | null {
@@ -34,7 +56,7 @@ export function resolveRelativePath(fromFile: string, href: string): string | nu
 }
 
 export function renderMarkdown(source: string, resolveImage?: ImageResolver): string {
-	openLinksInNewTab();
+	addSanitizerHooks();
 	const parser = new Marked({
 		gfm: true,
 		async: false,
@@ -45,5 +67,5 @@ export function renderMarkdown(source: string, resolveImage?: ImageResolver): st
 		}
 	});
 	const html = parser.parse(source, { async: false });
-	return DOMPurify.sanitize(html, { FORBID_TAGS: ['style', 'form', 'input', 'button'] });
+	return DOMPurify.sanitize(html, SANITIZER_OPTIONS);
 }

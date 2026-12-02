@@ -1,21 +1,15 @@
 <script lang="ts">
-    import { modalPrimaryClass } from '#lib/ts/ui/modal';
     import { onMount } from 'svelte';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import Modal from '#lib/components/Modal.svelte';
+    import TeamDangerSettings from './TeamDangerSettings.svelte';
+    import TeamGeneralSettings from './TeamGeneralSettings.svelte';
+    import TeamMembersSettings from './TeamMembersSettings.svelte';
     import { userStore } from '#lib/ts/account/auth';
-    import TeamMembersList from './TeamMembersList.svelte';
-    import {
-        addTeamMember,
-        deleteTeam,
-        fetchTeam,
-        removeTeamMember,
-        renameTeam,
-        ROLE_LABELS,
-        type TeamDetail,
-        type TeamMember,
-        type TeamRole
-    } from '#lib/ts/account/workspace';
+    import { teamIcon } from '#lib/ts/account/team-icons';
+    import { fetchTeam, ROLE_LABELS, type TeamDetail, type TeamMember, type TeamSummary } from '#lib/ts/account/workspace';
+
+    type Tab = 'general' | 'members' | 'danger';
 
     let { teamId, onClose, onChanged, onLeft }: {
         teamId: string;
@@ -25,37 +19,29 @@
     } = $props();
 
     let team = $state<TeamDetail | null>(null);
-    let name = $state('');
-    let inviteEmail = $state('');
-    let inviteRole = $state<TeamRole>('member');
+    let activeTab = $state<Tab>('general');
     let error = $state('');
-    let notice = $state('');
-    let confirmDelete = $state(false);
-    let busy = $state(false);
 
     let canManage = $derived(team?.role === 'owner' || team?.role === 'admin');
-    let isOwner = $derived(team?.role === 'owner');
-    let atMemberLimit = $derived(team ? team.max_members > 0 && team.members.length >= team.max_members : false);
+    let tabs = $derived<{ id: Tab; label: string; icon: string }[]>([
+        { id: 'general', label: 'General', icon: 'mdi:cog-outline' },
+        { id: 'members', label: 'Members', icon: 'mdi:account-multiple-outline' },
+        { id: 'danger', label: team?.role === 'owner' ? 'Delete' : 'Leave', icon: team?.role === 'owner' ? 'mdi:trash-can-outline' : 'mdi:logout' }
+    ]);
 
-    async function load() {
-        try {
-            team = await fetchTeam(teamId);
-            name = team.name;
-        } catch (err) {
-            error = (err as Error).message;
-        }
+    let subtitle = $derived(
+        team ? `${team.members.length} ${team.members.length === 1 ? 'member' : 'members'} · Your role: ${ROLE_LABELS[team.role]}` : undefined
+    );
+
+    function tabClass(id: Tab) {
+        if (activeTab !== id) return 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]';
+        if (id === 'danger') return 'bg-[var(--color-danger)]/10 font-medium text-[var(--color-danger)]';
+        return 'bg-[var(--color-accent-soft)] font-medium text-[var(--color-accent)]';
     }
 
-    async function perform(action: () => Promise<void>) {
-        busy = true;
-        error = '';
-        notice = '';
-        try {
-            await action();
-        } catch (err) {
-            error = (err as Error).message;
-        }
-        busy = false;
+    function settingsSaved(summary: TeamSummary) {
+        if (team) team = { ...team, ...summary };
+        onChanged();
     }
 
     function membersChanged(members: TeamMember[]) {
@@ -65,109 +51,47 @@
         onChanged();
     }
 
-    function saveName() {
-        perform(async () => {
-            await renameTeam(teamId, name.trim());
-            await load();
-            notice = 'Team renamed.';
-            onChanged();
-        });
-    }
-
-    function invite(e: Event) {
-        e.preventDefault();
-        perform(async () => {
-            const members = await addTeamMember(teamId, inviteEmail.trim(), inviteRole);
-            if (team) team = { ...team, members, member_count: members.length };
-            notice = `${inviteEmail.trim()} was added.`;
-            inviteEmail = '';
-            onChanged();
-        });
-    }
-
-    function leave() {
-        perform(async () => {
-            await removeTeamMember(teamId, $userStore?.id ?? '');
-            onLeft();
-        });
-    }
-
-    function removeTeam() {
-        perform(async () => {
-            await deleteTeam(teamId);
-            onLeft();
-        });
-    }
-
-    onMount(load);
+    onMount(async () => {
+        try {
+            team = await fetchTeam(teamId);
+        } catch (err) {
+            error = (err as Error).message;
+        }
+    });
 </script>
 
-<Modal title={team ? `${team.name} settings` : 'Team settings'} icon="mdi:account-group-outline" width="max-w-[560px]" onclose={onClose}>
+<Modal title={team?.name ?? 'Team settings'} description={subtitle} icon={teamIcon(team?.icon)} width="max-w-3xl" onclose={onClose}>
     {#if !team}
         <p class="text-sm text-[var(--color-ink-muted)]">{error || 'Loading team...'}</p>
     {:else}
-        <div class="space-y-5">
-            {#if canManage}
-                <div class="flex items-end gap-2">
-                    <label class="flex-1 text-xs font-medium text-[var(--color-ink-muted)]">
-                        Team name
-                        <input type="text" maxlength="80" bind:value={name} class="mt-1 w-full rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none" />
-                    </label>
-                    <button onclick={saveName} disabled={busy || !name.trim() || name.trim() === team.name} class="rounded-md border border-[var(--color-line)] px-3 py-2 text-xs font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] disabled:opacity-50">Rename</button>
-                </div>
-
-                <form onsubmit={invite} class="space-y-1">
-                    <p class="text-xs font-medium text-[var(--color-ink-muted)]">Add a member</p>
-                    <div class="flex items-center gap-2 rounded-md border border-[var(--color-line)] p-1.5 focus-within:border-[var(--color-accent)]">
-                        <Icon icon="mdi:account-plus-outline" class="ml-1 text-xl text-[var(--color-ink-muted)]" />
-                        <input type="email" required bind:value={inviteEmail} placeholder="Email address" disabled={atMemberLimit} class="flex-1 bg-transparent px-1 py-1.5 text-sm focus:outline-none" />
-                        <select bind:value={inviteRole} class="bg-transparent px-1 text-sm text-[var(--color-ink-muted)] focus:outline-none">
-                            {#if isOwner}<option value="admin">{ROLE_LABELS.admin}</option>{/if}
-                            <option value="member">{ROLE_LABELS.member}</option>
-                            <option value="viewer">{ROLE_LABELS.viewer}</option>
-                        </select>
-                        <button type="submit" disabled={busy || atMemberLimit} class="rounded-md bg-[var(--color-accent)] px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60">Add</button>
-                    </div>
-                    {#if atMemberLimit}
-                        <p class="text-xs text-[var(--color-ink-muted)]">This team has reached the limit of {team.max_members} members.</p>
-                    {/if}
-                </form>
-            {/if}
-
-            <div class="space-y-1">
-                <p class="text-xs font-medium text-[var(--color-ink-muted)]">Members ({team.members.length}{team.max_members > 0 ? ` of ${team.max_members}` : ''})</p>
-                <TeamMembersList
-                    {team}
-                    onMembersChanged={membersChanged}
-                    onError={(message) => (error = message)}
-                />
+        <div class="flex flex-col gap-5 sm:min-h-[28rem] sm:flex-row sm:gap-6">
+            <div role="tablist" aria-label="Team settings" class="flex flex-shrink-0 gap-1 overflow-x-auto sm:sticky sm:top-0 sm:w-44 sm:flex-col sm:self-start">
+                {#each tabs as tab (tab.id)}
+                    <button
+                        role="tab"
+                        aria-selected={activeTab === tab.id}
+                        onclick={() => (activeTab = tab.id)}
+                        class="flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors {tabClass(tab.id)}"
+                    >
+                        <Icon icon={tab.icon} class="block flex-shrink-0 text-lg" />
+                        <span class="flex-1">{tab.label}</span>
+                        {#if tab.id === 'members'}
+                            <span class="rounded-full bg-[var(--color-surface-sunken)] px-2 py-1 text-xs leading-none tabular-nums text-[var(--color-ink-muted)]">{team.members.length}</span>
+                        {/if}
+                    </button>
+                {/each}
             </div>
 
-            {#if error}
-                <p class="text-xs text-[var(--color-danger)]">{error}</p>
-            {/if}
-            {#if notice}
-                <p class="text-xs text-[var(--color-success)]">{notice}</p>
-            {/if}
-
-            {#if confirmDelete}
-                <div class="rounded-md border border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 p-3 text-xs text-[var(--color-ink)]">
-                    Delete {team.name} and everything in its drive? This cannot be undone.
-                    <div class="mt-2 flex justify-end gap-2">
-                        <button onclick={() => (confirmDelete = false)} class="rounded px-2 py-1 font-medium text-[var(--color-ink-muted)]">Cancel</button>
-                        <button onclick={removeTeam} disabled={busy} class="rounded bg-[var(--color-danger)] px-2 py-1 font-semibold text-white">Delete team</button>
-                    </div>
+            <div class="min-w-0 flex-1">
+                <div class={activeTab === 'general' ? '' : 'hidden'}>
+                    <TeamGeneralSettings {team} {canManage} onSaved={settingsSaved} />
                 </div>
-            {/if}
+                {#if activeTab === 'members'}
+                    <TeamMembersSettings {team} {canManage} onMembersChanged={membersChanged} />
+                {:else if activeTab === 'danger'}
+                    <TeamDangerSettings {team} {onLeft} />
+                {/if}
+            </div>
         </div>
     {/if}
-
-    {#snippet footer()}
-        {#if team && isOwner}
-            <button onclick={() => (confirmDelete = true)} class="mr-auto rounded-md px-3 py-1.5 text-xs font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10">Delete team</button>
-        {:else if team}
-            <button onclick={leave} disabled={busy} class="mr-auto rounded-md px-3 py-1.5 text-xs font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10">Leave team</button>
-        {/if}
-        <button onclick={onClose} class={modalPrimaryClass}>Done</button>
-    {/snippet}
 </Modal>

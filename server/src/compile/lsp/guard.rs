@@ -18,6 +18,7 @@ const BLOCKED_METHODS: &[&str] = &[
 ];
 
 const CONFIGURATION_REQUEST: &str = "workspace/configuration";
+const DIAGNOSTICS_NOTIFICATION: &str = "textDocument/publishDiagnostics";
 const PIN_MAIN_ID: &str = "typstdrive:pin-main";
 
 pub struct LspGuard {
@@ -81,6 +82,9 @@ impl LspGuard {
         if value.get("id").and_then(Value::as_str) == Some(PIN_MAIN_ID) && value.get("method").is_none() {
             return false;
         }
+        if value.get("method").and_then(Value::as_str) == Some(DIAGNOSTICS_NOTIFICATION) {
+            return false;
+        }
         if value.get("method").and_then(Value::as_str) == Some(CONFIGURATION_REQUEST) {
             if let (Some(id), Ok(mut pending)) = (message_id(&value), self.pending_configuration_ids.lock()) {
                 pending.insert(id);
@@ -98,7 +102,15 @@ impl LspGuard {
         params.insert("workspaceFolders".to_string(), json!([{ "uri": self.root_uri, "name": "workspace" }]));
         params.insert(
             "initializationOptions".to_string(),
-            json!({ "rootPath": self.root_path, "exportPdf": "never", "typstExtraArgs": ["--package-path", self.package_path] }),
+            json!({
+                "rootPath": self.root_path,
+                "exportPdf": "never",
+                "compileStatus": "disable",
+                "lint": { "enabled": false },
+                "semanticTokens": "disable",
+                "formatterMode": "disable",
+                "typstExtraArgs": ["--package-path", self.package_path]
+            }),
         );
     }
 
@@ -178,6 +190,17 @@ mod tests {
         let guard = guard(Some("main.typ"));
         assert!(!guard.to_client(&json!({ "id": PIN_MAIN_ID, "result": null }).to_string()));
         assert!(guard.to_client(&json!({ "id": 1, "result": null }).to_string()));
+    }
+
+    #[test]
+    fn diagnostics_and_extra_features_are_turned_off() {
+        let message = json!({ "id": 1, "method": "initialize", "params": {} });
+        let forwarded = guard(None).to_server(&message.to_string());
+        let options = &parse(&forwarded[0])["params"]["initializationOptions"];
+        assert_eq!(options["compileStatus"], "disable");
+        assert_eq!(options["lint"]["enabled"], false);
+        let diagnostics = json!({ "method": DIAGNOSTICS_NOTIFICATION, "params": { "uri": "file:///ws/project/main.typ", "diagnostics": [] } });
+        assert!(!guard(None).to_client(&diagnostics.to_string()));
     }
 
     #[test]

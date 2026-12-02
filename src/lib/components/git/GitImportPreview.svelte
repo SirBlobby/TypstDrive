@@ -16,6 +16,10 @@
         <span class="font-mono text-[var(--color-ink-muted)]">at {shortCommit(preview.commit)}</span>
     </p>
 
+    {#if preview.host_key_fingerprint}
+        <p class="text-[var(--color-ink)]">Server key: <span class="font-mono">{preview.host_key_fingerprint}</span>. Compare it with the fingerprint your Git server publishes before you continue.</p>
+    {/if}
+
     {#if preview.ignored_count > 0}
         <p class="text-[var(--color-ink-muted)]">{preview.ignored_count} other {preview.ignored_count === 1 ? 'file stays' : 'files stay'} in the repository untouched, because {preview.ignored_count === 1 ? 'it is' : 'they are'} not document sources, images or fonts, or {preview.ignored_count === 1 ? 'is' : 'are'} excluded.</p>
     {/if}

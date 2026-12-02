@@ -74,7 +74,7 @@ See [Sign-in and single sign-on](sign-in.md).
 | `OIDC_<NAME>_CLIENT_ID`, `OIDC_<NAME>_CLIENT_SECRET` | The client made for TypstDrive. |
 | `OIDC_<NAME>_NAME` | Text on the sign-in button. Defaults to the name. |
 | `OIDC_<NAME>_SCOPES` | Defaults to `openid email profile`. |
-| `OIDC_<NAME>_TRUST_EMAIL` | `true` treats emails from this provider as confirmed even if it does not say so. Only for providers you control. |
+| `OIDC_<NAME>_TRUST_EMAIL` | `true` treats emails from this provider as confirmed even if it does not say so. Only for providers you control. Such emails can create new accounts but are never matched to an existing account; people connect the provider from **Settings** instead. |
 | `OIDC_<NAME>_TOKEN_AUTH` | `post` if the provider expects the secret in the request body. |
 
 `<NAME>` is the provider name in capitals, with dashes turned into underscores: `my-sso` becomes `OIDC_MY_SSO_ISSUER`.
@@ -109,6 +109,8 @@ See [Bigger installs](scaling.md).
 |---|---|---|
 | `GIT_CACHE_DIR` | system temp folder | Where partial clones of repositories on servers other than GitHub and GitLab are kept. It is a disposable cache of a few MB per linked project. The Docker image uses `/data/git-cache`. |
 
+Linking over SSH needs the OpenSSH client (`ssh` and `ssh-keyscan`) on the server's `PATH`. The Docker image includes it; for installs outside Docker, install the `openssh-client` package or your system's equivalent. Outbound port 22, or the port in the repository address, must be open.
+
 ## Typst compiles
 
 Typst keeps in memory what it learnt from earlier compiles, so an edit recompiles only what changed. TypstDrive drops what no document has used for a while, and trims it when the server uses too much memory.
@@ -120,6 +122,8 @@ Typst keeps in memory what it learnt from earlier compiles, so an edit recompile
 | `TYPST_MAX_COMPILES` | number of CPU cores | How many Typst compiles run at the same time. Others wait up to 30 seconds for a free slot. |
 | `TYPST_MAX_COMPILES_PER_USER` | `3` | How many of them one account, or one address when signed out, can run at the same time. |
 | `TYPST_COMPILE_TIMEOUT_SECONDS` | `120` | How long a compile may take before the request gets an error. Typst cannot be interrupted, so a compile that never ends keeps its slots until the server restarts. |
+| `PREVIEW_MAX_CONNECTIONS_PER_USER` | `40` | How many live previews one account can have open at the same time. Used until an administrator sets it in [Live Preview](../admin/live-preview.md). |
+| `PREVIEW_MAX_CONNECTIONS_PER_ADDRESS` | `200` | The same limit for one address when signed out. Used until an administrator sets it in [Live Preview](../admin/live-preview.md). |
 
 ## Typst previews
 
@@ -143,7 +147,7 @@ The warm-up stops early once TypstDrive uses 70 % of `TYPST_CACHE_MAX_MEMORY_MB`
 
 ## Language server
 
-Owners and editors get completions, go to definition and diagnostics from [tinymist](https://github.com/Myriad-Dreamin/tinymist). Each open document or project runs its own tinymist process.
+Owners and editors get completions and go to definition from [tinymist](https://github.com/Myriad-Dreamin/tinymist). Errors in the editor come from the preview compile instead, so tinymist runs with its own error checking, linting and other unused features turned off. Each open document or project runs its own tinymist process, and only while its code editor is visible. In **Preview only**, tinymist starts when the source window opens.
 
 | Setting | Default | What it does |
 |---|---|---|

@@ -193,6 +193,8 @@ pub async fn move_folder(
     .await
     .map_err(crate::server_errors::hidden)?;
 
+    crate::sharing::members::revalidate(&state, crate::sharing::members::ShareKind::Folder, &id, &user_id).await;
+
     let row = sqlx::query_as::<_, (String, Option<String>, Option<String>)>(sql("SELECT name, parent_id, color FROM folders WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL"))
     .bind(&id)
     .bind(&user_id)

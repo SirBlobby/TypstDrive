@@ -11,7 +11,7 @@ This page describes Typst documents. LaTeX documents have their own editor and t
 - Typst code is colored so it is easy to read, and suggestions pop up as you type.
 - In projects, bibliography (`.bib`), YAML (`.yml`, `.yaml`) and TOML (`.toml`) files get their own colors, and the comment shortcut uses the right comment mark for each. Other files, such as `.md` or `.txt`, open as plain text.
 - Typing an opening bracket or quote adds the closing one for you. With text selected, typing `*`, `_`, `` ` ``, `$`, `(` and similar wraps the selection instead of replacing it.
-- Mistakes are underlined, and the error bar under the toolbar tells you what went wrong and on which line.
+- Mistakes are underlined, and the error bar along the bottom of the preview tells you what went wrong and, where possible, on which line. Click it to go to the mistake, or open its details to see every error, the code it is in, and hints from Typst.
 - Smart features such as jumping to where something is defined, renaming and formatting are available to owners and editors.
 - Type `@` to pick a label or a citation key from your bibliography files. In projects this works in every file and includes labels and entries from the whole project.
 
@@ -39,11 +39,23 @@ The **View** button in the top bar chooses what the editor shows:
 |---|---|
 | Editor and preview | The text and the preview side by side. |
 | Editor only | Just the text, with the full width to write in. |
-| Preview only | Just the pages, for reading or checking the layout. |
+| Preview only | Just the pages. Owners and editors can also type straight into them, see [Typing in the preview](#typing-in-the-preview). |
 
 In **Editor and preview**, drag the line between the two to give either side more room, or double-click it to split them evenly again. With the line focused, the left and right arrow keys move it too.
 
-In a Typst file, the editor and preview follow each other. Click in the text and the preview scrolls to that spot, marking it briefly. Click the preview and the cursor moves to the text it came from; in a project, its file opens first. Typing does not move the preview, and while the preview is out of date or the document has an error, clicks do nothing until it catches up.
+In a Typst file, the editor and preview follow each other. Click in the text and the preview scrolls to that spot, marking it briefly. Click the preview and the cursor moves to the text it came from; in a project, its file opens first. Typing does not move the preview. While the document has an error, clicks use the last version that compiled.
+
+### Typing in the preview
+
+In **Preview only**, owners and editors of a Typst document or project can edit without the code editor. You can turn this off with **Type in the preview** in [your settings](settings.md#editor).
+
+1. Click a word on a page. A blinking cursor appears there.
+2. Type, delete or use the arrow keys as usual. Undo, formatting shortcuts and live collaboration work the same as in the editor. The page updates as you type.
+3. Text that comes from code, such as a loop, an imported file or a computed value, cannot be typed over. Clicking it opens a small source window at that spot instead, so you can change the code.
+
+If an edit causes an error, the pages keep showing the last version that worked, the cursor turns red, and an error bar appears along the bottom of the preview. Click the error to open the source window at the error and fix it there. Press ++escape++ or the close button to close the source window.
+
+Suggestions while typing, hover help and go to definition only run while the code editor or the source window is open.
 
 Your choice and the split are remembered in your browser. Viewers only ever see the preview.
 

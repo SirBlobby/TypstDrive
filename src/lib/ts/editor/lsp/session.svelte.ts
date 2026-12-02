@@ -4,8 +4,6 @@ import { writable } from 'svelte/store';
 import { typstLspExtensions } from './extensions';
 import { YjsWorkspace, languageIdFor, type TrackedText } from './workspace';
 
-type Diagnostic = { message: string; range?: { start?: { line?: number } } };
-
 export type LspSessionOptions = {
 	path: string;
 	files: () => Iterable<TrackedText>;
@@ -28,12 +26,9 @@ export const activeLspSession = writable<LspSession | null>(null);
 
 export class LspSession {
 	client = $state.raw<LSPClient | null>(null);
-	skipDiagnostic: ((diagnostic: Diagnostic) => boolean) | null = null;
-
 	private workspace: YjsWorkspace | null = null;
 	private socket: WebSocket | null = null;
 	private handlers: ((message: string) => void)[] = [];
-	private lastDiagnostics = new Map<string, string>();
 	private syncTimer: ReturnType<typeof setTimeout> | undefined;
 	private retryTimer: ReturnType<typeof setTimeout> | undefined;
 	private idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -98,7 +93,6 @@ export class LspSession {
 		this.workspace?.dispose();
 		this.workspace = null;
 		this.handlers = [];
-		this.lastDiagnostics.clear();
 		this.client = null;
 	}
 
@@ -118,7 +112,6 @@ export class LspSession {
 			if (message.type === 'init') this.start(message.rootUri);
 			return;
 		}
-		if (message.method === 'textDocument/publishDiagnostics' && !this.keepDiagnostics(message.params)) return;
 		if (Array.isArray(message.result)) message.result = message.result.map(asLocation);
 		const forwarded = JSON.stringify(message);
 		for (const handler of this.handlers) handler(forwarded);
@@ -146,16 +139,6 @@ export class LspSession {
 	private scheduleSync() {
 		clearTimeout(this.syncTimer);
 		this.syncTimer = setTimeout(() => this.client?.sync(), BACKGROUND_SYNC_MS);
-	}
-
-	private keepDiagnostics(params: { uri: string; version?: number; diagnostics: Diagnostic[] }) {
-		params.diagnostics = params.diagnostics.filter(
-			(diagnostic) => !diagnostic.message.toLowerCase().includes('unknown font family') && !this.skipDiagnostic?.(diagnostic)
-		);
-		const snapshot = `${params.version ?? ''}:${JSON.stringify(params.diagnostics)}`;
-		if (this.lastDiagnostics.get(params.uri) === snapshot) return false;
-		this.lastDiagnostics.set(params.uri, snapshot);
-		return true;
 	}
 
 	private onVisibilityChange = () => {

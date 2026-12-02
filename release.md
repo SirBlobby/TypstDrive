@@ -1,66 +1,48 @@
+## Before you update
+
+- Back up first. The database is upgraded to version 28 when the server starts.
+- Packages are now imported as `@username/name:version`. Imports that start with `@typstdrive` keep working for packages published before this release.
+- The `/api/packages/{name}` addresses used by the web app now take the package's ID instead of its name.
+- The live preview uses a WebSocket. A reverse proxy that already passes live editing through needs no change.
+
 ## Updates
 
-- Highlighted Typst code with the Lezer parser from codemirror-lang-typst, so function calls such as tables are colored (259df2d, 749c110)
-- Sped up previews: Typst's cache stays warm between compiles, pages export in parallel, and only pages the browser does not already have are sent (f81938b, c0a2c87)
-- Kept the last preview on disk so it shows at once after a restart, and warmed up recently edited documents on start (9a1a09e)
-- Kept the last preview in the browser, so a reopened project downloads only the pages that changed (4a71d30)
-- Ran one preview compile at a time, with a follow-up queue, in projects and documents (f37a38c, 9a67ccf)
-- Loaded only the packages a document imports, and let documents use published packages (50db525)
-- Limited how many Typst compiles run at once and for each user, and timed out long ones (935358c)
-- Cached files that documents load from web addresses, with a limit per compile (ffc4eac)
-- Cached binary project files between compiles (bdfc2c2)
-- Timed out pandoc conversions and limited how many run at once (d2e507a)
-- Applied the API rate limit per account as well as per key, and wrote API usage counts in batches (329322c, 9962026)
-- Logged internal errors on the server and returned a generic message to clients (9924e4d)
-- Made the upload size limit configurable with `UPLOAD_MAX_MB` (6147f6d)
-- Bundled the icons with the app instead of fetching them from Iconify (4734ac8)
-- Sanitized preview SVG with a DOM parser (7127bae)
-- Loaded CodeMirror, charts, image cropping and theme YAML only on the pages that need them (eb26bf1, 4f620fb)
-- Paused comment and suggestion polling in hidden tabs (fa7fabb)
-- Redesigned the error page with a message and actions for each status (3bc3ede)
-- Showed which environment variables use their default value on the Server page (63f14d8, 7b109ec)
-- Renamed public PDF links to public links, with separate PDF, slides and speaker view formats (8cb547b)
-- Replaced admin-set passwords with one-time temporary passwords that users must change at their first sign-in (1cab466)
-- Required two-factor authentication before administrators can create, change or remove users (1cab466)
-- Read Docker Compose settings only from the `.env` file, with every option listed in `example.env` (f867004)
-- Widened the Share dialog, and tracked `bun.lock` and `Cargo.lock` for repeatable builds (30ccaa3)
-- Re-rendered only the preview pages that changed, lowered the browser preview cache size and skipped preview hashing while a document is warm (1c4acde, 865a902, 30ec5c9)
-- Removed unused WebAssembly setup and overrode a vulnerable selector parser package (fc9af00)
-- Published a `dev` Docker image for every push to the `dev` branch (b576194)
-- Replaced the code comment check in CI with an emoji-only check, and removed Dependabot (1d351c3, 2b9b7ad)
-- Grouped related server modules into folders (9247d55)
-- Grouped the frontend code by feature and updated packages, including patched lettre, cookie and sqlx releases (04cd16f, bbb1cef, cf19130)
+- Replaced preview requests with a live preview over WebSockets that sends only the pages that changed (7db1967)
+- Moved the error bar below the preview, full width, with the code, line and hints for every error (0a84ae5)
+- Redesigned team settings with sections, role icons and an overview of storage and content (21dbf5a)
+- Gave every person and team their own lowercase package name space, fixed at their first publish (0adb49e)
+- Made usernames unique regardless of capital letters, and reserved `preview`, `local`, `typstdrive` and `template` (0adb49e)
+- Rebuilt all emails on one design that follows a theme in light and dark mode (5709d23)
+- Logged object storage listing failures that were silent before (c4714fb)
+- Removed the preview update delay setting, which the live preview no longer needs (7db1967)
+- Updated web packages and the documentation (bc36233, df23321)
 
 ## Additions
 
-- Two-factor authentication with an authenticator app or email codes, with backup codes (1cab466)
-- `TWO_FACTOR_RESET_EMAIL` to turn off two-factor for an account that lost its authenticator (1cab466)
-- Public slides at `/slides/name` and a password-protected speaker view with notes at `/slides/name/speaker` (8cb547b)
-- Admin switches for public PDFs, slides and speaker views, with separate view counts (8cb547b)
-- Editor tabs in projects that keep each file's cursor and scroll position (83ddb83)
-- tinymist completion and go-to-definition in projects, including labels and citation keys after `@` (c452467)
-- Preview in a separate window (d1b108d)
-- Version history for projects: whole-project snapshots saved automatically and with Save Version or Ctrl+S / Cmd+S, a History page with the changes in each file, and restore (077dc0e, 568c4d4)
-- Markdown files in projects with highlighting, a toolbar, and a live preview that shows project images, plus a toolbar for plain files (938fc95, 62b67f4)
-- Sandstone theme (075e16e)
-- Admin settings for password length, temporary password lifetime and allowed two-factor methods (ccadd9c)
-- Editor settings for word wrap, indent size, closing brackets and quotes, tabs (on or off, reopen, limit), preview sync and preview update delay (db874b0)
-- Admin settings for project versions (limit, automatic versions, largest file) and editor suggestions (on or off, session limits) (23509e3)
-- API endpoints `GET /v1/me`, `/v1/storage` and `/v1/usage` for the key's account, storage and usage (b133fb8)
-- Discord link in the README and documentation (013d4e8)
-- Settings for compile limits, caches, warm-up and language server sessions, listed in the settings reference (935358c, 9a1a09e, 1ae9558)
+- Git sync over SSH with a key for each person and confirmed server keys (#45) (2a5a02b)
+- Typing straight into the pages in preview-only mode (7db1967)
+- Projects from ZIP archives, and dragging files and folders in the file tree (265faa5)
+- Templates published on the server in New from template, with a filter and a TypstDrive tag (#46) (5145a4a)
+- Search filters for type, extension, state, role, date and size (c719ae2)
+- Team icons, colors, descriptions and a default role for new members (21dbf5a)
+- Email theme setting with a preview of every email (5709d23)
+- Admin settings for live preview and ZIP import limits (7db1967, 265faa5)
+- Editor settings for typing in the preview and the error bar (7db1967)
+- `PREVIEW_MAX_CONNECTIONS_PER_USER` and `PREVIEW_MAX_CONNECTIONS_PER_ADDRESS` (7db1967)
 
 ## Fixes
 
-- Fixed documents not compiling when they import a published package (50db525)
-- Fixed public PDF links compiling once per request when several arrive together (be19762)
-- Fixed an older preview replacing a newer one in the document editor (9a67ccf)
-- Fixed the saved team workspace staying selected after signing out (3eefc8e)
-- Removed stored previews of deleted documents and projects (3a85688)
-- Checked the origin of WebSocket connections, guarded DOI redirects, grouped IPv6 lockouts and made desktop link codes fully random (5178115)
-- Fixed changes that only delete text not being saved (#40) (4504289)
-- Fixed re-uploads, version restores and citation updates being overwritten by an open editor (60a8328)
-- Fixed "package not found" in the editor for `@typstdrive` packages imported after the editor opened (8291972)
-- Compiled the first preview only once the open files have synced (74a956a)
+- Fixed permanently deleted and replaced files staying in the S3 bucket (c4714fb)
+- Removed leftover Git caches, ownership offers and previews of deleted items (c4714fb)
+- Fixed publishing packages from a team's project (0adb49e)
+- Fixed packages being published incomplete when saving a file failed (0adb49e)
+- Fixed Git over SSH in team spaces (ffc48e2)
+- Ended live connections when someone signs out or loses access (eb5d262)
+- Expired desktop devices after 90 days without use, hid version history from viewers, and stopped `OIDC_<NAME>_TRUST_EMAIL` from matching existing accounts (acb0200)
+- Blocked private IPv4 addresses written as IPv6, and images from other websites in Markdown previews (eb5d262, acb0200)
 
-**Full Changelog**: https://github.com/SirBlobby/TypstDrive/compare/2.3.1...2.3.2
+## Thanks
+
+Thanks to @oskardotglobal for Git over SSH and the server templates idea, and to @h4ckua11 for the ZIP import and live preview work in #44.
+
+**Full Changelog**: https://github.com/SirBlobby/TypstDrive/compare/2.3.2...2.3.3

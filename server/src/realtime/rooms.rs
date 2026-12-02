@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use tokio::sync::RwLock;
 use yrs::sync::Awareness;
+use yrs::Subscription;
 use yrs_axum::broadcast::BroadcastGroup;
 
 use crate::AppState;
@@ -10,6 +11,7 @@ use crate::AppState;
 pub struct LiveRoom {
     pub broadcast: Arc<BroadcastGroup>,
     connections: usize,
+    _preview_updates: Option<Subscription>,
 }
 
 pub type LiveRooms = HashMap<String, LiveRoom>;
@@ -37,7 +39,8 @@ pub async fn join_or_create(
         return (room.broadcast.clone(), false);
     }
     let broadcast = Arc::new(BroadcastGroup::new(awareness.clone(), 10).await);
-    rooms.insert(room_id.to_string(), LiveRoom { broadcast: broadcast.clone(), connections: 1 });
+    let preview_updates = crate::compile::live::changes::watch_room(awareness.read().await.doc(), room_id);
+    rooms.insert(room_id.to_string(), LiveRoom { broadcast: broadcast.clone(), connections: 1, _preview_updates: preview_updates });
     crate::realtime::live_documents::register(state, room_id, awareness).await;
     (broadcast, true)
 }

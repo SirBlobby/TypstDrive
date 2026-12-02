@@ -5,6 +5,7 @@
     import SettingsHeader from '#lib/components/settings/SettingsHeader.svelte';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
     import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
+    import SshKeyCard from '#lib/components/settings/sections/SshKeyCard.svelte';
     import {
         connectGitAccount,
         deleteGitAccount,
@@ -82,9 +83,14 @@
 {#if !policy}
     <p class="flex items-center gap-2 text-sm text-[var(--color-ink-muted)]"><Icon icon="mdi:loading" class="animate-spin" /> Loading...</p>
 {:else if !policy.enabled}
-    <p class="text-sm text-[var(--color-ink-muted)]">An administrator has turned off Git sync on this server.</p>
+    <div class="flex flex-col gap-6">
+        <p class="text-sm text-[var(--color-ink-muted)]">An administrator has turned off Git sync on this server.</p>
+        <SshKeyCard sshEnabled={false} />
+    </div>
 {:else}
     <div class="flex flex-col gap-6">
+        <SshKeyCard sshEnabled={policy?.ssh_enabled ?? false} />
+
         <SettingsCard title="Saved accounts" description="Projects linked with a saved account keep using it. Replacing a token here updates them all.">
             {#if accounts.length === 0}
                 <p class="px-5 py-4 text-sm text-[var(--color-ink-muted)]">No accounts saved yet.</p>

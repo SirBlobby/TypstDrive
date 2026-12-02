@@ -16,6 +16,17 @@ pub const TABLES: &[Table] = &[
         constraints: &["UNIQUE (user_id, provider, base_url)"],
     },
     Table {
+        name: "ssh_keys",
+        columns: &[
+            required_reference("user_id", "users", "TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE"),
+            plain("public_key", "TEXT NOT NULL"),
+            plain("fingerprint", "TEXT NOT NULL"),
+            plain("private_key_sealed", "TEXT NOT NULL"),
+            created_at("created_at"),
+        ],
+        constraints: &[],
+    },
+    Table {
         name: "git_links",
         columns: &[
             required_reference("project_id", "projects", "TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE"),
@@ -27,6 +38,8 @@ pub const TABLES: &[Table] = &[
             plain("username", "TEXT"),
             plain("token_sealed", "TEXT"),
             optional_reference("account_id", "git_accounts", "TEXT REFERENCES git_accounts(id) ON DELETE SET NULL"),
+            plain("host_key", "TEXT"),
+            optional_reference("ssh_key_user_id", "users", "TEXT REFERENCES users(id) ON DELETE SET NULL"),
             plain("excluded_paths", "TEXT"),
             plain("base_commit", "TEXT"),
             plain("last_synced_at", "TEXT"),

@@ -3,16 +3,22 @@
 	import { documentZoomStore } from '../ts/store';
 	import { safeSvg } from '#lib/ts/preview/safe-svg';
 	import { untrack } from 'svelte';
-	import type { PagePoint } from '#lib/ts/preview/typst-api';
+	import type { Caret, PagePoint } from '#lib/ts/preview/typst-api';
 
 	let {
 		svgs = [],
 		jumpTo = null,
-		onPageClick
+		caret = null,
+		caretWarning = false,
+		onPageClick,
+		onVisiblePages
 	}: {
 		svgs?: string[];
 		jumpTo?: (PagePoint & { seq: number }) | null;
+		caret?: Caret | null;
+		caretWarning?: boolean;
 		onPageClick?: (point: PagePoint) => void;
+		onVisiblePages?: (pages: number[]) => void;
 	} = $props();
 
 	const PX_PER_UNIT: Record<string, number> = { pt: 96 / 72, px: 1, '': 1 };
@@ -77,6 +83,26 @@
 		markerTimer = setTimeout(() => (marker = null), MARKER_MS);
 	}
 
+	$effect(() => {
+		const count = pages.length;
+		if (!onVisiblePages || !viewport || count === 0) return;
+		const report = onVisiblePages;
+		const visible = new Set<number>();
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					const page = Number((entry.target as HTMLElement).dataset.page);
+					if (entry.isIntersecting) visible.add(page);
+					else visible.delete(page);
+				}
+				report([...visible].sort((first, second) => first - second));
+			},
+			{ root: viewport, rootMargin: '50% 0px' }
+		);
+		for (const element of viewport.querySelectorAll<HTMLElement>('[data-page]')) observer.observe(element);
+		return () => observer.disconnect();
+	});
+
 	function pageClick(event: MouseEvent, page: number) {
 		if (!onPageClick || !window.getSelection()?.isCollapsed) return;
 		if ((event.target as Element).closest('a')) return;
@@ -85,7 +111,7 @@
 	}
 </script>
 
-<div bind:this={viewport} class="relative h-full w-full overflow-auto bg-transparent py-8 px-4 flex flex-col items-center gap-8">
+<div bind:this={viewport} class="relative h-full min-h-0 w-full overflow-auto bg-transparent py-8 px-4 flex flex-col items-center gap-8">
 	<div class="flex flex-col items-center gap-8 transition-transform duration-200" style="transform: scale({$documentZoomStore / 100}); transform-origin: top center; {columnWidth}">
 		{#if pages.length > 0}
 			{#each pages as page, i (page.key)}
@@ -98,6 +124,13 @@
 					style={page.size ? `width: ${page.size.width}px; aspect-ratio: ${page.size.width} / ${page.size.height};` : ''}
 				>
 					{@html page.svg}
+					{#if caret?.page === i + 1}
+						<span
+							class="typing-caret"
+							class:warning={caretWarning}
+							style="left: {caret.x * 100}%; top: {caret.y * 100}%; height: {caret.height * 100}%;"
+						></span>
+					{/if}
 					{#if marker?.page === i + 1}
 						{#key marker.seq}
 							<span class="jump-marker" style="left: {marker.x * 100}%; top: {marker.y * 100}%;"></span>
@@ -116,6 +149,25 @@
 <style>
 	.preview-container.sized {
 		content-visibility: auto;
+	}
+
+	.typing-caret {
+		position: absolute;
+		width: 2px;
+		margin-left: -1px;
+		background: var(--color-accent);
+		pointer-events: none;
+		animation: typing-caret 1s step-end infinite;
+	}
+
+	.typing-caret.warning {
+		background: var(--color-danger);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 30%, transparent);
+		animation: none;
+	}
+
+	@keyframes typing-caret {
+		50% { opacity: 0; }
 	}
 
 	.jump-marker {

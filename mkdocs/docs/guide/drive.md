@@ -19,13 +19,20 @@ Type in the search bar to filter what you are looking at by name. Add filters to
 | Filter | Values | What it finds |
 |---|---|---|
 | `doc:` | Any phrase | Documents whose text contains the phrase. Press ++enter++ to search, since the phrase can contain spaces. |
-| `type:` | `document`, `typst`, `latex`, `project`, `folder`, `file`, `image`, `pdf`, `font` | Items of that kind. |
-| `is:` | `starred`, `shared` | Starred documents and projects, or items shared with you. |
+| `type:` | `document`, `typst`, `latex`, `project`, `folder`, `file`, `image`, `pdf`, `font`, `other` | Items of that kind. `other` is any uploaded file that is not an image, PDF or font. |
+| `ext:` | An extension such as `csv` | Uploaded files with that extension. `typ` and `tex` find Typst and LaTeX documents. |
+| `is:` | `starred`, `shared`, `owned`, `public` | Starred documents and projects, items shared with you, your own items, or documents and projects anyone with the link can open. |
+| `role:` | `editor`, `suggester`, `viewer` | Items shared with you in that role. |
+| `modified:` | `today`, `week`, `month`, `year` | Items changed today, or in the last 7, 30 or 365 days. |
+| `on:` | A date such as `2026-01-31` | Items last changed on that day. |
 | `before:` | A date such as `2026-01-31` | Items last changed before that day. |
 | `after:` | A date such as `2026-01-31` | Items last changed after that day. |
+| `larger:` | A size such as `500kb` or `5mb` | Items bigger than that. Folders have no size, so they are left out. |
+| `smaller:` | A size such as `500kb` or `5mb` | Items smaller than that. |
 
 - Each filter can be used once. Adding the same filter again replaces it.
 - Press ++backspace++ in an empty search bar to remove the last chip, click the **x** on a chip to remove it, or click the **x** at the end to clear everything.
+- Dates use UTC, so a change made around midnight can count as the day before or after.
 - Filters and names combine, so `type:latex after:2026-01-01 thesis` finds LaTeX documents changed this year with "thesis" in the name.
 
 ### Searching inside documents
@@ -101,6 +108,7 @@ Deleting a document, project, folder or file moves it to the **Trash** in the si
 - **Delete forever** removes one item for good, and **Empty trash** removes everything.
 - Each item shows when it was deleted, by whom, and how many days are left. Items are deleted for good after 30 days, or whatever your administrator chose.
 - Items in the trash still count toward your storage until they are gone.
+- Files you uploaded into a document stay in your drive when the document is deleted. Delete them separately if you no longer need them.
 
 Team spaces have their own trash, shown while you are working in the team. Viewers can look but not restore or delete. Items deleted from Typst Desktop go to the trash too.
 
@@ -125,5 +133,7 @@ Download a folder or project as a ZIP file from its download button. To get a fi
 Choose **New → Import** to turn a Word (`.docx`), LaTeX (`.tex`), Markdown (`.md`) or web page (`.html`) file into a Typst document. The result usually needs a little tidying, but saves a lot of retyping.
 
 To keep a `.tex` file as LaTeX instead of converting it, use **Upload**.
+
+Choose **New → From ZIP** to create a project from a `.zip` archive. See [Projects](projects.md#importing-a-project-from-a-zip-archive).
 
 Choose **New → From Git** to create a project from a folder in a Git repository and keep it in sync. See [Git sync](git.md).

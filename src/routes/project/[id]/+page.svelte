@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { brandingStore } from '#lib/ts/themes/branding';
 	import { onMount, untrack } from 'svelte';
+	import { get } from 'svelte/store';
 	import { page } from '$app/state';
 	import Editor from '#lib/components/Editor.svelte';
 	import Preview from '#lib/components/Preview.svelte';
@@ -15,9 +16,9 @@
 	import ProjectToolbar from '#lib/components/project/ProjectToolbar.svelte';
 	import PublishPackageModal from '#lib/components/PublishPackageModal.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
-	import { compileProject, assemblePages, syncClick, syncCursor, type PagePoint } from '#lib/ts/preview/typst-api';
+	import type { Diagnostic, PagePoint } from '#lib/ts/preview/typst-api';
+	import { locateError } from '#lib/ts/preview/error-location';
 	import { cursorClickSync, revealOffset } from '#lib/ts/editor/preview-sync';
-	import type { Diagnostic } from '#lib/ts/preview/typst-api';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
 	import SlashCommandPalette from '#lib/components/editor/SlashCommandPalette.svelte';
 	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
@@ -34,13 +35,15 @@
 	import { layoutModeStore, previewVisibleStore, previewWindowStore, splitRatioStore } from '#lib/ts/preview/mode';
 	import PreviewWindowHost from '#lib/components/editor/PreviewWindowHost.svelte';
 	import SplitDivider from '#lib/components/editor/SplitDivider.svelte';
+	import SourcePopupHeader from '#lib/components/editor/SourcePopupHeader.svelte';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import { isPlaceholder, placeholderPath, type ProjectFile } from '#lib/ts/drive/project-tree';
-	import { setProject, openFile, getOpenFile, closeFile, renameOpenFile, getAllText, openFiles, cleanupProject, presenceSources, setActiveFile, whenSynced } from '#lib/ts/collab/yjs-project';
+	import { setProject, openFile, getOpenFile, closeFile, renameOpenFile, getAllText, openFiles, cleanupProject, presenceSources, setActiveFile } from '#lib/ts/collab/yjs-project';
 	import { createFollowController } from '#lib/ts/collab/follow';
 	import { filePresenceStore } from '#lib/ts/collab/presence';
 	import { userStore } from '#lib/ts/account/auth';
-	import { loadCachedPreview, saveCachedPreview } from '#lib/ts/preview/cache';
+	import { LivePreview } from '#lib/ts/preview/live/live-preview.svelte';
+	import { CODE_TEXT_MESSAGE, PreviewTyping, caretFollower, hiddenSourceClass, sourcePopupClass } from '#lib/ts/preview/live/preview-typing.svelte';
 	import { LspSession } from '#lib/ts/editor/lsp/session.svelte';
 	import EditorTabs from '#lib/components/project/EditorTabs.svelte';
 	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
@@ -57,47 +60,22 @@
 	let activeFileId = $state('');
 	let previewFileId = $state('');
 	let openTabs = $state<string[]>([]);
-	let svgs = $state<string[]>([]);
-	let pageHashes: string[] = [];
-	let heldSvgs: string[] = [];
-	let errors = $state<Diagnostic[]>([]);
+	let live = $state.raw<LivePreview | null>(null);
+	let svgs = $derived(live?.svgs ?? []);
+	let errors = $derived(live?.errors ?? []);
+	let draftsActive = $state(false);
 	let showPublish = $state(false);
 	let ready = $state(false);
-	let timeoutId: number | undefined;
-	let lastCompiledSources: string | null = null;
-	let sourcesReady = false;
-	const SYNC_WAIT_MS = 8000;
 
 	const viewerId = $userStore?.id ?? null;
-	let cacheSaveTimer: number | undefined;
-	const CACHE_SAVE_DELAY_MS = 2000;
-
-	function scheduleCacheSave() {
-		if (!viewerId) return;
-		if (cacheSaveTimer) clearTimeout(cacheSaveTimer);
-		cacheSaveTimer = window.setTimeout(saveCache, CACHE_SAVE_DELAY_MS);
-	}
-
-	function saveCache() {
-		if (cacheSaveTimer) clearTimeout(cacheSaveTimer);
-		cacheSaveTimer = undefined;
-		if (!viewerId || $userStore?.id !== viewerId || pageHashes.length === 0) return;
-		saveCachedPreview(viewerId, projectId, { svgs: heldSvgs, hashes: pageHashes });
-	}
-
-	function saveCacheWhenHidden() {
-		if (document.visibilityState === 'hidden' && cacheSaveTimer) saveCache();
-	}
 
 	let readOnly = $derived(role === 'viewer');
 	let canEdit = $derived(role === 'owner' || role === 'editor');
-	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor)];
-	let lastCompiledFiles: Record<string, string> | null = null;
+	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
 	let pendingSelection = $state<{ path: string; offset: number } | null>(null);
 	let showPreview = $derived($previewVisibleStore || readOnly);
 	let previewPoppedOut = $derived($previewWindowStore && !readOnly);
-	let compilePreview = $derived(showPreview || previewPoppedOut);
 	let previewFile = $derived(files.find((f) => f.id === previewFileId));
 	let assetBesidePreview = $derived(!!previewFile && (readOnly || $layoutModeStore === 'preview'));
 	let editorWidthClass = $derived(
@@ -112,11 +90,24 @@
 	let activeEntry = $derived(activeFileId ? getOpenFile(activeFileId) : undefined);
 	let activePath = $derived(files.find((f) => f.id === activeFileId)?.path ?? '');
 	let markdownEntry = $derived(!previewFile && ready && activeEntry && isMarkdownPath(activePath) ? activeEntry : null);
+	let typingInPreview = $derived($editorSettingsStore.typeInPreview && $layoutModeStore === 'preview' && canEdit && ready && !previewFile && !markdownEntry && entrypoint.endsWith('.typ'));
+	let canOpenErrors = $derived(!readOnly && (typingInPreview || $layoutModeStore !== 'preview'));
+	const typing = new PreviewTyping(
+		() => live,
+		() => {
+			const view = get(editorViewStore);
+			return view ? { view, path: activePath } : null;
+		}
+	);
+	let codeVisible = $derived(!typingInPreview || typing.popup !== null);
+	let editorContainerClass = $derived(
+		typingInPreview ? (typing.popup ? sourcePopupClass : hiddenSourceClass) : `flex flex-col min-h-0 ${editorWidthClass}`
+	);
 	let lspSession = $state.raw<LspSession | null>(null);
 	let lspTree = $derived(files.map((f) => (f.kind === 'text' ? `${f.id}:${f.path}` : `${f.id}:${f.path}:${f.updated_at ?? ''}`)).join('|'));
 
 	$effect(() => {
-		if (!ready || !canEdit || !entrypoint.endsWith('.typ') || !$lspEnabledStore) return;
+		if (!ready || !canEdit || !entrypoint.endsWith('.typ') || !$lspEnabledStore || !codeVisible) return;
 		void lspTree;
 		const session = untrack(
 			() =>
@@ -130,7 +121,10 @@
 				})
 		);
 		lspSession = session;
-		return () => session.close();
+		return () => {
+			session.close();
+			lspSession = null;
+		};
 	});
 
 	function markdownImageUrl(href: string) {
@@ -139,84 +133,49 @@
 		return file ? projectFileUrl(projectId, file) : null;
 	}
 
-	function scheduleCompile() {
-		if (timeoutId) clearTimeout(timeoutId);
-		timeoutId = window.setTimeout(triggerCompile, $editorSettingsStore.previewDelayMs);
+	function followCaret(edited: boolean) {
+		if (typingInPreview) typing.followCursor(edited);
 	}
 
 	function recompileAfterFileChange() {
-		lastCompiledSources = null;
-		scheduleCompile();
+		live?.refresh();
 	}
 
-	function previewSources() {
-		const sources: Record<string, string> = {};
-		for (const entry of openFiles()) {
-			if (!entry.provider.synced) continue;
-			const source = { doc: entry.doc, text: entry.text, awareness: entry.provider.awareness };
-			sources[entry.path] = previewText(source, entry.fileId, entry.fileId === activeFileId);
+	function updateDrafts() {
+		if (!live || !canEdit) return;
+		const drafts: Record<string, string> = {};
+		if ($suggestingModeStore || $slashSessionStore?.trigger === 'typed') {
+			for (const entry of openFiles()) {
+				if (!entry.provider.synced) continue;
+				const source = { doc: entry.doc, text: entry.text, awareness: entry.provider.awareness };
+				const preview = previewText(source, entry.fileId, entry.fileId === activeFileId);
+				if (preview !== entry.text.toString()) drafts[entry.path] = preview;
+			}
 		}
-		return sources;
+		draftsActive = Object.keys(drafts).length > 0;
+		live.setDrafts(draftsActive ? drafts : null);
 	}
 
-	let compileInFlight = false;
-	let compileQueued = false;
-	let queuedBeforeSync = false;
+	$effect(() => {
+		const preview = untrack(() => new LivePreview({ kind: 'project', id: projectId }, viewerId));
+		live = preview;
+		return () => {
+			preview.close();
+			live = null;
+		};
+	});
 
-	function triggerCompile(beforeSync = false) {
-		if (!compilePreview || (!sourcesReady && !beforeSync)) return;
-		if (compileInFlight) {
-			compileQueued = true;
-			queuedBeforeSync ||= beforeSync;
-			return;
-		}
-		const sources = previewSources();
-		const fingerprint = JSON.stringify(sources);
-		if (fingerprint === lastCompiledSources) return;
-		lastCompiledSources = fingerprint;
-		const matchesEditor = fingerprint === JSON.stringify(getAllText());
-		const held = new Map(pageHashes.map((hash, i) => [hash, heldSvgs[i]]));
-		compileInFlight = true;
-		compileProject(projectId, sources, [...held.keys()])
-			.then((res) => {
-				if (res.stats) $documentStatsStore = res.stats;
-				if (res.svgs) {
-					pageHashes.forEach((hash, i) => held.set(hash, heldSvgs[i]));
-					const pages = assemblePages(res, held);
-					if (!pages) {
-						pageHashes = [];
-						heldSvgs = [];
-						lastCompiledSources = null;
-						compileQueued = true;
-						queuedBeforeSync = true;
-						return;
-					}
-					svgs = pages.svgs;
-					heldSvgs = pages.svgs;
-					pageHashes = pages.hashes;
-					lastCompiledFiles = sources;
-					$speakerNotesStore = res.notes ?? [];
-					scheduleCacheSave();
-					errors = [];
-					$editorErrors = [];
-				} else if (res.errors) {
-					errors = res.errors;
-					$editorErrors = matchesEditor ? res.errors.filter((error) => !error.file || error.file === activePath) : [];
-				}
-			})
-			.catch(() => {
-				lastCompiledSources = null;
-				errors = [{ message: 'Network or server error compiling project.', severity: 'error' }];
-			})
-			.finally(() => {
-				compileInFlight = false;
-				if (!compileQueued) return;
-				const again = queuedBeforeSync;
-				compileQueued = false;
-				queuedBeforeSync = false;
-				triggerCompile(again);
-			});
-	}
+	$effect(() => {
+		if (!live) return;
+		const path = activePath;
+		$editorErrors = draftsActive ? [] : live.errors.filter((error) => !error.file || error.file === path);
+		if (live.stats) $documentStatsStore = live.stats;
+		$speakerNotesStore = live.notes;
+	});
+
+	$effect(() => {
+		if (!typingInPreview) untrack(() => typing.reset());
+	});
 
 	$effect(() => {
 		if (ready) shareEditingMode(readOnly ? 'viewing' : $suggestingModeStore ? 'suggesting' : 'editing');
@@ -228,13 +187,8 @@
 		$remoteDraftsChangedStore;
 		$slashSessionStore;
 		$suggestingModeStore;
-		untrack(() => {
-			if (ready) scheduleCompile();
-		});
-	});
-
-	$effect(() => {
-		if (compilePreview && ready) triggerCompile();
+		void live;
+		untrack(updateDrafts);
 	});
 
 	async function loadFiles(): Promise<boolean> {
@@ -245,7 +199,7 @@
 		for (const f of files) {
 			if (f.kind === 'text' && !isPlaceholder(f.path)) {
 				const entry = openFile(f.id, f.path);
-				entry.text.observe(scheduleCompile);
+				entry.text.observe(updateDrafts);
 			}
 		}
 
@@ -259,29 +213,37 @@
 		return true;
 	}
 
-	function syncInput() {
-		if (!$editorSettingsStore.previewSync || !compilePreview || !lastCompiledFiles) return null;
-		if (JSON.stringify(getAllText()) !== JSON.stringify(lastCompiledFiles)) return null;
-		return { project_id: projectId, files: lastCompiledFiles };
-	}
-
 	async function syncPreviewToCursor(offset: number) {
-		const input = activePath.endsWith('.typ') ? syncInput() : null;
-		if (!input) return;
-		const [position] = await syncCursor(input, activePath, offset);
+		if (!$editorSettingsStore.previewSync || !live || typingInPreview || !activePath.endsWith('.typ')) return;
+		const [position] = await live.jump(activePath, offset);
 		if (position) jumpTo = { ...position, seq: (jumpTo?.seq ?? 0) + 1 };
 	}
 
+	function revealInFile(path: string, offset: number) {
+		const file = files.find((f) => f.path === path);
+		if (!file) return;
+		pendingSelection = { path, offset };
+		selectFile(file);
+	}
+
 	async function syncCursorToPreview(point: PagePoint) {
-		const input = syncInput();
-		if (!input) return;
-		const target = await syncClick(input, point);
+		if (!live || (!typingInPreview && !$editorSettingsStore.previewSync)) return;
+		const target = await live.click(point);
 		if (target?.kind === 'page') jumpTo = { ...target, seq: (jumpTo?.seq ?? 0) + 1 };
 		if (target?.kind !== 'source') return;
-		const file = files.find((f) => f.path === target.path);
-		if (!file) return;
-		pendingSelection = { path: target.path, offset: target.offset };
-		selectFile(file);
+		revealInFile(target.path, target.offset);
+		if (typingInPreview && !target.editable) typing.openPopup({ reason: 'code', message: CODE_TEXT_MESSAGE });
+	}
+
+	function locateInSource(error: Diagnostic) {
+		if (draftsActive || !error.file) return null;
+		const entry = openFiles().find((candidate) => candidate.path === error.file);
+		return entry ? locateError(entry.text.toString(), error) : null;
+	}
+
+	function openError(error: Diagnostic) {
+		if (error.file && error.from != null && locateInSource(error)) revealInFile(error.file, error.from);
+		if (typingInPreview) typing.openPopup({ reason: 'error', message: error.message });
 	}
 
 	$effect(() => {
@@ -312,7 +274,7 @@
 			const file = await res.json();
 			files = [...files, file].sort((a, b) => a.path.localeCompare(b.path));
 			const entry = openFile(file.id, file.path);
-			entry.text.observe(scheduleCompile);
+			entry.text.observe(updateDrafts);
 			activeFileId = file.id;
 			previewFileId = '';
 		}
@@ -495,8 +457,6 @@
 		setProject(projectId);
 		startProjectReview();
 		const stopFollowController = createFollowController({ sources: presenceSources, activeFileId: () => activeFileId, openFile: followIntoFile });
-		const cachedPreview = viewerId ? loadCachedPreview(viewerId, projectId) : Promise.resolve(null);
-		document.addEventListener('visibilitychange', saveCacheWhenHidden);
 		fetch(`/api/projects/${projectId}`)
 			.then((r) => r.json())
 			.then((p) => {
@@ -506,26 +466,12 @@
 				suggestingModeStore.set(role === 'suggester');
 			})
 			.then(loadFiles)
-			.then(async (granted) => {
-				const cached = await cachedPreview;
-				const shown = granted && cached !== null && pageHashes.length === 0 ? cached : null;
-				if (shown) {
-					heldSvgs = shown.svgs;
-					pageHashes = shown.hashes;
-				}
+			.then(() => {
 				ready = true;
-				triggerCompile(true);
-				if (shown) setTimeout(() => { if (svgs.length === 0) svgs = shown.svgs; }, 0);
-				await Promise.all(openFiles().map((entry) => whenSynced(entry, SYNC_WAIT_MS)));
-				sourcesReady = true;
-				triggerCompile();
 			})
 			.catch((e) => console.error('Failed to load project', e));
 
 		return () => {
-			if (timeoutId) clearTimeout(timeoutId);
-			document.removeEventListener('visibilitychange', saveCacheWhenHidden);
-			if (cacheSaveTimer) saveCache();
 			stopFollowController();
 			endReviewSession();
 			cleanupProject();
@@ -580,7 +526,10 @@
 		{/if}
 
 		{#if !readOnly || previewFile}
-			<div class="flex flex-col min-h-0 {editorWidthClass}">
+			<div class={editorContainerClass}>
+				{#if typingInPreview && typing.popup}
+					<SourcePopupHeader popup={typing.popup} onClose={() => typing.closePopup()} />
+				{/if}
 				{#if !readOnly}
 					<EditorTabs tabs={tabFiles} activeId={previewFile ? '' : activeFileId} onSelect={selectFile} onClose={closeTab} />
 				{/if}
@@ -609,8 +558,15 @@
 						<MarkdownPreview text={markdownEntry.text} path={activePath} resolveImage={markdownImageUrl} />
 					{/key}
 				{:else}
-					<Preview {svgs} {jumpTo} onPageClick={syncCursorToPreview} />
-					<ErrorBanner {errors} />
+					<Preview
+						{svgs}
+						{jumpTo}
+						caret={typingInPreview ? typing.caret : null}
+						caretWarning={errors.length > 0}
+						onPageClick={syncCursorToPreview}
+						onVisiblePages={(pages) => live?.setViewport(pages)}
+					/>
+					<ErrorBanner {errors} locate={locateInSource} onOpen={canOpenErrors ? openError : undefined} openWithoutLocation={typingInPreview} />
 				{/if}
 			</div>
 		{/if}

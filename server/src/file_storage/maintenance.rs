@@ -87,8 +87,12 @@ async fn remove_orphaned_objects(state: &AppState) {
     let mut orphans = Vec::new();
     let mut listing = remote.store.list(Some(&prefix));
     while let Some(entry) = listing.next().await {
-        let Ok(object) = entry else {
-            return;
+        let object = match entry {
+            Ok(object) => object,
+            Err(error) => {
+                tracing::warn!("Could not list object storage to remove unused files: {error}");
+                return;
+            }
         };
         if object.last_modified < cutoff && !in_use.contains(&object.location.to_string()) {
             orphans.push(object.location);
@@ -96,12 +100,14 @@ async fn remove_orphaned_objects(state: &AppState) {
     }
     drop(listing);
 
+    let mut removed = 0;
     for location in &orphans {
-        if let Err(error) = remote.store.delete(location).await {
-            tracing::warn!("Could not delete unused object {location}: {error}");
+        match remote.store.delete(location).await {
+            Ok(()) => removed += 1,
+            Err(error) => tracing::warn!("Could not delete unused object {location}: {error}"),
         }
     }
-    if !orphans.is_empty() {
-        tracing::info!("Removed {} unused objects from object storage", orphans.len());
+    if removed > 0 {
+        tracing::info!("Removed {removed} unused objects from object storage");
     }
 }

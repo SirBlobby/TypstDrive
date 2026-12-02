@@ -1,6 +1,8 @@
 import { writable } from 'svelte/store';
 import { isMinimapSize, type MinimapSize } from './minimap/minimap-sizes';
 
+export type ErrorBarMode = 'compact' | 'details' | 'hidden';
+
 export interface EditorSettings {
     fontSize: number;
     fontFamily: string;
@@ -16,7 +18,8 @@ export interface EditorSettings {
     indentSize: number;
     autoCloseBrackets: boolean;
     previewSync: boolean;
-    previewDelayMs: number;
+    typeInPreview: boolean;
+    errorBar: ErrorBarMode;
 }
 
 export const MIN_FONT_SIZE = 10;
@@ -31,11 +34,10 @@ export const maxTabOptions = [
     { value: 20, label: '20 tabs' }
 ];
 
-export const previewDelayOptions = [
-    { value: 250, label: 'Fast (0.25 s)' },
-    { value: 500, label: 'Normal (0.5 s)' },
-    { value: 1000, label: 'Slow (1 s)' },
-    { value: 2000, label: 'Very slow (2 s)' }
+export const errorBarOptions: { value: ErrorBarMode; label: string }[] = [
+    { value: 'compact', label: 'One line' },
+    { value: 'details', label: 'With details' },
+    { value: 'hidden', label: 'Hidden' }
 ];
 
 export const spellCheckLanguages = [
@@ -64,7 +66,8 @@ export const defaultEditorSettings: EditorSettings = {
     indentSize: 2,
     autoCloseBrackets: true,
     previewSync: true,
-    previewDelayMs: 500
+    typeInPreview: true,
+    errorBar: 'compact'
 };
 
 const STORAGE_KEY = 'editor-settings';
@@ -85,7 +88,7 @@ function validSettings(settings: EditorSettings): EditorSettings {
         minimapSize: isMinimapSize(settings.minimapSize) ? settings.minimapSize : defaultEditorSettings.minimapSize,
         maxTabs: allowedOr(Number(settings.maxTabs), maxTabOptions.map((option) => option.value), defaultEditorSettings.maxTabs),
         indentSize: allowedOr(Number(settings.indentSize), indentSizeOptions, defaultEditorSettings.indentSize),
-        previewDelayMs: allowedOr(Number(settings.previewDelayMs), previewDelayOptions.map((option) => option.value), defaultEditorSettings.previewDelayMs)
+        errorBar: allowedOr(settings.errorBar, errorBarOptions.map((option) => option.value), defaultEditorSettings.errorBar)
     };
 }
 

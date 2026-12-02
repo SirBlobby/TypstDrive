@@ -18,9 +18,13 @@ pub enum ClusterEvent {
     RevalidateProject { project_id: String },
     RevokeUser { user_id: String },
     RevokeDevice { device_token_id: String },
+    RevokeLogin { login_session_id: String },
     DeviceNotification { user_id: String, event: DeviceEvent },
+    PreviewFilesChanged { event: DeviceEvent },
     ReloadThemes { owner_id: Option<String> },
     ReloadSettings,
+    LoginFailure { scope: String, account: String, ip_address: String, max_failures: u32, lockout_seconds: u64 },
+    LoginSuccess { scope: String, account: String },
 }
 
 type OutgoingMessage = (String, Vec<u8>);

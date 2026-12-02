@@ -9,13 +9,14 @@
     import {
         defaultEditorSettings,
         editorSettingsStore,
+        errorBarOptions,
         indentSizeOptions,
         MAX_FONT_SIZE,
         maxTabOptions,
         MIN_FONT_SIZE,
-        previewDelayOptions,
         spellCheckLanguages,
-        updateEditorSettings
+        updateEditorSettings,
+        type ErrorBarMode
     } from '#lib/ts/editor/settings';
     import { minimapSizeOptions, type MinimapSize } from '#lib/ts/editor/minimap/minimap-sizes';
 
@@ -129,14 +130,17 @@
         <SettingsRow label="Sync editor and preview" description="Clicking in the editor scrolls the preview to that spot, and clicking the preview jumps to its source.">
             <ToggleSwitch label="Sync editor and preview" checked={$editorSettingsStore.previewSync} onchange={(checked) => updateEditorSettings({ previewSync: checked })} />
         </SettingsRow>
-        <SettingsRow label="Update delay" description="How long to wait after you stop typing before the preview updates." forId="preview-delay">
+        <SettingsRow label="Type in the preview" description="In Preview only, click a word on a page and type there. Typst documents and projects you can edit.">
+            <ToggleSwitch label="Type in the preview" checked={$editorSettingsStore.typeInPreview} onchange={(checked) => updateEditorSettings({ typeInPreview: checked })} />
+        </SettingsRow>
+        <SettingsRow label="Error bar" description="How errors show below the preview. Mistakes stay underlined in the code either way." forId="error-bar">
             <select
-                id="preview-delay"
-                value={$editorSettingsStore.previewDelayMs}
-                onchange={(event) => updateEditorSettings({ previewDelayMs: Number(event.currentTarget.value) })}
+                id="error-bar"
+                value={$editorSettingsStore.errorBar}
+                onchange={(event) => updateEditorSettings({ errorBar: event.currentTarget.value as ErrorBarMode })}
                 class={inputClass}
             >
-                {#each previewDelayOptions as option (option.value)}
+                {#each errorBarOptions as option (option.value)}
                     <option value={option.value}>{option.label}</option>
                 {/each}
             </select>

@@ -19,7 +19,7 @@ If you are free to choose, start with Typst. If you need LaTeX for a submission,
 1. In your drive, choose **New document**. Pick **Typst** or **LaTeX** under **Language**.
 2. Delete the starter text and paste an example from a guide.
 3. Watch the preview on the right. In Typst it updates as you type. In LaTeX it updates a moment after you stop typing.
-4. Change things and see what happens. Mistakes show up in the error bar under the toolbar, with the line number.
+4. Change things and see what happens. Mistakes show up in the error bar along the bottom of the preview, with the line number where possible.
 
 Some examples use a picture or a data file, such as `photo.jpg` or `data.csv`. Upload any picture or file with that name through **Document files** in the toolbar first, or change the name in the example to one of your own files. See [Fonts and images](../guide/fonts-and-images.md).
 

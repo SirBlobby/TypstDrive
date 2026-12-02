@@ -60,8 +60,8 @@ function openDatabase(): Promise<IDBDatabase | null> {
 	return database;
 }
 
-function projectKey(userId: string, projectId: string) {
-	return `${userId}:${projectId}`;
+function projectKey(userId: string, itemKey: string) {
+	return `${userId}:${itemKey}`;
 }
 
 async function pageHash(svg: string): Promise<string> {
@@ -89,12 +89,12 @@ export async function retainPreviewCacheFor(userId: string | null): Promise<void
 	}
 }
 
-export async function loadCachedPreview(userId: string, projectId: string): Promise<PreviewPages | null> {
+export async function loadCachedPreview(userId: string, itemKey: string): Promise<PreviewPages | null> {
 	try {
 		const db = await openDatabase();
 		if (!db) return null;
 		const tx = db.transaction([PROJECTS, PAGES], 'readonly');
-		const record = (await request(tx.objectStore(PROJECTS).get(projectKey(userId, projectId)))) as ProjectRecord | undefined;
+		const record = (await request(tx.objectStore(PROJECTS).get(projectKey(userId, itemKey)))) as ProjectRecord | undefined;
 		if (!record || !Array.isArray(record.hashes) || record.hashes.length === 0) return null;
 		const store = tx.objectStore(PAGES);
 		const svgs = await Promise.all(record.hashes.map((hash) => request(store.get(hash)) as Promise<unknown>));
@@ -115,7 +115,7 @@ function touch(db: IDBDatabase, record: ProjectRecord) {
 	}
 }
 
-export async function saveCachedPreview(userId: string, projectId: string, pages: PreviewPages): Promise<void> {
+export async function saveCachedPreview(userId: string, itemKey: string, pages: PreviewPages): Promise<void> {
 	const { svgs, hashes } = pages;
 	if (hashes.length === 0 || hashes.length !== svgs.length) return;
 	const chars = svgs.reduce((total, svg) => total + svg.length, 0);
@@ -126,7 +126,7 @@ export async function saveCachedPreview(userId: string, projectId: string, pages
 		const tx = db.transaction([PROJECTS, PAGES], 'readwrite');
 		const projects = tx.objectStore(PROJECTS);
 		const store = tx.objectStore(PAGES);
-		const key = projectKey(userId, projectId);
+		const key = projectKey(userId, itemKey);
 		const stored = new Set((await request(store.getAllKeys())) as string[]);
 		hashes.forEach((hash, i) => {
 			if (!stored.has(hash)) store.put(svgs[i], hash);

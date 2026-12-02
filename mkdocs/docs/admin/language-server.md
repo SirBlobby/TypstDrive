@@ -1,10 +1,10 @@
 # Editor suggestions
 
-**Site Settings → Content → Editor Suggestions** controls the language server ([tinymist](https://github.com/Myriad-Dreamin/tinymist)) behind suggestions while typing, hover help, go to definition and live error checking in the Typst editor. A language server runs on this server for each open editor, so it uses memory and processor time.
+**Site Settings → Content → Editor Suggestions** controls the language server ([tinymist](https://github.com/Myriad-Dreamin/tinymist)) behind suggestions while typing, hover help and go to definition in the Typst editor. A language server runs on this server for each open editor while its code is visible, so it uses memory and processor time. Error underlines in the editor come from the live preview, not from the language server, so they also show when suggestions are off.
 
 | Setting | Default | What it does |
 |---|---|---|
-| Allow editor suggestions | On | When off, no language server is started. Editing, the preview and the built-in snippets keep working. |
+| Allow editor suggestions | On | When off, no language server is started. Editing, the preview, error underlines and the built-in snippets keep working. |
 | Sessions for the whole server | `64` | How many editors can have suggestions at the same time. 1 to 1000. |
 | Sessions for each person | `4` | How many of those one person can use at the same time. 1 to 50. |
 

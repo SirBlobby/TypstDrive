@@ -50,7 +50,7 @@ async fn require_editor(state: &AppState, document_id: &str, user_id: &str) -> R
     if role.can_edit() {
         Ok(())
     } else {
-        Err((StatusCode::FORBIDDEN, "Only editors can change version history".to_string()))
+        Err((StatusCode::FORBIDDEN, "Only editors can use version history".to_string()))
     }
 }
 
@@ -59,7 +59,7 @@ pub async fn get_versions(
     Path(document_id): Path<String>,
     SignedInUser(user_id): SignedInUser,
 ) -> Result<Json<Vec<VersionView>>, ApiError> {
-    access::document_role(&state, &document_id, &Some(user_id)).await.ok_or_else(access::forbidden)?;
+    require_editor(&state, &document_id, &user_id).await?;
     Ok(Json(list_versions(&state, &document_id).await.map_err(internal_error)?))
 }
 

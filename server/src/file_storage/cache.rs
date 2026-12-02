@@ -33,6 +33,14 @@ impl ObjectCache {
         entries.data_by_key.get(key).cloned()
     }
 
+    pub fn remove(&self, key: &str) {
+        let mut entries = self.entries.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(removed) = entries.data_by_key.remove(key) {
+            entries.total_bytes -= removed.len();
+            entries.insertion_order.retain(|kept| kept != key);
+        }
+    }
+
     pub fn insert(&self, key: &str, data: Vec<u8>) {
         if data.len() > self.limit_bytes / 4 {
             return;

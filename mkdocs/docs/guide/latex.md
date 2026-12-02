@@ -96,7 +96,7 @@ Keyboard shortcuts insert LaTeX too: ++ctrl+b++ for `\textbf`, ++ctrl+i++ for `\
 
 ## Errors
 
-When LaTeX stops with an error, the error bar under the toolbar shows the message with its line number, and the line is underlined in the editor. In a project, the error is underlined when you open the file it is in. Errors inside a package show the message without a line.
+When LaTeX stops with an error, the error bar along the bottom of the preview shows the message with its line number, and the line is underlined in the editor. In a project, the error is underlined when you open the file it is in. Errors inside a package show the message without a line.
 
 A document that runs for too long, for example because of a macro that calls itself forever, is stopped after 90 seconds on a default server.
 

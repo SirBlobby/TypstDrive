@@ -7,7 +7,7 @@ Open **Settings** from the account menu in the top right.
 ## Account
 
 - **Profile picture**: hover over it and choose an image, then drag and zoom to crop it.
-- **Username**, **email** and **password**. Your administrator may lock the username or email.
+- **Username**, **email** and **password**. Your administrator may lock the username or email. Usernames are unique: capital letters are ignored, and names that give the same [package name space](packages.md#your-name-space), such as `ana.b` and `ana-b`, count as the same.
 - If email is set up, a badge shows whether your address is confirmed, with a button to send the confirmation again.
 - Accounts made with single sign-on have no password until you choose **Set a password**.
 
@@ -20,7 +20,7 @@ Changing your password signs you out of your other browsers.
     - **Email codes**: a 6-digit code is emailed each time you sign in. This needs a verified email address and email set up on the server. A sign-in with an email code does not ask for a second email code.
 
     When you turn it on you get 10 **backup codes**. Each one works once in place of a code, so keep them somewhere safe. **New backup codes** replaces them, and **Turn off** removes two-factor. Both need a current code or a backup code. The desktop app cannot sign in with a password while two-factor is on; sign it in through the browser instead.
-- **Active sessions** lists every browser signed in to your account. Sign out of one, or **Sign out everywhere else**.
+- **Active sessions** lists every browser signed in to your account. Sign out of one, or **Sign out everywhere else**. Documents open in those browsers are disconnected at once.
 - **Connected accounts** lets you link or unlink Google, GitHub or your organization's sign-in. You always need at least one way left to sign in.
 
 ## Appearance
@@ -44,7 +44,7 @@ Also saved in your browser:
 - **Line numbers**, and a **minimap** that shows the whole file on the right, in three sizes.
 - **Editing**: **word wrap**, the **indent size** used when you press ++tab++ (2 or 4 spaces), and **close brackets and quotes**, which types the closing bracket or quote for you and wraps selected text.
 - **Tabs** in projects: turn **multiple tabs** off so opening a file replaces the current one, choose whether your tabs **reopen** when you come back to a project, and set the **most open tabs**. When you open one more, the oldest tab closes.
-- **Preview**: **sync editor and preview** (clicking in the editor scrolls the preview there, and clicking the preview jumps to the source), and the **update delay** after you stop typing, from 0.25 to 2 seconds.
+- **Preview**: **sync editor and preview** (clicking in the editor scrolls the preview there, and clicking the preview jumps to the source), **type in the preview** (edit on the pages in [Preview only](editor.md#typing-in-the-preview)), and the **error bar**: one line, with details, or hidden.
 
 ### Keybinds
 
@@ -73,6 +73,8 @@ Connect or disconnect your Zotero account with a Zotero API key. See [Citations]
 ## Git
 
 Save access tokens for GitHub and GitLab, including GitHub Enterprise and self-hosted GitLab, so you do not have to paste one every time you link or import a project. TypstDrive checks each token with the host before saving it, shows only its last four characters afterwards, and keeps it encrypted. Saving a new token for the same server replaces the old one and updates every project that uses it. See [Git sync](git.md#saved-accounts).
+
+The **SSH key** card creates the SSH key TypstDrive uses for repositories linked over SSH and shows its public key. See [Link over SSH](git.md#link-over-ssh).
 
 ## API keys
 

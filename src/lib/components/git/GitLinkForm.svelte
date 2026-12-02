@@ -5,17 +5,21 @@
     import GitImportPreview from './GitImportPreview.svelte';
     import {
         fetchGitAccounts,
+        fetchGitSshKey,
+        isSshAddress,
         matchingAccount,
         parseExcludedPaths,
         providerLabels,
         type GitAccount,
         type GitImportPreview as ImportPreview,
         type GitLinkRequest,
-        type GitProvider
+        type GitProvider,
+        type GitSshKey
     } from '#lib/ts/integrations/git';
 
     let {
         genericHostsEnabled,
+        sshEnabled,
         onpreview,
         onsubmit,
         submitLabel,
@@ -26,6 +30,7 @@
         children
     }: {
         genericHostsEnabled: boolean;
+        sshEnabled: boolean;
         onpreview: (request: GitLinkRequest) => Promise<ImportPreview>;
         onsubmit: (request: GitLinkRequest) => Promise<void>;
         submitLabel: string;
@@ -50,10 +55,14 @@
     let accounts = $state<GitAccount[]>([]);
     let busy = $state<'preview' | 'link' | null>(null);
     let error = $state('');
+    let sshKey = $state<GitSshKey | null>(null);
+    let sshKeyLoaded = $state(false);
+    let copied = $state(false);
 
-    let providers = $derived((['auto', 'github', 'gitlab', 'generic'] as GitProvider[]).filter((option) => option !== 'generic' || genericHostsEnabled));
+    let providers = $derived((['auto', 'github', 'gitlab', 'generic', 'ssh'] as GitProvider[]).filter((option) => (option !== 'generic' || genericHostsEnabled) && (option !== 'ssh' || sshEnabled)));
+    let isSsh = $derived(provider === 'ssh' || (provider === 'auto' && isSshAddress(repoUrl)));
     let savedAccount = $derived(token.trim() ? null : matchingAccount(accounts, provider, repoUrl));
-    let canSubmit = $derived(ready && repoUrl.trim().length > 0 && branch.trim().length > 0 && busy === null);
+    let canSubmit = $derived(ready && repoUrl.trim().length > 0 && branch.trim().length > 0 && busy === null && (!isSsh || sshKey !== null));
 
     function linkRequest(): GitLinkRequest {
         return {
@@ -68,23 +77,44 @@
         };
     }
 
+    let generation = 0;
+
     $effect(() => {
         linkRequest();
+        generation++;
         preview = null;
     });
 
     async function checkRepository() {
+        const started = generation;
         busy = 'preview';
         error = '';
         try {
-            preview = await onpreview(linkRequest());
+            const result = await onpreview(linkRequest());
+            if (generation === started) preview = result;
         } catch (err) {
             error = (err as Error).message;
         }
         busy = null;
     }
 
+    async function copyPublicKey() {
+        if (!sshKey) return;
+        try {
+            await navigator.clipboard.writeText(sshKey.public_key);
+            copied = true;
+            setTimeout(() => (copied = false), 2000);
+        } catch {
+            error = 'Could not copy the public key.';
+        }
+    }
+
     onMount(() => {
+        if (sshEnabled)
+            fetchGitSshKey()
+                .then((key) => (sshKey = key))
+                .catch(() => {})
+                .finally(() => (sshKeyLoaded = true));
         fetchGitAccounts()
             .then((list) => (accounts = list))
             .catch(() => {});
@@ -94,7 +124,7 @@
         busy = 'link';
         error = '';
         try {
-            await onsubmit(linkRequest());
+            await onsubmit(preview?.host_key ? { ...linkRequest(), host_key: preview.host_key } : linkRequest());
         } catch (err) {
             error = (err as Error).message;
         }
@@ -110,7 +140,7 @@
     <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
         <label class="flex flex-col gap-1.5 text-xs">
             <span class="font-medium text-[var(--color-ink-muted)]">Repository address</span>
-            <input bind:value={repoUrl} placeholder="https://github.com/owner/repository" class={fieldClass} />
+            <input bind:value={repoUrl} placeholder={isSsh ? 'git@example.com:owner/repository.git' : 'https://github.com/owner/repository'} class={fieldClass} />
         </label>
         <label class="flex flex-col gap-1.5 text-xs">
             <span class="font-medium text-[var(--color-ink-muted)]">Host</span>
@@ -133,6 +163,18 @@
         </label>
     </div>
 
+    {#if isSsh}
+        {#if !sshEnabled}
+            <p class="text-xs text-amber-600 dark:text-amber-400">SSH is turned off on this server.</p>
+        {:else if sshKey}
+            <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-muted)]">
+                <span class="flex items-center gap-1"><Icon icon="mdi:key-outline" class="text-sm" /> Uses your SSH key <span class="font-mono">{sshKey.fingerprint}</span></span>
+                <button type="button" onclick={copyPublicKey} class="rounded-md border border-[var(--color-line)] px-2 py-1 font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)]">{copied ? 'Copied' : 'Copy public key'}</button>
+            </div>
+        {:else if sshKeyLoaded}
+            <p class="text-xs text-[var(--color-ink-muted)]">Create your SSH key in <a href="/settings?section=git" class="font-semibold text-[var(--color-accent)] hover:underline">Settings, Git</a> first.</p>
+        {/if}
+    {:else}
     <label class="flex flex-col gap-1.5 text-xs">
         <span class="font-medium text-[var(--color-ink-muted)]">Access token</span>
         <input bind:value={token} type="password" autocomplete="off" placeholder={savedAccount ? 'Leave empty to use your saved account' : 'Needed for private repositories and for pushing'} class={fieldClass} />
@@ -142,6 +184,7 @@
             <span class="text-[var(--color-ink-muted)]">Use a token with read and write access to repository contents, or save one in <a href="/settings?section=git" class="font-semibold text-[var(--color-accent)] hover:underline">Settings, Git</a>. It is stored encrypted.</span>
         {/if}
     </label>
+    {/if}
 
     <button onclick={() => (showAdvanced = !showAdvanced)} class="flex items-center gap-1 self-start text-xs font-medium text-[var(--color-accent)] hover:underline">
         <Icon icon={showAdvanced ? 'mdi:chevron-down' : 'mdi:chevron-right'} class="text-base" /> More options
@@ -149,10 +192,12 @@
 
     {#if showAdvanced}
         <div class="flex flex-col gap-3">
-            <label class="flex flex-col gap-1.5 text-xs">
-                <span class="font-medium text-[var(--color-ink-muted)]">Username (other Git servers only)</span>
-                <input bind:value={username} autocomplete="off" placeholder="git" class={fieldClass} />
-            </label>
+            {#if !isSsh}
+                <label class="flex flex-col gap-1.5 text-xs">
+                    <span class="font-medium text-[var(--color-ink-muted)]">Username (other Git servers only)</span>
+                    <input bind:value={username} autocomplete="off" placeholder="git" class={fieldClass} />
+                </label>
+            {/if}
             <label class="flex flex-col gap-1.5 text-xs">
                 <span class="font-medium text-[var(--color-ink-muted)]">Exclude paths</span>
                 <textarea bind:value={excludedText} rows="3" placeholder={'data/\n*.csv'} class="{fieldClass} font-mono"></textarea>

@@ -29,7 +29,7 @@ With **Require verified email** on, sharing by email only finds people who confi
 
 ## Email
 
-**Site Settings → Security → Email** shows the mail server in use and any problem with its settings. **Send test** sends a message to check it works. See [Email](../self-hosting/email.md).
+**Site Settings → Security → Email** shows the mail server in use and any problem with its settings. **Email theme** sets the colors of every email, with a preview. **Send test** sends a message to check everything works, in the saved theme. See [Email](../self-hosting/email.md).
 
 ## Audit log
 

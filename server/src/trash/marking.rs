@@ -93,7 +93,9 @@ pub async fn move_to_trash(state: &AppState, kind: TrashKind, item_id: &str, own
     let resources = affected_resources(state, kind, item_id, owner_id).await?;
 
     if policy::retention_days(state).await == 0 {
-        purge::hard_delete(state, kind, item_id).await?;
+        let file_keys = purge::hard_delete(state, kind, item_id).await?;
+        crate::file_storage::cleanup::remove_unused(state, file_keys);
+        purge::remove_orphans(state).await;
     } else {
         let trash_id = Uuid::new_v4().to_string();
         let deleted_at = timestamp_now();

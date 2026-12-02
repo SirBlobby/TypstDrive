@@ -50,6 +50,7 @@
     {:else if isOwner}
         <GitLinkForm
             genericHostsEnabled={status.generic_hosts_enabled}
+            sshEnabled={status.ssh_enabled}
             intro="Link this project to a folder in a Git repository. Only document sources, bibliographies, images and fonts are copied into the project. Everything else stays in the repository untouched, so large repositories are fine."
             submitLabel="Link and import"
             onpreview={(request) => previewGitLink(projectId, request)}

@@ -35,13 +35,16 @@
     import { fetchStarred, starredStore } from '#lib/ts/drive/stars';
     import { saveFolderColor } from '#lib/ts/drive/folder-colors';
     import { activeTeamStore, refreshTeams } from '#lib/ts/account/workspace';
+    import { teamIcon } from '#lib/ts/account/team-icons';
     import { languageLabel, type DocumentLanguage } from '#lib/ts/editor/document-language';
     import { emptySearch, matchesItem, tokenValue, type DriveSearch } from '#lib/ts/drive/search';
     import ContentSearchResults from '#lib/components/drive/ContentSearchResults.svelte';
     import LanguagePicker from '#lib/components/drive/LanguagePicker.svelte';
     import { latexEnabledStore, loadLatexPolicy } from '#lib/ts/preview/latex-policy';
+    import { loadZipImportPolicy } from '#lib/ts/drive/zip-import-policy';
     import DriveSelectionActions from '#lib/components/drive/DriveSelectionActions.svelte';
     import GitImportModal from '#lib/components/git/GitImportModal.svelte';
+    import ZipImportModal from '#lib/components/drive/ZipImportModal.svelte';
     import { DriveSelection, entryKey, selectionKey } from '#lib/ts/drive/selection.svelte';
     import { moveEntries } from '#lib/ts/drive/bulk';
     import { deletionNotice, trashRetentionStore } from '#lib/ts/drive/trash';
@@ -59,6 +62,7 @@
     let showCreateModal = $state(false);
     let showCreateProjectModal = $state(false);
     let showGitImport = $state(false);
+    let showZipImport = $state(false);
     let newDocTitle = $state('');
     let newDocLanguage = $state<DocumentLanguage>('typst');
     let newProjectLanguage = $state<DocumentLanguage>('typst');
@@ -357,6 +361,7 @@
 
     onMount(() => {
         loadLatexPolicy();
+        loadZipImportPolicy();
         if (!$userStore) {
             goto('/login');
             return;
@@ -665,7 +670,7 @@
                 showActions={!inStarred && !inSharedDrive && !browsingSharedFolder && canChangeWorkspace}
                 showPath={browsingSharedFolder}
                 rootLabel={browsingSharedFolder ? 'Shared with me' : workspaceName}
-                rootIcon={browsingSharedFolder ? 'mdi:account-multiple-outline' : $activeTeamStore ? 'mdi:account-group-outline' : 'mdi:home-outline'}
+                rootIcon={browsingSharedFolder ? 'mdi:account-multiple-outline' : $activeTeamStore ? teamIcon($activeTeamStore.icon) : 'mdi:home-outline'}
                 {isImporting}
                 {dragOverBreadcrumbIndex}
                 onNavigate={navigateToBreadcrumb}
@@ -679,6 +684,7 @@
                 onUpload={() => fileInput?.click()}
                 onImport={() => importFileInput?.click()}
                 onImportGit={() => (showGitImport = true)}
+                onImportZip={() => (showZipImport = true)}
                 controls={contentSearchText === null ? driveControls : undefined}
             />
 
@@ -947,6 +953,10 @@
     >
         <LanguagePicker bind:language={newProjectLanguage} />
     </PromptModal>
+{/if}
+
+{#if showZipImport}
+    <ZipImportModal folderId={currentFolderId} onimported={(projectId) => goto(`/project/${projectId}`)} onclose={() => (showZipImport = false)} />
 {/if}
 
 {#if showGitImport}

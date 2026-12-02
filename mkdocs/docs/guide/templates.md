@@ -1,6 +1,6 @@
 # Templates
 
-Start a new document from one of the community templates on [Typst Universe](https://typst.app/universe), such as papers, theses, CVs, letters and presentations.
+Start a new document from a template published on your server, or from one of the community templates on [Typst Universe](https://typst.app/universe), such as papers, theses, CVs, letters and presentations.
 
 ![Browsing Typst Universe templates](../assets/previews/templates.png)
 
@@ -18,6 +18,14 @@ The new item is created in the folder you were looking at when you used **From t
 - A template with several files, such as a bibliography or images, becomes a [project](projects.md) with the template's main file as its entry point.
 
 The template imports its package, for example `#import "@preview/charged-ieee:0.1.4": ieee`, which is downloaded automatically the first time it compiles.
+
+## Templates on this server
+
+Choose **This server** to see only the templates people published on your server. They have a **TypstDrive** tag and show the publisher's name space, such as `@ana`. Private templates are only shown to the people and teams who can use the package, and the newest version is offered. See [Publishing a template](packages.md#publishing-a-template).
+
+If the template's files import the template's own package as `@preview`, `@local` or `@typstdrive`, or with another version, that import is changed to the published one, such as `@ana/thesis:1.0.0`. Other imports stay as they are.
+
+These templates work even when the server cannot reach Typst Universe.
 
 ## Filling in authors from ORCID
 

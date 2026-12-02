@@ -2,6 +2,7 @@ pub mod admin;
 pub mod handlers;
 pub mod members;
 pub mod policy;
+pub mod settings;
 pub mod workspace;
 
 use axum::http::StatusCode;
@@ -101,17 +102,17 @@ pub async fn handle_departing_user(state: &AppState, user_id: &str) {
         .ok()
         .flatten();
 
-        let result = match successor {
-            Some((successor_id,)) => sqlx::query(sql("UPDATE team_members SET role = 'owner' WHERE team_id = $1 AND user_id = $2"))
-                .bind(&team_id)
-                .bind(&successor_id)
-                .execute(&state.db)
-                .await,
-            None => sqlx::query(sql("DELETE FROM users WHERE id = $1 AND account_kind = 'team'"))
-                .bind(&team_id)
-                .execute(&state.db)
-                .await,
+        let Some((successor_id,)) = successor else {
+            if let Err((_, message)) = handlers::remove_team_account(state, &team_id).await {
+                tracing::warn!("Could not remove team {team_id}: {message}");
+            }
+            continue;
         };
+        let result = sqlx::query(sql("UPDATE team_members SET role = 'owner' WHERE team_id = $1 AND user_id = $2"))
+            .bind(&team_id)
+            .bind(&successor_id)
+            .execute(&state.db)
+            .await;
         if let Err(error) = result {
             tracing::warn!("Could not hand over team {team_id}: {error}");
         }

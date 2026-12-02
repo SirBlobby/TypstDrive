@@ -6,6 +6,7 @@
 	import type { AwarenessUser } from '#lib/ts/store';
 	import { previewKindFor } from '#lib/ts/drive/file-preview';
 	import { buildProjectTree, projectFolders, type ProjectFile, type TreeNode } from '#lib/ts/drive/project-tree';
+	import { TOP_LEVEL, canMoveInto, movedPath, parentFolder, type DraggedItem } from '#lib/ts/drive/tree-moves';
 
 	let {
 		files = [],
@@ -47,6 +48,8 @@
 	let fileToRename = $state<ProjectFile | null>(null);
 	let folderToRename = $state<string | null>(null);
 	let collapsedFolders = $state<Set<string>>(new Set());
+	let dragged = $state.raw<DraggedItem | null>(null);
+	let dropFolder = $state<string | null>(null);
 
 	let tree = $derived(buildProjectTree(files));
 	let folders = $derived(projectFolders(files));
@@ -117,6 +120,43 @@
 		fileToRename = null;
 		if (file && path !== file.path) onRename(file, path);
 	}
+
+	function canDropInto(folder: string) {
+		return !readOnly && dragged !== null && canMoveInto(dragged, folder, files);
+	}
+
+	function startDrag(event: DragEvent, item: DraggedItem) {
+		if (readOnly || !event.dataTransfer) return;
+		dragged = item;
+		event.dataTransfer.effectAllowed = 'move';
+		event.dataTransfer.setData('text/plain', item.kind === 'file' ? item.file.path : item.path);
+	}
+
+	function endDrag() {
+		dragged = null;
+		dropFolder = null;
+	}
+
+	function dragOver(event: DragEvent, folder: string) {
+		event.stopPropagation();
+		if (!canDropInto(folder)) {
+			dropFolder = null;
+			return;
+		}
+		event.preventDefault();
+		if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+		dropFolder = folder;
+	}
+
+	function drop(event: DragEvent, folder: string) {
+		event.preventDefault();
+		event.stopPropagation();
+		const item = dragged;
+		endDrag();
+		if (!item || !canMoveInto(item, folder, files)) return;
+		if (item.kind === 'file') onRename(item.file, movedPath(item, folder));
+		else onRenameFolder(item.path, movedPath(item, folder));
+	}
 </script>
 
 {#snippet headerButton(icon: string, title: string, onclick: () => void)}
@@ -140,7 +180,19 @@
 	{#each nodes as node (node.type === 'folder' ? `folder:${node.path}` : node.file.id)}
 		{#if node.type === 'folder'}
 			{@const collapsed = collapsedFolders.has(node.path)}
-			<div class="group flex items-center gap-1 py-1.5 pr-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]" style="padding-left: {0.5 + depth * 0.875}rem;">
+			<div
+				role="treeitem"
+				aria-expanded={!collapsed}
+				aria-selected={false}
+				tabindex="-1"
+				draggable={!readOnly}
+				ondragstart={(event) => startDrag(event, { kind: 'folder', path: node.path })}
+				ondragend={endDrag}
+				ondragover={(event) => dragOver(event, node.path)}
+				ondrop={(event) => drop(event, node.path)}
+				class="group flex items-center gap-1 py-1.5 pr-2 text-sm {dropFolder === node.path ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'} {dragged?.kind === 'folder' && dragged.path === node.path ? 'opacity-50' : ''}"
+				style="padding-left: {0.5 + depth * 0.875}rem;"
+			>
 				<button class="flex items-center gap-1.5 flex-1 min-w-0 text-left" onclick={() => toggleFolder(node.path)} aria-expanded={!collapsed}>
 					<Icon icon={collapsed ? 'mdi:chevron-right' : 'mdi:chevron-down'} class="text-sm flex-shrink-0" />
 					<Icon icon={collapsed ? 'mdi:folder-outline' : 'mdi:folder-open-outline'} class="text-base flex-shrink-0 text-amber-500" />
@@ -164,7 +216,15 @@
 		{:else}
 			{@const file = node.file}
 			<div
-				class="group flex items-center gap-1 py-1.5 pr-2 text-sm cursor-pointer {activeFileId === file.id ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'}"
+				role="treeitem"
+				aria-selected={activeFileId === file.id}
+				tabindex="-1"
+				draggable={!readOnly}
+				ondragstart={(event) => startDrag(event, { kind: 'file', file })}
+				ondragend={endDrag}
+				ondragover={(event) => dragOver(event, parentFolder(file.path))}
+				ondrop={(event) => drop(event, parentFolder(file.path))}
+				class="group flex items-center gap-1 py-1.5 pr-2 text-sm cursor-pointer {activeFileId === file.id ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'} {dragged?.kind === 'file' && dragged.file.id === file.id ? 'opacity-50' : ''}"
 				style="padding-left: {0.5 + depth * 0.875 + (depth > 0 ? 0.875 : 0)}rem;"
 			>
 				<button class="flex items-center gap-2 flex-1 min-w-0 text-left" onclick={() => onSelect(file)} title={file.path}>
@@ -207,8 +267,20 @@
 		</div>
 	</div>
 
-	<div class="flex-1 overflow-y-auto py-1">
+	<div
+		role="tree"
+		aria-label="Project files"
+		tabindex="-1"
+		class="flex-1 overflow-y-auto py-1"
+		ondragover={(event) => dragOver(event, TOP_LEVEL)}
+		ondrop={(event) => drop(event, TOP_LEVEL)}
+	>
 		{@render treeNodes(tree, 0)}
+		{#if dragged && canMoveInto(dragged, TOP_LEVEL, files)}
+			<div class="mx-2 my-1 flex h-8 items-center justify-center rounded border-2 border-dashed text-xs select-none {dropFolder === TOP_LEVEL ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'border-[var(--color-line)] text-[var(--color-ink-muted)]'}">
+				Move to top level
+			</div>
+		{/if}
 	</div>
 </div>
 

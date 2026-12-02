@@ -6,6 +6,7 @@ pub mod handlers;
 pub mod paths;
 pub mod reviews;
 pub mod versions;
+pub mod zip_import;
 
 use axum::http::StatusCode;
 use std::collections::{HashMap, HashSet};

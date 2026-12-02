@@ -1,9 +1,27 @@
+use axum::extract::FromRequestParts;
+use axum::http::request::Parts;
 use axum::http::StatusCode;
 
 use super::ApiError;
+use crate::accounts::sessions::ActiveSession;
+use crate::accounts::signed_in::SignedInUser;
 use crate::drive::projects::project_role;
 use crate::models::Project;
 use crate::AppState;
+
+pub struct Person(pub String);
+
+impl FromRequestParts<AppState> for Person {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
+        if let Some(session) = parts.extensions.get::<ActiveSession>() {
+            return Ok(Person(session.user_id.clone()));
+        }
+        let SignedInUser(user_id) = SignedInUser::from_request_parts(parts, state).await?;
+        Ok(Person(user_id))
+    }
+}
 
 pub struct ProjectAccess {
     pub project: Project,

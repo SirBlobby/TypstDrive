@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
 use super::{ExternalProfile, ProviderConfig};
-use crate::accounts::{auth_settings::AuthSettings, lookup, passwords};
+use crate::accounts::{auth_settings::AuthSettings, lookup, passwords, usernames::TakenUsernames};
 use crate::db::sql;
 use crate::AppState;
 
@@ -42,16 +42,7 @@ fn clean_username(candidate: &str) -> String {
     if cleaned.is_empty() { "user".to_string() } else { cleaned }
 }
 
-async fn username_taken(state: &AppState, username: &str) -> bool {
-    sqlx::query_as::<_, (String,)>(sql("SELECT id FROM users WHERE LOWER(username) = LOWER($1)"))
-        .bind(username)
-        .fetch_optional(&state.db)
-        .await
-        .map(|row| row.is_some())
-        .unwrap_or(true)
-}
-
-async fn available_username(state: &AppState, profile: &ExternalProfile, email: &str) -> String {
+async fn available_username(state: &AppState, profile: &ExternalProfile, email: &str) -> Result<String, String> {
     let base = profile
         .preferred_username
         .as_deref()
@@ -60,13 +51,14 @@ async fn available_username(state: &AppState, profile: &ExternalProfile, email: 
         .map(clean_username)
         .unwrap_or_else(|| "user".to_string());
 
+    let taken = TakenUsernames::load(state, "").await.map_err(|(_, message)| message)?;
     for attempt in 1..=MAX_USERNAME_ATTEMPTS {
         let candidate = if attempt == 1 { base.clone() } else { format!("{base}{attempt}") };
-        if !username_taken(state, &candidate).await {
-            return candidate;
+        if !taken.contains(&candidate) {
+            return Ok(candidate);
         }
     }
-    format!("{base}-{}", &Uuid::new_v4().simple().to_string()[..8])
+    Ok(format!("{base}-{}", &Uuid::new_v4().simple().to_string()[..8]))
 }
 
 async fn create_account(state: &AppState, provider: &ProviderConfig, profile: &ExternalProfile, email: &str) -> Result<String, String> {
@@ -74,7 +66,7 @@ async fn create_account(state: &AppState, provider: &ProviderConfig, profile: &E
     policy.check_email_domain(email).map_err(|(_, message)| message)?;
 
     let user_id = Uuid::new_v4().to_string();
-    let username = available_username(state, profile, email).await;
+    let username = available_username(state, profile, email).await?;
     sqlx::query(sql(
         "INSERT INTO users (id, username, email, password_hash, email_verified) VALUES ($1, $2, $3, $4, $5)",
     ))
@@ -108,6 +100,12 @@ pub async fn resolve_account(
     };
 
     if let Some(user) = lookup::user_by_email(state, email).await.map_err(|(_, message)| message)? {
+        if !profile.can_match_existing_account {
+            return Err(format!(
+                "An account already uses this email address. Sign in to it another way and connect {} in Settings.",
+                provider.name
+            ));
+        }
         attach_identity(state, &user.id, &provider.id, profile).await?;
         let _ = sqlx::query(sql("UPDATE users SET email_verified = 1 WHERE id = $1"))
             .bind(&user.id)

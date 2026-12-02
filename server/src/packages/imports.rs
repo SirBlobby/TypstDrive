@@ -4,25 +4,56 @@ use crate::compile::compiler::ProjectInput;
 use crate::db::sql;
 use crate::AppState;
 
-const IMPORT_PREFIX: &str = "@typstdrive/";
+const IMPORT_START: &str = "\"@";
+const OUTSIDE_NAMESPACES: &[&str] = &["preview", "local"];
 const MAX_PACKAGES: usize = 50;
 
 pub type PackageFiles = HashMap<String, HashMap<String, Vec<u8>>>;
 
-fn is_package_character(character: char) -> bool {
-    character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.' | ':')
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct PackageImport {
+    pub namespace: String,
+    pub name: String,
+    pub version: String,
 }
 
-pub fn imported_packages(source: &str) -> Vec<(String, String)> {
+impl PackageImport {
+    pub fn new(namespace: &str, name: &str, version: &str) -> Self {
+        Self { namespace: namespace.to_string(), name: name.to_string(), version: version.to_string() }
+    }
+
+    pub fn key(&self) -> String {
+        format!("{}/{}:{}", self.namespace, self.name, self.version)
+    }
+
+    pub fn from_key(key: &str) -> Option<Self> {
+        let (namespace, rest) = key.split_once('/')?;
+        let (name, version) = rest.split_once(':')?;
+        let is_complete = !namespace.is_empty() && !name.is_empty() && !version.is_empty();
+        is_complete.then(|| Self::new(namespace, name, version))
+    }
+}
+
+fn is_name_character(character: char) -> bool {
+    character.is_alphanumeric() || matches!(character, '-' | '_')
+}
+
+fn is_package_character(character: char) -> bool {
+    is_name_character(character) || matches!(character, '.' | ':')
+}
+
+pub fn imported_packages(source: &str) -> Vec<PackageImport> {
     let mut found = Vec::new();
-    for (start, _) in source.match_indices(IMPORT_PREFIX) {
-        let rest = &source[start + IMPORT_PREFIX.len()..];
-        let end = rest.find(|character: char| !is_package_character(character)).unwrap_or(rest.len());
-        if let Some((name, version)) = rest[..end].split_once(':') {
-            if !name.is_empty() && !version.is_empty() {
-                found.push((name.to_string(), version.to_string()));
-            }
+    for (start, _) in source.match_indices(IMPORT_START) {
+        let rest = &source[start + IMPORT_START.len()..];
+        let Some((namespace, package)) = rest.split_once('/') else {
+            continue;
+        };
+        if !namespace.chars().all(is_name_character) || OUTSIDE_NAMESPACES.contains(&namespace) {
+            continue;
         }
+        let end = package.find(|character: char| !is_package_character(character)).unwrap_or(package.len());
+        found.extend(PackageImport::from_key(&format!("{namespace}/{}", &package[..end])));
     }
     found
 }
@@ -34,47 +65,63 @@ fn typst_sources<'a>(files: impl Iterator<Item = (&'a String, &'a Vec<u8>)>) -> 
         .collect()
 }
 
-async fn load_version(state: &AppState, account_id: &str, name: &str, version: &str) -> Option<HashMap<String, Vec<u8>>> {
-    let rows = sqlx::query_as::<_, (String, Vec<u8>)>(sql(
-        "SELECT f.path, f.data \
-         FROM package_files f \
-         JOIN package_versions v ON v.id = f.version_id \
+pub async fn visible_version_id(state: &AppState, account_id: &str, package: &PackageImport) -> Option<String> {
+    sqlx::query_as::<_, (String,)>(sql(
+        "SELECT v.id \
+         FROM package_versions v \
          JOIN packages p ON p.id = v.package_id \
-         WHERE p.namespace = 'typstdrive' AND p.name = $1 AND v.version = $2 \
-         AND (p.visibility = 'public' OR p.owner_id = $3 \
-         OR EXISTS (SELECT 1 FROM package_members m WHERE m.package_id = p.id AND m.user_id = $4) \
-         OR EXISTS (SELECT 1 FROM package_teams t WHERE t.package_id = p.id AND (t.team_id = $5 \
-         OR t.team_id IN (SELECT tm.team_id FROM team_members tm WHERE tm.user_id = $6))))",
+         LEFT JOIN package_handles h ON h.account_id = p.owner_id \
+         WHERE (p.namespace = $1 OR h.handle = $2) AND p.name = $3 AND v.version = $4 \
+         AND (p.visibility = 'public' OR p.owner_id = $5 \
+         OR EXISTS (SELECT 1 FROM package_members m WHERE m.package_id = p.id AND m.user_id = $6) \
+         OR EXISTS (SELECT 1 FROM package_teams t WHERE t.package_id = p.id AND (t.team_id = $7 \
+         OR t.team_id IN (SELECT tm.team_id FROM team_members tm WHERE tm.user_id = $8))))",
     ))
-    .bind(name)
-    .bind(version)
+    .bind(&package.namespace)
+    .bind(&package.namespace)
+    .bind(&package.name)
+    .bind(&package.version)
     .bind(account_id)
     .bind(account_id)
     .bind(account_id)
     .bind(account_id)
-    .fetch_all(&state.db)
+    .fetch_optional(&state.db)
     .await
-    .ok()?;
+    .ok()
+    .flatten()
+    .map(|(version_id,)| version_id)
+}
+
+pub async fn load_version(state: &AppState, account_id: &str, package: &PackageImport) -> Option<HashMap<String, Vec<u8>>> {
+    let version_id = visible_version_id(state, account_id, package).await?;
+    let rows = sqlx::query_as::<_, (String, Vec<u8>)>(sql("SELECT path, data FROM package_files WHERE version_id = $1"))
+        .bind(&version_id)
+        .fetch_all(&state.db)
+        .await
+        .ok()?;
     (!rows.is_empty()).then(|| rows.into_iter().collect())
 }
 
-pub async fn load_imported(state: &AppState, account_id: &str, sources: &[&str]) -> PackageFiles {
+pub async fn load_packages(state: &AppState, account_id: &str, mut pending: Vec<PackageImport>) -> PackageFiles {
     let mut packages = PackageFiles::new();
     let mut seen = HashSet::new();
-    let mut pending: Vec<(String, String)> = sources.iter().flat_map(|source| imported_packages(source)).collect();
-    while let Some((name, version)) = pending.pop() {
-        if seen.len() >= MAX_PACKAGES || !seen.insert((name.clone(), version.clone())) {
+    while let Some(package) = pending.pop() {
+        if seen.len() >= MAX_PACKAGES || !seen.insert(package.clone()) {
             continue;
         }
-        let Some(files) = load_version(state, account_id, &name, &version).await else {
+        let Some(files) = load_version(state, account_id, &package).await else {
             continue;
         };
         for source in typst_sources(files.iter()) {
             pending.extend(imported_packages(source));
         }
-        packages.insert(format!("{name}:{version}"), files);
+        packages.insert(package.key(), files);
     }
     packages
+}
+
+pub async fn load_imported(state: &AppState, account_id: &str, sources: &[&str]) -> PackageFiles {
+    load_packages(state, account_id, sources.iter().flat_map(|source| imported_packages(source)).collect()).await
 }
 
 pub fn reader_account(owner_id: &str, role: crate::sharing::access::AccessRole, user_id: &Option<String>) -> String {
@@ -93,19 +140,19 @@ pub async fn attach_imported(state: &AppState, input: &mut ProjectInput, account
 
 #[cfg(test)]
 mod tests {
-    use super::imported_packages;
+    use super::{imported_packages, PackageImport};
 
     #[test]
-    fn finds_typstdrive_imports() {
-        let source = "#import \"@typstdrive/my-package:0.0.1\": *\n#import \"@preview/cetz:0.3.0\"\n#include \"@typstdrive/other:1.2.0/lib.typ\"";
+    fn finds_server_imports() {
+        let source = "#import \"@oskar/thesis:1.0.0\": *\n#import \"@preview/cetz:0.3.0\"\n#include \"@typstdrive/other:1.2.0/lib.typ\"";
         assert_eq!(
             imported_packages(source),
-            vec![("my-package".to_string(), "0.0.1".to_string()), ("other".to_string(), "1.2.0".to_string())]
+            vec![PackageImport::new("oskar", "thesis", "1.0.0"), PackageImport::new("typstdrive", "other", "1.2.0")]
         );
     }
 
     #[test]
-    fn ignores_incomplete_specs() {
-        assert!(imported_packages("@typstdrive/ @typstdrive/name @typstdrive/:1.0.0").is_empty());
+    fn ignores_incomplete_specs_and_other_text() {
+        assert!(imported_packages("\"@typstdrive/ \" \"@oskar/name\" \"@oskar/:1.0.0\" ana@example.com/a:1").is_empty());
     }
 }
