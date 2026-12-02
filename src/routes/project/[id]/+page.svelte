@@ -57,11 +57,12 @@
 	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
-	import FindInFilesPalette from '#lib/components/project/FindInFilesPalette.svelte';
+	import type { FindOptions } from '#lib/ts/editor/find-in-files';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
-	import CommandPalette from '#lib/components/project/CommandPalette.svelte';
-	import { closePalette, paletteOpenStore, openFilePalette } from '#lib/ts/editor/palette';
+	import SearchEverywhere from '#lib/components/project/SearchEverywhere.svelte';
+	import { closePalette, paletteOpenStore, openFilePalette, openTextSearch } from '#lib/ts/editor/palette';
 	import OutlinePanel from '#lib/components/project/OutlinePanel.svelte';
+	import { noteFileOpened } from '#lib/ts/editor/recent-files';
 
 	const projectId = page.params.id as string;
 
@@ -78,7 +79,6 @@
 	let draftsActive = $state(false);
 	let showPublish = $state(false);
 	let ready = $state(false);
-	let findInFilesOpen = $state(false);
 	let outlineCollapsed = $state(false);
 
 	const viewerId = $userStore?.id ?? null;
@@ -87,7 +87,7 @@
 	let canEdit = $derived(role === 'owner' || role === 'editor');
 	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret), previewTypingKeys((view, direction, extend) => typing.moveVertically(view, direction, extend))];
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
-	let pendingSelection = $state<{ path: string; offset: number; searchQuery?: string } | null>(null);
+	let pendingSelection = $state<{ path: string; offset: number; search?: FindOptions } | null>(null);
 	let showPreview = $derived($previewVisibleStore || readOnly);
 	let previewPoppedOut = $derived($previewWindowStore && !readOnly);
 	let previewFile = $derived(files.find((f) => f.id === previewFileId));
@@ -219,15 +219,6 @@
 		openFile(file.id, file.path).text.observe(updateDrafts);
 	}
 
-	function openFindInFiles() {
-		closePalette();
-		findInFilesOpen = true;
-	}
-
-	$effect(() => {
-		if ($paletteOpenStore) findInFilesOpen = false;
-	});
-
 	async function loadFiles(): Promise<boolean> {
 		const res = await fetch(`/api/projects/${projectId}/files`);
 		if (!res.ok) return false;
@@ -271,13 +262,13 @@
 		else if (view) revealOffset(view, offset);
 	}
 
-	function revealInOpenFile(fileId: string, offset: number, searchQuery: string) {
+	function revealInOpenFile(fileId: string, offset: number, search: FindOptions) {
 		const file = files.find((f) => f.id === fileId);
 		if (!file) return;
 		if (readOnly) revealInPreview(file.path, offset);
-		else pendingSelection = { path: file.path, offset, searchQuery };
+		else pendingSelection = { path: file.path, offset, search };
 		selectFile(file);
-		findInFilesOpen = false;
+		closePalette();
 	}
 
 	async function syncCursorToPreview(point: PagePoint, gesture?: PageGesture) {
@@ -309,16 +300,17 @@
 		const view = $editorViewStore;
 		if (!view || !pendingSelection || pendingSelection.path !== activePath) return;
 		if (view.state.doc.toString() !== activeEntry?.text.toString()) return;
-		const { offset, searchQuery } = pendingSelection;
+		const { offset, search } = pendingSelection;
 		pendingSelection = null;
 		revealOffset(view, offset);
-		if (searchQuery) {
-			view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: searchQuery, caseSensitive: false })) });
+		if (search) {
+			view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: search.query, caseSensitive: search.matchCase, regexp: search.regex, wholeWord: search.wholeWord })) });
 			openSearchPanel(view);
 		}
 	});
 
 	function selectFile(file: ProjectFile) {
+		noteFileOpened(projectId, file.id);
 		if (file.kind === 'text') {
 			activeFileId = file.id;
 			previewFileId = '';
@@ -560,11 +552,11 @@
 
 		function handleKeydown(event: KeyboardEvent) {
 			const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
-			if (event.key.toLowerCase() === 'f' && event.shiftKey && (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) {
-				event.preventDefault();
-				event.stopPropagation();
-				openFindInFiles();
-			}
+			const key = event.key.toLowerCase();
+			if ((key !== 'f' && key !== 'h') || !event.shiftKey || !(isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) return;
+			event.preventDefault();
+			event.stopPropagation();
+			openTextSearch(key === 'h' && canEdit);
 		}
 		window.addEventListener('keydown', handleKeydown, { capture: true });
 
@@ -593,7 +585,8 @@
 		{getAllText}
 		onPublish={() => (showPublish = true)}
 		onFilesChanged={loadFiles}
-		onFindInFiles={openFindInFiles}
+		onFindInFiles={() => openTextSearch(false)}
+		onReplaceInFiles={canEdit ? () => openTextSearch(true) : undefined}
 	/>
 
 	<main class="flex-1 flex overflow-hidden relative" style="--editor-grow: {$splitRatioStore}; --preview-grow: {1 - $splitRatioStore}">
@@ -704,12 +697,9 @@
 	{/if}
 {/if}
 
-{#if findInFilesOpen}
-	<FindInFilesPalette openFiles={openFiles()} onReveal={revealInOpenFile} onClose={() => (findInFilesOpen = false)} />
-{/if}
-
 {#if $paletteOpenStore}
-	<CommandPalette
+	<SearchEverywhere
+		{projectId}
 		{files}
 		{openTabs}
 		commandConfig={activeEntry && !readOnly ? {
@@ -717,6 +707,10 @@
 			context: { insertDialogs: canEdit, embedDocuments: false, canComment: !readOnly, commentMarker: commentMarkerFor(editorFileKind(activePath)) }
 		} : null}
 		onSelectFile={selectFile}
+		textFiles={openFiles()}
+		canReplace={canEdit}
+		suggesting={$suggestingModeStore}
+		onReveal={revealInOpenFile}
 	/>
 {/if}
 

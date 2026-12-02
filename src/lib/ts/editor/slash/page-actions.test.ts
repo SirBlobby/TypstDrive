@@ -43,3 +43,13 @@ test('project search can be found by search keywords', () => {
 test('Find in Files is absent on pages without a project search handler', () => {
     assert.ok(!buildPageActions(handlers).some((command) => command.id === 'find-in-files'));
 });
+
+test('Replace in Files is offered only when a handler is given', () => {
+    let opened = 0;
+    const withReplace = buildPageActions({ ...handlers, openFindInFiles: () => {}, openReplaceInFiles: () => opened++ });
+    const replace = withReplace.find((command) => command.id === 'replace-in-files');
+    assert.ok(replace);
+    replace.run(undefined as never, context);
+    assert.equal(opened, 1);
+    assert.ok(!buildPageActions({ ...handlers, openFindInFiles: () => {} }).some((command) => command.id === 'replace-in-files'));
+});
