@@ -219,8 +219,8 @@
 				EditorView.theme({
 					'&': { height: '100%' },
 					'.cm-scroller': { overflow: 'auto' },
-					'.cm-tooltip': { maxWidth: '500px' },
-					'.cm-tooltip-hover': { maxHeight: '300px', overflow: 'auto' }
+					'.cm-tooltip:not(.cm-lsp-hover-host)': { maxWidth: '500px' },
+					'.cm-tooltip-hover:not(.cm-lsp-hover-host)': { maxHeight: '300px', overflow: 'auto' }
 				}),
 			],
 		});
