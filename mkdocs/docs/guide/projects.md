@@ -41,6 +41,16 @@ The project editor looks like the document editor, with a file list on the left.
 
 The project editor has the same formatting tools, page settings, preview, view modes, presentation mode and export options as the document editor. The toolbar follows the open file: `.tex` files get the LaTeX toolbar, and **Page settings** is hidden for them.
 
+## Switching files and running commands
+
+Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the file switcher. Type part of a filename to filter the list, use the arrow keys to choose a file, and press Enter to open it. Escape closes the switcher. While it is open, typing goes into its search field and the editor behind it stays inactive.
+
+The switcher includes all project files: text, images, PDFs, fonts and other assets. Selecting an image or PDF opens its preview; other assets offer a download. Open editor tabs appear first when the search is empty.
+
+The switcher appears near the top of the window without dimming or blurring the editor. Compact, single-line results show filenames alongside their folders, or commands alongside their descriptions. Its results area grows with the visible results up to a maximum height, then scrolls for longer lists, and fits within shorter windows. Empty results stay compact.
+
+Type **/** at the start of the file switcher's input to show the same commands as the editor's slash palette. For example, **/bold** filters to Bold. Use the arrow keys to choose a command and press Enter to run it at the editor's current selection. Delete the leading slash to return to searching files. Typing **/** directly in the editor also opens its slash command palette.
+
 ## Document outline
 
 The **Outline** panel below the file tree lists headings in the active Typst, Markdown, or LaTeX file. Heading-level badges show the hierarchy. Click a heading to jump to it in the editor.
