@@ -16,6 +16,8 @@
 		onReorder: (draggedId: string, targetId: string) => void;
 	} = $props();
 
+	const TAB_DRAG_TYPE = 'application/x-typserif-tab';
+
 	let draggedId = $state<string | null>(null);
 	let dragOverId = $state<string | null>(null);
 
@@ -30,14 +32,16 @@
 	}
 
 	function handleDragStart(event: DragEvent, fileId: string) {
+		if (!event.dataTransfer) return;
 		draggedId = fileId;
-		event.dataTransfer!.effectAllowed = 'move';
+		event.dataTransfer.effectAllowed = 'move';
+		event.dataTransfer.setData(TAB_DRAG_TYPE, fileId);
 	}
 
 	function handleDragOver(event: DragEvent, fileId: string) {
 		if (!draggedId || draggedId === fileId) return;
 		event.preventDefault();
-		event.dataTransfer!.dropEffect = 'move';
+		if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
 		dragOverId = fileId;
 	}
 
@@ -64,7 +68,7 @@
 				class="group flex shrink-0 items-center border-r border-[var(--color-line)] text-sm transition-opacity
 					{active ? 'bg-[var(--theme-bg)] text-[var(--color-ink)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--theme-border)]'}
 					{dragging ? 'opacity-40' : ''}
-					{dropTarget ? 'border-l-2 border-l-[var(--color-brand)]' : ''}"
+					{dropTarget ? 'border-l-2 border-l-[var(--color-accent)]' : ''}"
 				draggable="true"
 				ondragstart={(e) => handleDragStart(e, tab.id)}
 				ondragover={(e) => handleDragOver(e, tab.id)}
