@@ -1,9 +1,4 @@
-<script lang="ts">
-    import { onMount } from 'svelte';
-    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
-    import { goto } from '$app/navigation';
-    import { formatBytes } from '#lib/ts/ui/settings';
-
+<script lang="ts" module>
     type StorageStats = {
         documents_size_bytes: number;
         files_size_bytes: number;
@@ -12,9 +7,22 @@
         quota_bytes: number;
     };
 
+    // Last stats per workspace, so remounting after navigation shows them without a loading flash.
+    const statsCache = new Map<string, StorageStats>();
+</script>
+
+<script lang="ts">
+    import { onMount } from 'svelte';
+    import { get } from 'svelte/store';
+    import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import { goto } from '$app/navigation';
+    import { formatBytes } from '#lib/ts/ui/settings';
+    import { activeTeamStore } from '#lib/ts/account/workspace';
+
     let { collapsed }: { collapsed: boolean } = $props();
 
-    let stats = $state<StorageStats | null>(null);
+    const workspaceKey = get(activeTeamStore)?.id ?? 'personal';
+    let stats = $state<StorageStats | null>(statsCache.get(workspaceKey) ?? null);
     let loadFailed = $state(false);
 
     let hasQuota = $derived(stats !== null && stats.quota_bytes > 0);
@@ -42,10 +50,12 @@
     onMount(async () => {
         try {
             const res = await fetch('/api/auth/storage');
-            if (res.ok) stats = await res.json();
-            else loadFailed = true;
+            if (res.ok) {
+                stats = await res.json();
+                statsCache.set(workspaceKey, stats!);
+            } else if (!stats) loadFailed = true;
         } catch {
-            loadFailed = true;
+            if (!stats) loadFailed = true;
         }
     });
 </script>
