@@ -7,6 +7,7 @@ pub mod limits;
 pub mod live;
 pub mod lsp;
 pub mod pandoc;
+pub mod page_text;
 pub mod positions;
 pub mod prepared_files;
 pub mod preview;

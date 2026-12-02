@@ -1,14 +1,29 @@
+import { get } from 'svelte/store';
+import { closeSearchPanel, searchPanelOpen } from '@codemirror/search';
 import { EditorView } from '@codemirror/view';
+import { slashSessionStore } from '../../editor/slash/slash-session';
+import type { ClickTarget, PagePoint } from '../typst-api';
 import type { LivePreview } from './live-preview.svelte';
+import type { VerticalDirection } from './typing-keys';
 
 export type SourcePopup = { reason: 'code' | 'error'; message: string };
 
+export type PageGesture = { extend: boolean; clicks: number };
+
 export const CODE_TEXT_MESSAGE = 'This text comes from code, so it cannot be typed over in the preview. Edit it here.';
+const SEARCH_MESSAGE = 'Find in the source';
 
 export type TypingEditor = { view: EditorView; path: string | undefined };
 
+type SourceTarget = Extract<ClickTarget, { kind: 'source' }>;
+
 export class PreviewTyping {
 	popup = $state.raw<SourcePopup | null>(null);
+
+	private moving = false;
+	private verticalGoal: { head: number; x: number } | null = null;
+	private dragging = false;
+	private nextDrag: [PagePoint, PagePoint] | null = null;
 
 	constructor(
 		private live: () => LivePreview | null,
@@ -19,10 +34,21 @@ export class PreviewTyping {
 		return this.live()?.caret ?? null;
 	}
 
+	get selection() {
+		return this.live()?.selection ?? [];
+	}
+
 	followCursor(edited: boolean) {
 		const editor = this.editor();
-		if (editor?.view.hasFocus) this.live()?.followCursor(editor.path, editor.view.state.selection.main.head, edited);
-		else this.live()?.stopFollowingCursor();
+		const slash = get(slashSessionStore);
+		if (!editor || (!editor.view.hasFocus && !slash)) {
+			this.live()?.stopFollowingCursor();
+			return;
+		}
+		if (!this.popup && searchPanelOpen(editor.view.state)) this.openPopup({ reason: 'code', message: SEARCH_MESSAGE });
+		const { anchor, head } = editor.view.state.selection.main;
+		if (slash?.trigger === 'typed') this.live()?.followCursor(editor.path, slash.from, edited);
+		else this.live()?.followCursor(editor.path, head, edited, anchor);
 	}
 
 	reset() {
@@ -35,8 +61,87 @@ export class PreviewTyping {
 	}
 
 	closePopup() {
+		const view = this.editor()?.view;
+		if (view) closeSearchPanel(view);
 		this.popup = null;
-		this.editor()?.view.focus();
+		view?.focus();
+	}
+
+	focusEnd() {
+		const view = this.editor()?.view;
+		if (!view) return;
+		view.dispatch({ selection: { anchor: view.state.doc.length } });
+		view.focus();
+	}
+
+	applyGesture(target: SourceTarget, gesture: PageGesture): boolean {
+		const editor = this.editor();
+		if (!editor || !this.isOpen(target, editor)) return false;
+		const { view } = editor;
+		const offset = Math.min(target.offset, view.state.doc.length);
+		if (gesture.extend) {
+			view.dispatch({ selection: { anchor: view.state.selection.main.anchor, head: offset } });
+		} else if (gesture.clicks >= 2 && target.editable) {
+			const line = view.state.doc.lineAt(offset);
+			const word = view.state.wordAt(offset);
+			const range = gesture.clicks === 2 && word ? word : line;
+			view.dispatch({ selection: { anchor: range.from, head: range.to } });
+		} else {
+			return false;
+		}
+		view.focus();
+		return true;
+	}
+
+	async selectBetween(start: PagePoint, end: PagePoint) {
+		this.nextDrag = [start, end];
+		if (this.dragging) return;
+		this.dragging = true;
+		while (this.nextDrag) {
+			const [from, to] = this.nextDrag;
+			this.nextDrag = null;
+			await this.selectPoints(from, to);
+		}
+		this.dragging = false;
+	}
+
+	moveVertically(view: EditorView, direction: VerticalDirection, extend: boolean): boolean {
+		const live = this.live();
+		const caret = this.caret;
+		if (!live || !caret || this.popup) return false;
+		if (!this.moving) void this.moveToLine(live, view, { ...caret, y: caret.y + caret.height / 2 }, direction, extend);
+		return true;
+	}
+
+	private async moveToLine(live: LivePreview, view: EditorView, from: PagePoint, direction: VerticalDirection, extend: boolean) {
+		this.moving = true;
+		const before = view.state.selection.main;
+		const x = this.verticalGoal?.head === before.head ? this.verticalGoal.x : from.x;
+		const target = await live.click({ page: from.page, x, y: from.y }, direction);
+		this.moving = false;
+		const editor = this.editor();
+		if (target?.kind !== 'source' || editor?.view !== view || !this.isOpen(target, editor)) return;
+		if (!view.state.selection.main.eq(before)) return;
+		const head = Math.min(target.offset, view.state.doc.length);
+		this.verticalGoal = { head, x };
+		view.dispatch({ selection: { anchor: extend ? before.anchor : head, head } });
+	}
+
+	private async selectPoints(start: PagePoint, end: PagePoint) {
+		const live = this.live();
+		if (!live) return;
+		const [from, to] = await Promise.all([live.click(start, 'nearest'), live.click(end, 'nearest')]);
+		const editor = this.editor();
+		if (!editor || from?.kind !== 'source' || to?.kind !== 'source') return;
+		if (!this.isOpen(from, editor) || !this.isOpen(to, editor)) return;
+		const { view } = editor;
+		const length = view.state.doc.length;
+		view.dispatch({ selection: { anchor: Math.min(from.offset, length), head: Math.min(to.offset, length) } });
+		view.focus();
+	}
+
+	private isOpen(target: SourceTarget, editor: TypingEditor) {
+		return (editor.path ?? this.live()?.entrypoint) === target.path;
 	}
 }
 
@@ -45,8 +150,3 @@ export function caretFollower(onChange: (edited: boolean) => void) {
 		if (update.selectionSet || update.docChanged || update.focusChanged) onChange(update.docChanged);
 	});
 }
-
-export const hiddenSourceClass = 'fixed left-0 top-0 -z-10 flex h-40 w-[40rem] flex-col overflow-hidden opacity-0 pointer-events-none';
-
-export const sourcePopupClass =
-	'fixed bottom-6 left-1/2 z-[60] flex h-72 w-[min(48rem,calc(100%-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] shadow-2xl';

@@ -13,6 +13,7 @@ use super::pages::HeldPages;
 use super::session::{self, CompileSession, PreviewState, Snapshot};
 use super::{changes, LiveTarget, Viewer};
 use crate::compile::compiler::CompiledDocument;
+use crate::compile::page_text::{self, SelectionBox};
 use crate::compile::positions::{self, Caret};
 use crate::AppState;
 
@@ -21,6 +22,7 @@ const PING_INTERVAL: Duration = Duration::from_secs(30);
 struct Cursor {
     path: Option<String>,
     offset: usize,
+    anchor: usize,
 }
 
 type Sender = SplitSink<WebSocket, Message>;
@@ -129,7 +131,7 @@ impl Connection {
         if snapshot.version == self.sent_version {
             return true;
         }
-        let caret = self.caret_in(&snapshot).await;
+        let (caret, selection) = self.cursor_in(&snapshot).await;
         self.sent_version = snapshot.version;
         let pages_changed = snapshot.pages_version != self.sent_pages_version;
         self.sent_pages_version = snapshot.pages_version;
@@ -147,6 +149,7 @@ impl Connection {
             notes: snapshot.notes.as_ref(),
             errors: &snapshot.errors,
             caret,
+            selection,
         };
         if !send(sender, update).await {
             return false;
@@ -154,12 +157,22 @@ impl Connection {
         remaining.is_empty() || send(sender, ServerMessage::More { version: snapshot.version, pages: remaining }).await
     }
 
-    async fn caret_in(&self, snapshot: &Arc<Snapshot>) -> Option<Caret> {
-        let cursor = self.cursor.as_ref()?;
-        let offset = cursor.offset;
-        locate(&self.slot, snapshot, cursor.path.clone(), move |compiled, path| positions::caret(&compiled.world, &compiled.document, &path, offset))
-            .await
-            .flatten()
+    async fn cursor_in(&self, snapshot: &Arc<Snapshot>) -> (Option<Caret>, Vec<SelectionBox>) {
+        let Some(cursor) = self.cursor.as_ref() else {
+            return (None, Vec::new());
+        };
+        let (offset, anchor) = (cursor.offset, cursor.anchor);
+        locate(&self.slot, snapshot, cursor.path.clone(), move |compiled, path| {
+            let caret = positions::caret(&compiled.world, &compiled.document, &path, offset);
+            let selection = if anchor == offset {
+                Vec::new()
+            } else {
+                page_text::selection_boxes(&compiled.world, &compiled.document, &path, anchor.min(offset), anchor.max(offset))
+            };
+            (caret, selection)
+        })
+        .await
+        .unwrap_or_default()
     }
 
     async fn move_cursor(&mut self, cursor: Option<Cursor>, edited: bool, sender: &mut Sender) -> bool {
@@ -167,11 +180,11 @@ impl Connection {
         let Some(snapshot) = self.current().filter(|_| self.cursor.is_some()) else {
             return true;
         };
-        let caret = self.caret_in(&snapshot).await;
+        let (caret, selection) = self.cursor_in(&snapshot).await;
         if caret.is_none() && edited {
             return true;
         }
-        send(sender, ServerMessage::Caret { caret }).await
+        send(sender, ServerMessage::Caret { caret, selection }).await
     }
 
     async fn handle(&mut self, text: &str, sender: &mut Sender) -> bool {
@@ -194,13 +207,16 @@ impl Connection {
                     .unwrap_or_default();
                 return send(sender, ServerMessage::Jump { seq, positions }).await;
             }
-            ClientMessage::Cursor { path, offset, edited } => {
-                let cursor = offset.map(|offset| Cursor { path, offset });
+            ClientMessage::Cursor { path, offset, anchor, edited } => {
+                let cursor = offset.map(|offset| Cursor { path, offset, anchor: anchor.unwrap_or(offset) });
                 return self.move_cursor(cursor, edited, sender).await;
             }
-            ClientMessage::Click { seq, page, x, y } => {
+            ClientMessage::Click { seq, page, x, y, search } => {
                 let target = self
-                    .locate_current(None, move |compiled, _| positions::click_target(&compiled.world, &compiled.document, page, x, y))
+                    .locate_current(None, move |compiled, _| match search {
+                        Some(search) => positions::click_target_near(&compiled.world, &compiled.document, page, x, y, search),
+                        None => positions::click_target(&compiled.world, &compiled.document, page, x, y),
+                    })
                     .await
                     .flatten();
                 return send(sender, ServerMessage::Click { seq, target }).await;

@@ -1,4 +1,4 @@
-import type { Caret, ClickTarget, Diagnostic, DocumentStats, PagePoint, PreviewPages, SpeakerNote } from '../typst-api';
+import type { Caret, ClickSearch, ClickTarget, Diagnostic, DocumentStats, PagePoint, PreviewPages, SelectionBox, SpeakerNote } from '../typst-api';
 import { loadCachedPreview, saveCachedPreview } from '../cache';
 
 export type LiveTarget = { kind: 'document' | 'project'; id: string };
@@ -15,6 +15,7 @@ type UpdateMessage = {
 	notes?: (SpeakerNote | null)[];
 	errors: Diagnostic[];
 	caret: Caret | null;
+	selection: SelectionBox[];
 };
 
 type MoreMessage = { type: 'more'; version: number; pages: Record<string, string> };
@@ -23,11 +24,11 @@ type ReplyMessage =
 	| { type: 'jump'; seq: number; positions: PagePoint[] }
 	| { type: 'click'; seq: number; target: ClickTarget | null };
 
-type CaretMessage = { type: 'caret'; caret: Caret | null };
+type CaretMessage = { type: 'caret'; caret: Caret | null; selection: SelectionBox[] };
 
 type ServerMessage = UpdateMessage | MoreMessage | CaretMessage | ReplyMessage;
 
-type CursorPosition = { path: string | undefined; offset: number };
+type CursorPosition = { path: string | undefined; offset: number; anchor: number };
 
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 30000;
@@ -45,6 +46,7 @@ export class LivePreview {
 	stats = $state.raw<DocumentStats | null>(null);
 	notes = $state.raw<(SpeakerNote | null)[]>([]);
 	caret = $state.raw<Caret | null>(null);
+	selection = $state.raw<SelectionBox[]>([]);
 	entrypoint = $state('');
 	version = $state(0);
 	connected = $state(false);
@@ -108,20 +110,21 @@ export class LivePreview {
 		return reply?.type === 'jump' ? reply.positions : [];
 	}
 
-	followCursor(path: string | undefined, offset: number, edited: boolean) {
-		this.cursor = { path, offset };
-		this.send({ type: 'cursor', path, offset, edited });
+	followCursor(path: string | undefined, offset: number, edited: boolean, anchor = offset) {
+		this.cursor = { path, offset, anchor };
+		this.send({ type: 'cursor', path, offset, anchor, edited });
 	}
 
 	stopFollowingCursor() {
 		this.caret = null;
+		this.selection = [];
 		if (!this.cursor) return;
 		this.cursor = null;
 		this.send({ type: 'cursor', edited: false });
 	}
 
-	async click(point: PagePoint): Promise<ClickTarget | null> {
-		const reply = await this.request({ type: 'click', ...point });
+	async click({ page, x, y }: PagePoint, search?: ClickSearch): Promise<ClickTarget | null> {
+		const reply = await this.request({ type: 'click', page, x, y, search });
 		return reply?.type === 'click' ? reply.target : null;
 	}
 
@@ -187,12 +190,13 @@ export class LivePreview {
 		}
 		if (message.type === 'update') this.applyUpdate(message);
 		else if (message.type === 'more') this.applyMore(message);
-		else if (message.type === 'caret') this.showCaret(message.caret);
+		else if (message.type === 'caret') this.showCaret(message);
 		else this.answer(message.seq, message);
 	}
 
-	private showCaret(caret: Caret | null) {
+	private showCaret({ caret, selection }: Pick<CaretMessage, 'caret' | 'selection'>) {
 		this.caret = this.cursor ? caret : null;
+		this.selection = this.cursor ? selection : [];
 	}
 
 	private applyUpdate(message: UpdateMessage) {
@@ -201,7 +205,7 @@ export class LivePreview {
 		if (message.stats) this.stats = message.stats;
 		if (message.notes) this.notes = message.notes;
 		this.errors = message.errors;
-		this.showCaret(message.caret);
+		this.showCaret(message);
 		if (message.hashes) {
 			this.receivedPages = true;
 			this.assemble(message.hashes, message.pages);

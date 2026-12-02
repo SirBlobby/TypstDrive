@@ -49,9 +49,20 @@ In a Typst file, the editor and preview follow each other. Click in the text and
 
 In **Preview only**, owners and editors of a Typst document or project can edit without the code editor. You can turn this off with **Type in the preview** in [your settings](settings.md#editor).
 
-1. Click a word on a page. A blinking cursor appears there.
-2. Type, delete or use the arrow keys as usual. Undo, formatting shortcuts and live collaboration work the same as in the editor. The page updates as you type.
-3. Text that comes from code, such as a loop, an imported file or a computed value, cannot be typed over. Clicking it opens a small source window at that spot instead, so you can change the code.
+1. Click anywhere on a page. A blinking cursor appears at the nearest text, or at the start of an empty document.
+2. Type, delete or use the arrow keys as usual. Undo, the toolbar, formatting shortcuts and live collaboration work the same as in the editor. The page updates as you type.
+3. Type `/` for the [command list](#slash-commands), which opens at the cursor. With text selected, `/` applies a command to the selection.
+4. Text that comes from code, such as a loop, an imported file or a computed value, cannot be typed over. Clicking it opens a small source window at that spot instead, so you can change the code.
+
+| To | Do this |
+|---|---|
+| Select text | Drag over it, or hold ++shift++ while clicking or using the arrow keys |
+| Select a word or a whole line of source text | Double-click or triple-click |
+| Start a new paragraph or list item | ++enter++ |
+| End a list | ++enter++ on an empty item |
+| Break the line inside a paragraph | ++shift+enter++ |
+
+Typst markup still works while you type, so `*bold*` becomes bold text. Find and replace opens in the source window.
 
 If an edit causes an error, the pages keep showing the last version that worked, the cursor turns red, and an error bar appears along the bottom of the preview. Click the error to open the source window at the error and fix it there. Press ++escape++ or the close button to close the source window.
 

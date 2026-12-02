@@ -3,6 +3,7 @@
 	import { editorViewStore } from '#lib/ts/store';
 	import { currentKeybind } from '#lib/ts/editor/keybinds/keybinds-store';
 	import { shortcutText } from '#lib/ts/editor/keybinds/key-format';
+	import { menuAnchor } from '#lib/ts/preview/live/hidden-source';
 	import { focusOnMount } from '#lib/ts/ui/focus-on-mount';
 	import {
 		closeSlash,
@@ -29,7 +30,7 @@
 	let position = $derived.by(() => {
 		const view = $editorViewStore;
 		if (!session || !view) return null;
-		const coordinates = view.coordsAtPos(Math.min(session.from, view.state.doc.length));
+		const coordinates = menuAnchor(view, session.from);
 		if (!coordinates) return null;
 		const left = Math.max(EDGE_GAP, Math.min(coordinates.left, window.innerWidth - PALETTE_WIDTH - EDGE_GAP));
 		const roomBelow = window.innerHeight - coordinates.bottom;

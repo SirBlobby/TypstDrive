@@ -38,7 +38,9 @@
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
 	import { userStore } from '#lib/ts/account/auth';
 	import { LivePreview } from '#lib/ts/preview/live/live-preview.svelte';
-	import { CODE_TEXT_MESSAGE, PreviewTyping, caretFollower, hiddenSourceClass, sourcePopupClass } from '#lib/ts/preview/live/preview-typing.svelte';
+	import { CODE_TEXT_MESSAGE, PreviewTyping, caretFollower, type PageGesture } from '#lib/ts/preview/live/preview-typing.svelte';
+	import { hiddenSourceClass, sourcePopupClass } from '#lib/ts/preview/live/hidden-source';
+	import { previewTypingKeys } from '#lib/ts/preview/live/typing-keys';
 
 	const DRAFT_KEY = 'main';
 
@@ -79,7 +81,7 @@
 				: hiddenSourceClass
 			: `flex flex-col relative min-h-[50%] md:min-h-0 bg-transparent ${editorWidthClass}`
 	);
-	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
+	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret), previewTypingKeys((view, direction, extend) => typing.moveVertically(view, direction, extend))];
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
 
 	function followCaret(edited: boolean) {
@@ -92,11 +94,13 @@
 		if (position) jumpTo = { ...position, seq: (jumpTo?.seq ?? 0) + 1 };
 	}
 
-	async function syncCursorToPreview(point: PagePoint) {
+	async function syncCursorToPreview(point: PagePoint, gesture?: PageGesture) {
 		if (!live || language === 'latex' || (!typingInPreview && !$editorSettingsStore.previewSync)) return;
-		const target = await live.click(point);
+		const target = await live.click(point, typingInPreview ? 'nearest' : undefined);
+		if (typingInPreview && !target) typing.focusEnd();
 		if (target?.kind === 'page') jumpTo = { ...target, seq: (jumpTo?.seq ?? 0) + 1 };
 		if (target?.kind !== 'source' || !$editorViewStore) return;
+		if (typingInPreview && gesture && typing.applyGesture(target, gesture)) return;
 		revealOffset($editorViewStore, target.offset);
 		if (typingInPreview && !target.editable) typing.openPopup({ reason: 'code', message: CODE_TEXT_MESSAGE });
 	}
@@ -254,6 +258,8 @@
 				{svgs}
 				{jumpTo}
 				caret={typingInPreview ? typing.caret : null}
+				selection={typingInPreview ? typing.selection : []}
+				onPageDrag={typingInPreview ? (start, end) => typing.selectBetween(start, end) : undefined}
 				caretWarning={errors.length > 0}
 				onPageClick={syncCursorToPreview}
 				onVisiblePages={(pages) => live?.setViewport(pages)}

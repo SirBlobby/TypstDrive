@@ -3,21 +3,26 @@
 	import { documentZoomStore } from '../ts/store';
 	import { safeSvg } from '#lib/ts/preview/safe-svg';
 	import { untrack } from 'svelte';
-	import type { Caret, PagePoint } from '#lib/ts/preview/typst-api';
+	import type { Caret, PagePoint, SelectionBox } from '#lib/ts/preview/typst-api';
+	import type { PageGesture } from '#lib/ts/preview/live/preview-typing.svelte';
 
 	let {
 		svgs = [],
 		jumpTo = null,
 		caret = null,
+		selection = [],
 		caretWarning = false,
 		onPageClick,
+		onPageDrag,
 		onVisiblePages
 	}: {
 		svgs?: string[];
 		jumpTo?: (PagePoint & { seq: number }) | null;
 		caret?: Caret | null;
+		selection?: SelectionBox[];
 		caretWarning?: boolean;
-		onPageClick?: (point: PagePoint) => void;
+		onPageClick?: (point: PagePoint, gesture: PageGesture) => void;
+		onPageDrag?: (start: PagePoint, end: PagePoint) => void;
 		onVisiblePages?: (pages: number[]) => void;
 	} = $props();
 
@@ -103,13 +108,50 @@
 		return () => observer.disconnect();
 	});
 
-	function pageClick(event: MouseEvent, page: number) {
+	const DRAG_DISTANCE = 4;
+	let dragStart: { point: PagePoint; clientX: number; clientY: number } | null = null;
+	let dragged = false;
+	let caretElement = $state<HTMLElement | null>(null);
+	let caretPosition = $derived(caret ? `${caret.page}:${caret.x}:${caret.y}` : '');
+
+	$effect(() => {
+		if (caretPosition) caretElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	});
+
+	function pointOnPage(event: MouseEvent, element: Element): PagePoint {
+		const rect = element.getBoundingClientRect();
+		return {
+			page: Number((element as HTMLElement).dataset.page),
+			x: (event.clientX - rect.left) / rect.width,
+			y: (event.clientY - rect.top) / rect.height
+		};
+	}
+
+	function startDrag(event: MouseEvent) {
+		dragged = false;
+		if (!onPageDrag || event.button !== 0 || (event.target as Element).closest('a')) return;
+		event.preventDefault();
+		dragStart = { point: pointOnPage(event, event.currentTarget as Element), clientX: event.clientX, clientY: event.clientY };
+	}
+
+	function drag(event: MouseEvent) {
+		if (!dragStart || !onPageDrag) return;
+		if (!dragged && Math.hypot(event.clientX - dragStart.clientX, event.clientY - dragStart.clientY) < DRAG_DISTANCE) return;
+		const pageElement = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-page]');
+		if (!pageElement || !viewport.contains(pageElement)) return;
+		dragged = true;
+		onPageDrag(dragStart.point, pointOnPage(event, pageElement));
+	}
+
+	function pageClick(event: MouseEvent) {
+		if (dragged) return;
 		if (!onPageClick || !window.getSelection()?.isCollapsed) return;
 		if ((event.target as Element).closest('a')) return;
-		const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-		onPageClick({ page, x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height });
+		onPageClick(pointOnPage(event, event.currentTarget as Element), { extend: event.shiftKey, clicks: event.detail });
 	}
 </script>
+
+<svelte:window onmousemove={drag} onmouseup={() => (dragStart = null)} />
 
 <div bind:this={viewport} class="relative h-full min-h-0 w-full overflow-auto bg-transparent py-8 px-4 flex flex-col items-center gap-8">
 	<div class="flex flex-col items-center gap-8 transition-transform duration-200" style="transform: scale({$documentZoomStore / 100}); transform-origin: top center; {columnWidth}">
@@ -118,14 +160,25 @@
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 				<div
 					data-page={i + 1}
-					onclick={(event) => pageClick(event, i + 1)}
+					onmousedown={startDrag}
+					onclick={pageClick}
 					class="preview-container relative shadow-xl bg-white max-w-full lg:max-w-[95%] w-auto inline-block flex-shrink-0 transition-transform duration-200"
 					class:sized={page.size !== null}
+					class:cursor-text={onPageDrag !== undefined}
 					style={page.size ? `width: ${page.size.width}px; aspect-ratio: ${page.size.width} / ${page.size.height};` : ''}
 				>
 					{@html page.svg}
+					{#each selection as box}
+						{#if box.page === i + 1}
+							<span
+								class="typing-selection"
+								style="left: {box.x * 100}%; top: {box.y * 100}%; width: {box.width * 100}%; height: {box.height * 100}%;"
+							></span>
+						{/if}
+					{/each}
 					{#if caret?.page === i + 1}
 						<span
+							bind:this={caretElement}
 							class="typing-caret"
 							class:warning={caretWarning}
 							style="left: {caret.x * 100}%; top: {caret.y * 100}%; height: {caret.height * 100}%;"
@@ -151,7 +204,14 @@
 		content-visibility: auto;
 	}
 
+	.typing-selection {
+		position: absolute;
+		background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+		pointer-events: none;
+	}
+
 	.typing-caret {
+		scroll-margin: 4rem;
 		position: absolute;
 		width: 2px;
 		margin-left: -1px;

@@ -27,6 +27,7 @@
 	import type { DocumentLanguage } from '#lib/ts/editor/document-language';
 	import { editorFileKind, commentMarkerFor, dataFileLanguage } from '#lib/ts/editor/file-kind';
 	import { isSlashPaletteOpen, slashCommands } from '#lib/ts/editor/slash/slash-extension';
+	import { isSourceHidden } from '#lib/ts/preview/live/hidden-source';
 	import { latexPackageLoader } from '#lib/ts/editor/latex-packages';
 
 	const typstTagStyles: ExtraTagStyles = (colors) => [
@@ -163,11 +164,12 @@
 	];
 
 	function lspCompletions(context: CompletionContext) {
-		return isSlashPaletteOpen(context.state) ? null : serverCompletionSource(context);
+		if (isSlashPaletteOpen(context.state) || (context.view && isSourceHidden(context.view))) return null;
+		return serverCompletionSource(context);
 	}
 
 	function typstCompletions(context: CompletionContext) {
-		if (isSlashPaletteOpen(context.state) || (context.view && LSPPlugin.get(context.view))) return null;
+		if (isSlashPaletteOpen(context.state) || (context.view && (isSourceHidden(context.view) || LSPPlugin.get(context.view)))) return null;
 		let word = context.matchBefore(/[\w#]*/);
 		if (!word || (word.from == word.to && !context.explicit)) return null;
 

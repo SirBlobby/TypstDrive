@@ -37,6 +37,13 @@ export interface Caret {
 	height: number;
 }
 
+export interface SelectionBox extends PagePoint {
+	width: number;
+	height: number;
+}
+
+export type ClickSearch = 'nearest' | 'above' | 'below';
+
 export type ClickTarget = { kind: 'source'; path: string; offset: number; editable: boolean } | ({ kind: 'page' } & PagePoint);
 
 export type ExportFormat = 'pdf' | 'png' | 'svg' | 'html';
