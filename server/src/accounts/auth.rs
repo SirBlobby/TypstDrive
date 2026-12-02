@@ -4,10 +4,11 @@ use axum::{
     Json,
 };
 use axum_extra::extract::cookie::{CookieJar, SignedCookieJar};
+use std::time::Duration;
 use uuid::Uuid;
 
 use crate::{
-    accounts::{auth_settings, avatars, client_info::ClientInfo, lookup, passwords, sessions, sign_in, usernames, verification},
+    accounts::{auth_settings, avatars, client_info::ClientInfo, login_guard::LockoutRules, lookup, passwords, sessions, sign_in, usernames, verification},
     models::{User, UserProfile, RegisterRequest, LoginRequest, ChangePasswordRequest, UpdateProfileRequest},
     AppState,
 };
@@ -16,6 +17,13 @@ use crate::db::sql;
 type ApiError = (StatusCode, String);
 
 const LOGIN_SCOPE: &str = "login";
+const REGISTER_SCOPE: &str = "register";
+const EMAIL_CHANGE_SCOPE: &str = "email_change";
+
+const REGISTER_RULES: LockoutRules = LockoutRules {
+    max_failures: 15,
+    lockout: Duration::from_secs(60 * 60),
+};
 
 pub async fn profile_for(state: &AppState, user: User) -> UserProfile {
     let avatar_updated_at = avatars::avatar_updated_at(state, &user.id).await;
@@ -37,6 +45,7 @@ async fn current_user(state: &AppState, user_id: &str) -> Result<User, ApiError>
 
 pub async fn register(
     State(state): State<AppState>,
+    client: ClientInfo,
     Json(payload): Json<RegisterRequest>,
 ) -> Result<Json<User>, ApiError> {
     let policy = crate::accounts::policy::load_policy(&state).await;
@@ -48,6 +57,9 @@ pub async fn register(
     if payload.username.is_empty() || payload.password.is_empty() || payload.email.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "Username, email, and password cannot be empty".to_string()));
     }
+
+    state.login_guard.ensure_allowed(REGISTER_SCOPE, &payload.email, &client.ip_address)?;
+    state.login_guard.record_failure(REGISTER_SCOPE, &payload.email, &client.ip_address, REGISTER_RULES);
 
     policy.check_email_domain(&payload.email)?;
     usernames::check_available(&state, &payload.username, "").await?;
@@ -118,8 +130,26 @@ pub async fn login(
     sign_in::complete(&state, jar, &user, sign_in::FirstStep::Password, change_password, &client).await
 }
 
+async fn confirm_password_for_email_change(state: &AppState, user: &User, password: Option<&str>, client: &ClientInfo) -> Result<(), ApiError> {
+    if !passwords::has_password(&user.password_hash) {
+        return Ok(());
+    }
+    let password = password
+        .filter(|password| !password.is_empty())
+        .ok_or((StatusCode::FORBIDDEN, "Enter your current password to change your email".to_string()))?;
+    state.login_guard.ensure_allowed(EMAIL_CHANGE_SCOPE, &user.id, &client.ip_address)?;
+    if !passwords::verify_password(password, &user.password_hash).await {
+        let rules = auth_settings::load(state).await.lockout_rules();
+        state.login_guard.record_failure(EMAIL_CHANGE_SCOPE, &user.id, &client.ip_address, rules);
+        return Err((StatusCode::FORBIDDEN, "Invalid current password".to_string()));
+    }
+    state.login_guard.record_success(EMAIL_CHANGE_SCOPE, &user.id);
+    Ok(())
+}
+
 pub async fn update_profile(
     State(state): State<AppState>,
+    client: ClientInfo,
     jar: SignedCookieJar,
     Json(payload): Json<UpdateProfileRequest>,
 ) -> Result<Json<UserProfile>, ApiError> {
@@ -147,6 +177,9 @@ pub async fn update_profile(
 
     if payload.username != current.username {
         usernames::check_available(&state, &payload.username, &user_id).await?;
+    }
+    if email_changed {
+        confirm_password_for_email_change(&state, &current, payload.current_password.as_deref(), &client).await?;
     }
 
     let email_verified = if email_changed { 0i64 } else { current.email_verified };

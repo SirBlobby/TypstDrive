@@ -10,6 +10,7 @@
 
     let username = $state($userStore?.username ?? '');
     let email = $state($userStore?.email ?? '');
+    let emailChangePassword = $state('');
     let isSavingProfile = $state(false);
     let profileMessage = $state<{ kind: 'success' | 'error'; text: string } | null>(null);
 
@@ -33,6 +34,9 @@
 
     let profileChanged = $derived(username !== $userStore?.username || email !== ($userStore?.email ?? ''));
     let hasPassword = $derived($userStore?.has_password ?? true);
+    let emailChanged = $derived(email.trim().toLowerCase() !== ($userStore?.email ?? '').toLowerCase());
+    let needsPasswordForEmail = $derived(emailChanged && hasPassword);
+    let profileReady = $derived(profileChanged && (!needsPasswordForEmail || emailChangePassword !== ''));
     let passwordReady = $derived(Boolean((currentPassword || !hasPassword) && newPassword && confirmPassword));
     let verificationMessage = $state<{ kind: 'success' | 'error'; text: string } | null>(null);
 
@@ -49,17 +53,18 @@
     }
 
     async function saveProfile() {
-        if (!profileChanged) return;
+        if (!profileReady) return;
         isSavingProfile = true;
         profileMessage = null;
         try {
             const res = await fetch('/api/auth/me', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, email })
+                body: JSON.stringify({ username, email, current_password: needsPasswordForEmail ? emailChangePassword : null })
             });
             if (res.ok) {
                 userStore.set(await res.json());
+                emailChangePassword = '';
                 profileMessage = { kind: 'success', text: 'Profile updated.' };
             } else {
                 profileMessage = { kind: 'error', text: (await res.text()) || 'Failed to update profile.' };
@@ -73,6 +78,7 @@
     function resetProfile() {
         username = $userStore?.username ?? '';
         email = $userStore?.email ?? '';
+        emailChangePassword = '';
         profileMessage = null;
     }
 
@@ -161,10 +167,15 @@
         <SettingsRow label="Email address" description={canChangeEmail ? undefined : 'Only an administrator can change your email.'} forId="email-input">
             <input id="email-input" type="email" bind:value={email} disabled={!canChangeEmail} autocomplete="email" class={inputClass} />
         </SettingsRow>
+        {#if needsPasswordForEmail}
+            <SettingsRow label="Current password" description="Needed to change your email address." forId="email-change-password">
+                <input id="email-change-password" type="password" bind:value={emailChangePassword} autocomplete="current-password" class={inputClass} />
+            </SettingsRow>
+        {/if}
         {#snippet footer()}
             {@render message(profileMessage)}
             <button onclick={resetProfile} disabled={!profileChanged || isSavingProfile} class={secondaryButtonClass}>Discard</button>
-            <button onclick={saveProfile} disabled={!profileChanged || isSavingProfile} class={primaryButtonClass}>
+            <button onclick={saveProfile} disabled={!profileReady || isSavingProfile} class={primaryButtonClass}>
                 <Icon icon={isSavingProfile ? 'mdi:loading' : 'mdi:content-save-outline'} class="text-base {isSavingProfile ? 'animate-spin' : ''}" />
                 {isSavingProfile ? 'Saving...' : 'Save changes'}
             </button>

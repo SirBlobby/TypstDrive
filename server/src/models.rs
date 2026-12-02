@@ -250,6 +250,7 @@ pub struct LoginRequest {
 pub struct UpdateProfileRequest {
     pub username: String,
     pub email: String,
+    pub current_password: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
