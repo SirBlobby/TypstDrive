@@ -19,6 +19,7 @@
 	import type { Diagnostic, PagePoint } from '#lib/ts/preview/typst-api';
 	import { locateError } from '#lib/ts/preview/error-location';
 	import { cursorClickSync, revealOffset } from '#lib/ts/editor/preview-sync';
+	import { setSearchQuery, SearchQuery } from '@codemirror/search';
 	import EditorContextMenu from '#lib/components/editor/EditorContextMenu.svelte';
 	import SlashCommandPalette from '#lib/components/editor/SlashCommandPalette.svelte';
 	import { slashSessionStore } from '#lib/ts/editor/slash/slash-session';
@@ -75,7 +76,7 @@
 	let canEdit = $derived(role === 'owner' || role === 'editor');
 	const editorExtensions = [reviewExtensions(), cursorClickSync(syncPreviewToCursor), caretFollower(followCaret)];
 	let jumpTo = $state<(PagePoint & { seq: number }) | null>(null);
-	let pendingSelection = $state<{ path: string; offset: number } | null>(null);
+	let pendingSelection = $state<{ path: string; offset: number; searchQuery?: string } | null>(null);
 	let showPreview = $derived($previewVisibleStore || readOnly);
 	let previewPoppedOut = $derived($previewWindowStore && !readOnly);
 	let previewFile = $derived(files.find((f) => f.id === previewFileId));
@@ -228,10 +229,10 @@
 		selectFile(file);
 	}
 
-	function revealInOpenFile(fileId: string, offset: number) {
+	function revealInOpenFile(fileId: string, offset: number, searchQuery: string) {
 		const file = files.find((f) => f.id === fileId);
 		if (!file) return;
-		pendingSelection = { path: file.path, offset };
+		pendingSelection = { path: file.path, offset, searchQuery };
 		selectFile(file);
 		findInFilesOpen = false;
 	}
@@ -260,9 +261,12 @@
 		const view = $editorViewStore;
 		if (!view || !pendingSelection || pendingSelection.path !== activePath) return;
 		if (view.state.doc.toString() !== activeEntry?.text.toString()) return;
-		const { offset } = pendingSelection;
+		const { offset, searchQuery } = pendingSelection;
 		pendingSelection = null;
 		revealOffset(view, offset);
+		if (searchQuery) {
+			view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: searchQuery, caseSensitive: false })) });
+		}
 	});
 
 	function selectFile(file: ProjectFile) {
