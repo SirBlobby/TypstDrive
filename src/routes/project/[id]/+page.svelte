@@ -49,6 +49,7 @@
 	import { loadTabs, sameTabs, saveTabs, tabAfterClosing, tabsAfterOpening } from '#lib/ts/editor/tabs';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
+	import FindInFilesPanel from '#lib/components/project/FindInFilesPanel.svelte';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 
 	const projectId = page.params.id as string;
@@ -66,6 +67,7 @@
 	let draftsActive = $state(false);
 	let showPublish = $state(false);
 	let ready = $state(false);
+	let findInFilesOpen = $state(false);
 
 	const viewerId = $userStore?.id ?? null;
 
@@ -224,6 +226,14 @@
 		if (!file) return;
 		pendingSelection = { path, offset };
 		selectFile(file);
+	}
+
+	function revealInOpenFile(fileId: string, offset: number) {
+		const file = files.find((f) => f.id === fileId);
+		if (!file) return;
+		pendingSelection = { path: file.path, offset };
+		selectFile(file);
+		findInFilesOpen = false;
 	}
 
 	async function syncCursorToPreview(point: PagePoint) {
@@ -471,7 +481,17 @@
 			})
 			.catch((e) => console.error('Failed to load project', e));
 
+		function handleKeydown(event: KeyboardEvent) {
+			const mod = event.ctrlKey || event.metaKey;
+			if (event.key === 'F' && event.shiftKey && mod) {
+				event.preventDefault();
+				findInFilesOpen = true;
+			}
+		}
+		window.addEventListener('keydown', handleKeydown);
+
 		return () => {
+			window.removeEventListener('keydown', handleKeydown);
 			stopFollowController();
 			endReviewSession();
 			cleanupProject();
@@ -504,24 +524,28 @@
 				</button>
 			</aside>
 		{:else}
-			<aside class="w-56 flex-shrink-0 hidden md:block">
-				<FileTree
-					{files}
-					activeFileId={previewFile?.id ?? activeFileId}
-					{entrypoint}
-					readOnly={!canEdit}
-					presence={$filePresenceStore}
-					onSelect={selectFile}
-					onCreate={createFile}
-					onCreateFolder={createFolder}
-					onUpload={uploadFiles}
-					onRename={renameFile}
-					onDelete={deleteFile}
-					onRenameFolder={renameFolder}
-					onDeleteFolder={deleteFolder}
-					onSetEntry={setEntry}
-					onCollapse={() => fileTreeCollapsedStore.set(true)}
-				/>
+			<aside class="w-56 flex-shrink-0 hidden md:flex flex-col h-full overflow-hidden">
+				{#if findInFilesOpen}
+					<FindInFilesPanel openFiles={openFiles()} onReveal={revealInOpenFile} onClose={() => (findInFilesOpen = false)} />
+				{:else}
+					<FileTree
+						{files}
+						activeFileId={previewFile?.id ?? activeFileId}
+						{entrypoint}
+						readOnly={!canEdit}
+						presence={$filePresenceStore}
+						onSelect={selectFile}
+						onCreate={createFile}
+						onCreateFolder={createFolder}
+						onUpload={uploadFiles}
+						onRename={renameFile}
+						onDelete={deleteFile}
+						onRenameFolder={renameFolder}
+						onDeleteFolder={deleteFolder}
+						onSetEntry={setEntry}
+						onCollapse={() => fileTreeCollapsedStore.set(true)}
+					/>
+				{/if}
 			</aside>
 		{/if}
 
