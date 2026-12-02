@@ -12,6 +12,7 @@
     confirmLabel?: string;
     danger?: boolean;
     suffix?: string;
+    selectFileName?: boolean;
     onsubmit: (value: string) => void;
     onclose: () => void;
     children?: Snippet;
@@ -26,6 +27,7 @@
     confirmLabel = "Create",
     danger = false,
     suffix = "",
+    selectFileName = false,
     onsubmit,
     onclose,
     children,
@@ -37,23 +39,52 @@
     ),
   );
 
+  let form: HTMLFormElement | undefined = $state();
+
   function submit(event: SubmitEvent) {
     event.preventDefault();
     if (!text.trim()) return;
     onsubmit(text.trim());
   }
+
+  function fileNameRange(value: string): [number, number] {
+    const start = value.lastIndexOf("/") + 1;
+    const dot = value.lastIndexOf(".");
+    return [start, dot > start ? dot : value.length];
+  }
+
+  // The autofocus attribute only takes effect when nothing else has focus, and the button that opened the dialog still does.
+  function focusInput(input: HTMLInputElement) {
+    requestAnimationFrame(() => {
+      input.focus();
+      if (selectFileName) input.setSelectionRange(...fileNameRange(input.value));
+      else input.select();
+    });
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.isComposing) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      form?.requestSubmit();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onclose();
+    }
+  }
 </script>
 
 <Modal {title} {icon} tone={danger ? "danger" : "accent"} {onclose}>
-  <form id="prompt-form" onsubmit={submit}>
+  <form id="prompt-form" bind:this={form} onsubmit={submit}>
     <label class="flex flex-col gap-1.5 text-sm">
       <span class="font-medium text-[var(--color-ink)]">{label}</span>
       <div
         class="flex items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] transition-colors focus-within:border-[var(--color-accent)] focus-within:ring-2 focus-within:ring-[var(--color-accent-soft)]"
       >
-        <!-- svelte-ignore a11y_autofocus -->
         <input
-          autofocus
+          use:focusInput
+          onkeydown={handleKeydown}
           class="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm focus:outline-none"
           bind:value={text}
           {placeholder}

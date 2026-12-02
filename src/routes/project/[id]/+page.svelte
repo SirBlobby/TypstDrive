@@ -292,13 +292,16 @@
 		}
 	}
 
-	async function uploadFiles(fileList: FileList) {
+	async function uploadFiles(fileList: FileList, folder = '') {
 		const form = new FormData();
+		if (folder) form.append('folder', folder);
 		for (const f of fileList) form.append('file', f);
 		const res = await fetch(`/api/projects/${projectId}/files/upload`, { method: 'POST', body: form });
 		if (res.ok) {
 			await loadFiles();
 			recompileAfterFileChange();
+		} else {
+			alert(`Upload failed: ${(await res.text()) || res.statusText}`);
 		}
 	}
 
