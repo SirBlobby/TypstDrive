@@ -15,7 +15,7 @@ You run Typserif on your own server, so your documents stay with you.
 ## What you can do
 
 **Write**
-:   A comfortable editor with syntax colors, suggestions as you type, a formatting toolbar, find and replace, spell checking, a `/` command list and shortcuts you can change. The preview updates as you type, and you can show the editor, the preview or both. With only the preview open, click a word on a page and type right there.
+:   A comfortable editor with syntax colors, suggestions as you type, a formatting toolbar, find and replace, spell checking, a `/` command list and shortcuts you can change. The preview updates as you type, and you can show the editor, the preview or both. With only the preview open, write on the pages themselves, with formatting, the `/` command list, tables, images and comments.
 
 **LaTeX too**
 :   Write [LaTeX documents and projects](guide/latex.md) with their own editor and toolbar, compiled by a real TeX engine that fetches the packages you use.

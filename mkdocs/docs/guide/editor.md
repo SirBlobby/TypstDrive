@@ -62,7 +62,12 @@ In **Preview only**, owners and editors of a Typst document or project can edit 
 | End a list | ++enter++ on an empty item |
 | Break the line inside a paragraph | ++shift+enter++ |
 
-Selecting text shows a small bar above it with formatting, **Comment** and more commands.
+Selecting text shows a small bar above it with formatting, **Comment** and more commands. Text with open comments is highlighted on the page; click it to open the thread. Other people's cursors and selections appear on the page with their names.
+
+Tables and images have their own bar at the bottom of the page:
+
+- **Tables**: click in a cell to type there, and use the bar to add or delete rows and columns. It works for tables with a plain number or list of `columns` and simple cells. Tables with merged cells or made by code need the source window.
+- **Images**: click an image to change its width, such as `50%` or `6cm`, or its description, to open its code or to delete it.
 
 Typst markup still works while you type, so `*bold*` becomes bold text. Find and replace opens in the source window.
 

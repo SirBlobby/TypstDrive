@@ -32,7 +32,7 @@ Full documentation, including a user guide, self-hosting, administration and the
 ### Writing
 
 - **Live Preview**: Pages update as you type, with zoom, a resizable split, and a view menu to show the editor and preview, the editor only, or the preview only. Click the preview to jump to its source, or click the text to scroll the preview there.
-- **Typing in the Preview**: In preview-only mode, click a word on a page and type there. Text that comes from code opens in a small source window.
+- **Typing in the Preview**: In preview-only mode, write on the pages themselves: select text, use the `/` command list and a formatting bar, edit tables and images, and see comments and other people's cursors. Text that comes from code opens in a small source window.
 - **Error Bar**: See what went wrong and on which line, with the code and hints from Typst, and click to go to the mistake.
 - **Editor**: Syntax highlighting for Typst, LaTeX, BibTeX, YAML and TOML, autocompletion, inline errors, auto-closing brackets, a Format document shortcut for Typst and smart features from the tinymist language server.
 - **Formatting Toolbar**: Headings, bold, italic, code, quotes, math, lists, a font picker and page settings.
