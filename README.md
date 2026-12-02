@@ -17,6 +17,9 @@
 
 TypstDrive is a self-hosted place to write, organize and share [Typst](https://typst.app/) documents in your browser. Write on one side, see the finished pages on the other, and work on the same document with other people at the same time.
 
+> [!WARNING]
+> Everything will be renamed from TypstDrive to Typserif in a couple of days. If you have any recommendations, post them in [issue #43](https://github.com/SirBlobby/TypstDrive/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
+
 > [!NOTE]
 > TypstDrive is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler, and links to Typst documentation and Typst Universe open the official Typst website. Please report problems on the [TypstDrive issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
 
