@@ -168,6 +168,11 @@
 		dropFolder = folder;
 	}
 
+	function inDropZone(path: string) {
+		if (!dropFolder) return false;
+		return path === dropFolder || path.startsWith(`${dropFolder}/`);
+	}
+
 	function dragLeave(event: DragEvent) {
 		const next = event.relatedTarget as Node | null;
 		if (!next || !(event.currentTarget as Node).contains(next)) dropFolder = null;
@@ -219,7 +224,7 @@
 				ondragend={endDrag}
 				ondragover={(event) => dragOver(event, node.path)}
 				ondrop={(event) => drop(event, node.path)}
-				class="group flex items-center gap-1 py-1.5 pr-2 text-sm {dropFolder === node.path
+				class="group flex items-center gap-1 py-1.5 pr-2 text-sm {inDropZone(node.path)
 					? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]'
 					: uploadFolder === node.path
 						? 'bg-[var(--color-surface-sunken)] text-[var(--color-ink)]'
@@ -257,7 +262,7 @@
 				ondragend={endDrag}
 				ondragover={(event) => dragOver(event, parentFolder(file.path))}
 				ondrop={(event) => drop(event, parentFolder(file.path))}
-				class="group flex items-center gap-1 py-1.5 pr-2 text-sm cursor-pointer {activeFileId === file.id ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'} {dragged?.kind === 'file' && dragged.file.id === file.id ? 'opacity-50' : ''}"
+				class="group flex items-center gap-1 py-1.5 pr-2 text-sm cursor-pointer {activeFileId === file.id ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : inDropZone(file.path) ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'} {dragged?.kind === 'file' && dragged.file.id === file.id ? 'opacity-50' : ''}"
 				style="padding-left: {0.5 + depth * 0.875 + (depth > 0 ? 0.875 : 0)}rem;"
 			>
 				<button class="flex items-center gap-2 flex-1 min-w-0 text-left" onclick={() => selectFile(file)} title={file.path}>
