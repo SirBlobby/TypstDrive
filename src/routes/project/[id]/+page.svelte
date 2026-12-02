@@ -462,8 +462,7 @@
 		const stopFollowController = createFollowController({ sources: presenceSources, activeFileId: () => activeFileId, openFile: followIntoFile });
 
 		function handleGlobalKey(event: KeyboardEvent) {
-			const mod = event.ctrlKey || event.metaKey;
-			if (!mod) return;
+			if (!event.ctrlKey || event.metaKey) return;
 			if (event.key === 'p' && !event.shiftKey) { event.preventDefault(); openFilePalette(); }
 			if (event.key === 'p' && event.shiftKey) {
 				event.preventDefault();
