@@ -41,6 +41,12 @@ The project editor looks like the document editor, with a file list on the left.
 
 The project editor has the same formatting tools, page settings, preview, view modes, presentation mode and export options as the document editor. The toolbar follows the open file: `.tex` files get the LaTeX toolbar, and **Page settings** is hidden for them.
 
+## Document outline
+
+The **Outline** panel below the file tree lists headings in the active Typst, Markdown, or LaTeX file. Heading-level badges show the hierarchy. Click a heading to jump to it in the editor.
+
+Drag the panel's top edge to resize it, or use its chevron to collapse and expand it. The outline updates as the file changes.
+
 ## Version history
 
 A project version is a snapshot of every file in the project, including images, and which file is the main file.

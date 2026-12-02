@@ -50,6 +50,7 @@
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
+	import OutlinePanel from '#lib/components/project/OutlinePanel.svelte';
 
 	const projectId = page.params.id as string;
 
@@ -66,6 +67,7 @@
 	let draftsActive = $state(false);
 	let showPublish = $state(false);
 	let ready = $state(false);
+	let outlineCollapsed = $state(false);
 
 	const viewerId = $userStore?.id ?? null;
 
@@ -517,24 +519,29 @@
 				</button>
 			</aside>
 		{:else}
-			<aside class="w-56 flex-shrink-0 hidden md:block">
-				<FileTree
-					{files}
-					activeFileId={previewFile?.id ?? activeFileId}
-					{entrypoint}
-					readOnly={!canEdit}
-					presence={$filePresenceStore}
-					onSelect={selectFile}
-					onCreate={createFile}
-					onCreateFolder={createFolder}
-					onUpload={uploadFiles}
-					onRename={renameFile}
-					onDelete={deleteFile}
-					onRenameFolder={renameFolder}
-					onDeleteFolder={deleteFolder}
-					onSetEntry={setEntry}
-					onCollapse={() => fileTreeCollapsedStore.set(true)}
-				/>
+			<aside class="w-56 flex-shrink-0 hidden md:flex flex-col h-full overflow-hidden">
+				<div class="flex-1 min-h-0">
+					<FileTree
+						{files}
+						activeFileId={previewFile?.id ?? activeFileId}
+						{entrypoint}
+						readOnly={!canEdit}
+						presence={$filePresenceStore}
+						onSelect={selectFile}
+						onCreate={createFile}
+						onCreateFolder={createFolder}
+						onUpload={uploadFiles}
+						onRename={renameFile}
+						onDelete={deleteFile}
+						onRenameFolder={renameFolder}
+						onDeleteFolder={deleteFolder}
+						onSetEntry={setEntry}
+						onCollapse={() => fileTreeCollapsedStore.set(true)}
+					/>
+				</div>
+				{#if activeEntry && (activePath.endsWith('.typ') || activePath.endsWith('.tex') || activePath.endsWith('.md'))}
+					<OutlinePanel text={activeEntry.text} filePath={activePath} bind:collapsed={outlineCollapsed} />
+				{/if}
 			</aside>
 		{/if}
 
