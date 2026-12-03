@@ -33,7 +33,7 @@ You run Typserif on your own server, so your documents stay with you.
 :   Begin a paper, thesis, CV or slides from any [template](guide/templates.md) on your server or Typst Universe, with search, filters, previews and authors filled in from ORCID.
 
 **Go bigger**
-:   Projects hold many files for books, theses and templates, with a file switcher, Find in Files and an outline to get around. Turn a project into a [package or template](guide/packages.md) that everyone on your server can use.
+:   Projects hold many files for books, theses and templates, with Search Everywhere to find files, commands and text, Replace in Files and an outline to get around. Turn a project into a [package or template](guide/packages.md) that everyone on your server can use.
 
 **Git sync**
 :   Import a project from GitHub, GitLab or any Git server, pull changes and push your own as commits. Only the document files are copied, so large repositories are fine. See [Git sync](guide/git.md).

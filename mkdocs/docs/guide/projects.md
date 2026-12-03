@@ -41,27 +41,38 @@ The project editor looks like the document editor, with a file list on the left.
 
 The project editor has the same formatting tools, page settings, preview, view modes, presentation mode and export options as the document editor. The toolbar follows the open file: `.tex` files get the LaTeX toolbar, and **Page settings** is hidden for them.
 
-## Switching files and running commands
+## Search Everywhere
 
-Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open the file switcher. Type part of a filename to filter the list, use the arrow keys to choose a file, and press Enter to open it. Escape closes the switcher. While it is open, typing goes into its search field and the editor behind it stays inactive.
+Press **Cmd+P** on macOS or **Ctrl+P** on Windows/Linux to open Search Everywhere: one window for files, commands and the text of every file. It opens near the top of the editor without dimming or blurring it. Drag it by its tab bar to move it; it reopens where you left it. Escape or a click outside closes it. While it is open, typing goes into its search field and the editor behind it stays inactive.
 
-The switcher includes all project files: text, images, PDFs, fonts and other assets. Selecting an image or PDF opens its preview; other assets offer a download. Open editor tabs appear first when the search is empty.
+The window has four tabs that share one search field. Press Tab or Shift+Tab in the search field to switch between them, or click one.
 
-The switcher appears near the top of the window without dimming or blurring the editor. Compact, single-line results show filenames alongside their folders, or commands alongside their descriptions. Its results area grows with the visible results up to a maximum height, then scrolls for longer lists, and fits within shorter windows. Empty results stay compact.
+- **All** shows the first few matching files, commands and text matches in separate groups, with a count when there are more. With an empty search it lists only recently opened files and open tabs.
+- **Files** includes all project files: text, images, PDFs, fonts and other assets. Selecting an image or PDF opens its preview; other assets offer a download. Open editor tabs, then recently opened files, appear first when the search is empty. Press **Cmd+P** or **Ctrl+P** again while the window is open to jump here.
+- **Commands** shows the same commands as the editor's slash palette, grouped by type. For example, typing **bold** filters to Bold, and Enter runs it at the editor's current selection. Commands need a text file you can edit to be open. Typing **/** at the start of the search in any other tab switches here; the slash itself is not kept. Press Backspace in an empty Commands search to return to All. Typing **/** directly in the editor still opens its slash command palette.
+- **Text** searches the text of every text file in the project. Open it directly with **Cmd+Shift+F** on macOS or **Ctrl+Shift+F** on Windows/Linux, with **File > Find in Files**, or by running **Find in Files** from the commands.
 
-Type **/** at the start of the file switcher's input to show the same commands as the editor's slash palette. For example, **/bold** filters to Bold. Use the arrow keys to choose a command and press Enter to run it at the editor's current selection. Delete the leading slash to return to searching files. Typing **/** directly in the editor also opens its slash command palette.
+Use the arrow keys to choose a result and Enter to open a file, run a command or jump to a text match.
+
+### Finding text
+
+In the **Text** tab, type at least two characters to search as you type. The buttons next to the search field turn on **Match case** (`Aa`), **Whole words** (`W`) and **Regex** (`.*`). With Regex on, a single character is enough, `^` and `$` match at the start and end of every line, and an invalid pattern shows an error instead of results. The title bar counts the matches and the files they are in; after 1000 matches the list stops and asks you to refine the search. A slash is ordinary search text in this tab.
+
+Each result shows the matching line with the match highlighted, and the file name and line number on the right. The pane below the list previews a few lines around the selected match. Press Enter or double-click a result to close the window, open the file, select the match and highlight the search in the editor; viewers jump to the match in the preview instead. Results update while you or your collaborators edit. Text matches in the **All** tab use a plain search that ignores case and the three buttons.
+
+### Replacing text
+
+Click the Replace button at the end of the search field, choose **File > Replace in Files**, run **Replace in Files** from the commands, or press **Cmd+Shift+H** on macOS or **Ctrl+Shift+H** on Windows/Linux. Type the new text in **Replace with**. Each result then shows the old text struck through next to the new text, and the preview shows the line after the replacement. With Regex on, `$1`, `$&` and the other `String.replace` patterns insert the matched groups and see the text around the match; without Regex the text is inserted as typed.
+
+Every match has a checkbox. Clear it, or select the result in the list and press Space, to skip that match. **Replace** (or Enter in the **Replace with** field) replaces the selected match and moves to the next one; **Replace all** replaces every ticked match. Only the matches shown in the list are replaced: if a collaborator changed a match so that it no longer matches, it is skipped and the window tells you how many were skipped. Each **Replace all** is a single undo step in every file it changed: press **Cmd+Z** or **Ctrl+Z** in a file to revert it there.
+
+Replace is available to owners and editors. In Suggesting mode the Replace button is disabled; switch to Editing to replace. Finding text works for everyone who can open the project.
 
 ## Document outline
 
 The **Outline** panel below the file tree lists headings in the active Typst, Markdown, or LaTeX file. Heading-level badges show the hierarchy. Click a heading to jump to it in the editor.
 
 Drag the panel's top edge to resize it, or use its chevron to collapse and expand it. The outline updates as the file changes.
-
-## Find in Files
-
-Choose **Find in Files** from the editor's slash commands, choose **File > Find in Files**, or press **Cmd+Shift+F** on macOS or **Ctrl+Shift+F** on Windows/Linux to search all project text files. A floating search palette opens near the top of the window, including when the file tree is collapsed. The editor stays visible without dimming or blur, and typing stays inside the search field.
-
-Type at least two characters to show compact matches grouped by file, with their line numbers. The palette grows with its results up to a maximum height, then scrolls; an empty search stays compact. Use the arrow keys and Enter, or click a result, to close the palette, open its file, jump to the match, and highlight the search term in the editor. Press Escape, click outside the palette, or use its close button to dismiss it.
 
 ## Version history
 

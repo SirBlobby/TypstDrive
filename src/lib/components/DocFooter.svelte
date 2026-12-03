@@ -12,8 +12,9 @@
     function toggleModal() { showStatsModal = !showStatsModal; }
 
     const projectShortcuts = [
-        { label: 'File switcher', key: shortcutText('Mod-p') },
-        { label: 'Find in Files', key: shortcutText('Mod-Shift-f') }
+        { label: 'Search Everywhere', key: shortcutText('Mod-p') },
+        { label: 'Find in Files', key: shortcutText('Mod-Shift-f') },
+        { label: 'Replace in Files', key: shortcutText('Mod-Shift-h') }
     ];
 
     let editorShortcuts = $derived([
