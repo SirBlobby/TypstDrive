@@ -231,6 +231,7 @@ pub struct PublishPackageRequest {
     pub project_id: String,
     pub version: Option<String>,
     pub visibility: Option<String>,
+    pub publisher_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

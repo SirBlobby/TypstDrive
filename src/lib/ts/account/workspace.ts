@@ -10,6 +10,7 @@ export type TeamSummary = {
     icon?: string | null;
     color?: string | null;
     default_role?: 'member' | 'viewer' | null;
+    namespace?: string | null;
     role: TeamRole;
     member_count: number;
     created_at: string;
@@ -34,6 +35,7 @@ export type TeamOverview = {
     documents: number;
     projects: number;
     files: number;
+    packages: number;
 };
 
 export type TeamChanges = {
@@ -42,6 +44,7 @@ export type TeamChanges = {
     icon?: string;
     color?: string;
     default_role?: string;
+    namespace?: string;
 };
 
 export type TeamDetail = TeamSummary & {

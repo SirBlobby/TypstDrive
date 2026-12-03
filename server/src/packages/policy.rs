@@ -41,6 +41,8 @@ pub struct UserPackagePolicy {
     #[serde(flatten)]
     pub policy: PackagePolicy,
     pub handle: String,
+    pub publisher_id: String,
+    pub publishers: Vec<super::publishers::Publisher>,
     pub can_publish: bool,
     pub can_delete_own: bool,
     pub can_publish_private: bool,
@@ -160,6 +162,8 @@ pub async fn own_policy(
 
     Ok(Json(UserPackagePolicy {
         handle: super::handles::handle_for(&state, &publisher_id).await?,
+        publishers: super::publishers::available(&state, &signed_in_user_id).await?,
+        publisher_id,
         can_publish: policy.check_can_publish(user_is_admin).is_ok(),
         can_delete_own: user_is_admin || policy.allow_owner_delete,
         can_publish_private: user_is_admin || policy.allow_private_packages,

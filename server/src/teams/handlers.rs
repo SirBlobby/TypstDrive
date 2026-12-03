@@ -12,6 +12,7 @@ use crate::accounts::passwords;
 use crate::accounts::usernames::TakenUsernames;
 use crate::db::{sql, timestamp_now};
 use crate::file_storage::cleanup::{remove_unused, stored_keys, FileHolder};
+use crate::packages::handles;
 use crate::AppState;
 
 const MAX_NAME_LENGTH: usize = 80;
@@ -24,6 +25,7 @@ pub struct TeamSummary {
     pub icon: Option<String>,
     pub color: Option<String>,
     pub default_role: Option<String>,
+    pub namespace: Option<String>,
     pub role: String,
     pub member_count: i64,
     pub created_at: String,
@@ -84,9 +86,10 @@ pub(super) async fn account_name_for(state: &AppState, team_name: &str, team_id:
 
 pub async fn team_summary(state: &AppState, team_id: &str, user_id: &str) -> Result<TeamSummary, ApiError> {
     sqlx::query_as::<_, TeamSummary>(sql(
-        "SELECT t.id, t.name, t.description, t.icon, t.color, t.default_role, m.role, \
+        "SELECT t.id, t.name, t.description, t.icon, t.color, t.default_role, h.handle AS namespace, m.role, \
          CAST((SELECT COUNT(*) FROM team_members c WHERE c.team_id = t.id) AS BIGINT) AS member_count, t.created_at \
-         FROM teams t INNER JOIN team_members m ON m.team_id = t.id AND m.user_id = $1 WHERE t.id = $2",
+         FROM teams t INNER JOIN team_members m ON m.team_id = t.id AND m.user_id = $1 \
+         LEFT JOIN package_handles h ON h.account_id = t.id WHERE t.id = $2",
     ))
     .bind(user_id)
     .bind(team_id)
@@ -113,9 +116,10 @@ pub async fn user_teams(state: &AppState, user_id: &str) -> Result<Vec<TeamSumma
         return Ok(Vec::new());
     }
     sqlx::query_as::<_, TeamSummary>(sql(
-        "SELECT t.id, t.name, t.description, t.icon, t.color, t.default_role, m.role, \
+        "SELECT t.id, t.name, t.description, t.icon, t.color, t.default_role, h.handle AS namespace, m.role, \
          CAST((SELECT COUNT(*) FROM team_members c WHERE c.team_id = t.id) AS BIGINT) AS member_count, t.created_at \
-         FROM teams t INNER JOIN team_members m ON m.team_id = t.id WHERE m.user_id = $1 ORDER BY t.name ASC",
+         FROM teams t INNER JOIN team_members m ON m.team_id = t.id \
+         LEFT JOIN package_handles h ON h.account_id = t.id WHERE m.user_id = $1 ORDER BY t.name ASC",
     ))
     .bind(user_id)
     .fetch_all(&state.db)
@@ -139,6 +143,7 @@ pub async fn create_team(
 
     let team_id = Uuid::new_v4().to_string();
     let account_name = account_name_for(&state, &name, &team_id).await?;
+    let namespace = handles::free_handle_for(&state, &team_id, &account_name).await?;
     let now = timestamp_now();
 
     let mut transaction = state.db.begin().await.map_err(internal_error)?;
@@ -153,6 +158,7 @@ pub async fn create_team(
     .execute(&mut *transaction)
     .await
     .map_err(internal_error)?;
+    handles::store(&mut transaction, &team_id, &namespace).await?;
     sqlx::query(sql("INSERT INTO teams (id, name, created_by, created_at) VALUES ($1, $2, $3, $4)"))
         .bind(&team_id)
         .bind(&name)
