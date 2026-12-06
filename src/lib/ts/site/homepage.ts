@@ -56,42 +56,57 @@ export const STARTER_HOMEPAGE = `<style>
   .points { list-style: none; padding: 0; margin: 0 0 2rem; display: flex; flex-direction: column; gap: .5rem; }
   .points li { display: flex; align-items: center; gap: .5rem; font-size: .95rem; }
   .points svg { color: var(--color-accent); flex-shrink: 0; }
-  .scene { position: relative; padding: 0 3rem 3rem 0; }
+  .scene { position: relative; padding: 0 0 2.75rem; }
   .window { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: .25rem; box-shadow: 0 28px 50px -28px rgba(0, 0, 0, .45); overflow: hidden; }
   .window-bar { display: flex; align-items: center; gap: .6rem; padding: .55rem .8rem; border-bottom: 1px solid var(--color-line); font-size: .78rem; }
   .window-bar .title { font-weight: 600; color: var(--color-ink); }
   .window-bar .spacer { flex: 1; }
   .people { display: flex; }
-  .person { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 .65rem/1 var(--font-sans, sans-serif); border: 2px solid var(--color-surface); margin-left: -.4rem; }
+  .person { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 .65rem/1 var(--font-sans, sans-serif); border: 2px solid var(--color-surface); margin-left: -.4rem; flex-shrink: 0; }
   .person:first-child { margin-left: 0; }
   .ana { background: #f97316; }
   .marco { background: #0ea5e9; }
   .jun { background: #a855f7; }
-  .editing { color: var(--color-ink-muted); }
+  .live { display: flex; align-items: center; gap: .35rem; color: var(--color-ink-muted); }
+  .live::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: var(--color-success, #22c55e); animation: pulse 2s ease-in-out infinite; }
   .share { padding: .25rem .6rem; border-radius: .2rem; background: var(--color-accent); color: #fff; font-weight: 600; }
-  .canvas { padding: 1.25rem; background: var(--color-surface-sunken); }
-  .sheet { background: #fff; color: #111; border-radius: .1rem; box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .35); padding: 1.6rem 1.9rem; font-family: Georgia, "Times New Roman", serif; }
-  .sheet h4 { margin: 0 0 .5rem; font-size: 1.15rem; }
-  .sheet p { margin: 0 0 .5rem; font-size: .82rem; line-height: 1.75; color: #333; }
-  .sheet .math { text-align: center; font-style: italic; margin: .6rem 0; }
-  .mark-ana { background: rgba(249, 115, 22, .2); }
-  .mark-marco { background: rgba(14, 165, 233, .18); border-bottom: 2px solid #0ea5e9; }
+  .panes { display: grid; grid-template-columns: 1.05fr 1fr; min-height: 16rem; }
+  .source { margin: 0; padding: .9rem .75rem; border-right: 1px solid var(--color-line); font: .7rem/1.85 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--color-ink); white-space: pre; overflow: hidden; }
+  .source .line { display: block; }
+  .source .number { display: inline-block; width: 1.4rem; color: var(--color-ink-muted); opacity: .6; user-select: none; }
+  .source .key { color: var(--color-accent); font-weight: 600; }
+  .preview-pane { padding: .9rem; background: var(--color-surface-sunken); }
+  .sheet { background: #fff; color: #111; border-radius: .1rem; box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .35); padding: 1.1rem 1.2rem; font-family: Georgia, "Times New Roman", serif; }
+  .sheet h4 { margin: 0 0 .4rem; font-size: .95rem; }
+  .sheet p { margin: 0 0 .4rem; font-size: .7rem; line-height: 1.65; color: #333; }
+  .sheet .math { text-align: center; font-style: italic; }
+  .select-ana { background: rgba(249, 115, 22, .22); }
+  .note-marco { background: rgba(14, 165, 233, .16); border-bottom: 2px solid #0ea5e9; }
   .removed { color: #b91c1c; text-decoration: line-through; }
   .added { color: #15803d; text-decoration: underline; text-decoration-color: rgba(21, 128, 61, .5); }
-  .cursor { position: relative; display: inline-block; width: 2px; height: 1em; vertical-align: text-bottom; }
-  .cursor span { position: absolute; bottom: 100%; left: -1px; color: #fff; font: 600 .6rem/1 var(--font-sans, sans-serif); padding: .2rem .35rem; border-radius: .15rem .15rem .15rem 0; white-space: nowrap; }
+  .typed { display: inline-block; vertical-align: bottom; overflow: hidden; width: 4ch; animation: type 7s steps(4, end) infinite; }
+  .cursor { position: relative; display: inline-block; width: 2px; height: 1.1em; vertical-align: text-bottom; animation: blink 1.1s steps(1) infinite; }
+  .cursor span { position: absolute; bottom: 100%; left: -1px; color: #fff; font: 600 .58rem/1 var(--font-sans, sans-serif); padding: .18rem .32rem; border-radius: .15rem .15rem .15rem 0; white-space: nowrap; }
   .cursor.ana, .cursor.ana span { background: #f97316; }
   .cursor.jun, .cursor.jun span { background: #a855f7; }
-  .float { position: absolute; background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-line); border-radius: .25rem; box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .5); padding: .6rem .75rem; font-size: .76rem; }
-  .thread { right: 0; top: 5.5rem; width: 13.5rem; display: flex; flex-direction: column; gap: .55rem; }
+  .cursor.marco, .cursor.marco span { background: #0ea5e9; }
+  .float { position: absolute; background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-line); border-radius: .25rem; box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .5); padding: .6rem .75rem; font-size: .74rem; }
+  .thread { right: -1.5rem; bottom: 0; width: 13rem; display: flex; flex-direction: column; gap: .5rem; animation: rise .6s ease-out 1.2s both; }
   .message { display: flex; gap: .5rem; align-items: flex-start; }
-  .message .person { margin: 0; flex-shrink: 0; }
-  .message b { display: block; font-size: .72rem; }
+  .message .person { margin: 0; }
+  .message b { display: block; font-size: .7rem; }
   .message p { margin: 0; color: var(--color-ink-muted); line-height: 1.4; }
-  .resolve { align-self: flex-end; font-size: .7rem; font-weight: 600; color: var(--color-accent); }
-  .saved { left: 1rem; bottom: .75rem; display: flex; align-items: center; gap: .45rem; }
-  .saved .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-success, #22c55e); }
-  @media (max-width: 860px) { .scene { padding: 0 0 3rem; } .thread { position: static; width: auto; margin-top: .75rem; } }
+  .message.reply { animation: rise .5s ease-out 2.4s both; }
+  .thread-actions { display: flex; justify-content: space-between; font-size: .68rem; color: var(--color-ink-muted); }
+  .thread-actions b { color: var(--color-accent); }
+  .saved { left: -1.5rem; bottom: .35rem; display: flex; align-items: center; gap: .45rem; animation: rise .5s ease-out 3.4s both; }
+  .saved svg { color: var(--color-accent); }
+  @keyframes type { 0%, 15% { width: 0; } 45%, 100% { width: 4ch; } }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes pulse { 50% { opacity: .35; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(.6rem); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .scene *, .scene *::before { animation: none !important; } }
+  @media (max-width: 860px) { .panes { grid-template-columns: 1fr; } .source { border-right: 0; border-bottom: 1px solid var(--color-line); } .float { position: static; width: auto; margin-top: .75rem; } }
   .heading { margin-bottom: 1.5rem; }
   .heading p { margin: 0; }
   .features { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
@@ -159,12 +174,12 @@ export const STARTER_HOMEPAGE = `<style>
           <img src="{{data.site.logo_url}}" alt="">
           <strong>{{data.site.name}}</strong>
         </div>
-        <h1>Beautiful documents, <em>written together</em></h1>
+        <h1>Write beautiful documents, <em>together</em></h1>
         <p class="lead ts-muted">{{data.site.tagline}}</p>
         <ul class="points">
-          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Typst and LaTeX with a live PDF preview</li>
-          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Edit with others in real time, comments included</li>
-          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> References, fonts, drawings and templates built in</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Live cursors and selections for everyone in the document</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Comments and tracked suggestions to accept or reject</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Every change saved to the history, ready to restore</li>
         </ul>
         <div class="ts-actions">
           <a class="ts-button ts-button-primary" href="{{data.site.sign_in_url}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg> Sign in</a>
@@ -178,16 +193,19 @@ export const STARTER_HOMEPAGE = `<style>
             <span class="title">heat-equation.typ</span>
             <span class="spacer"></span>
             <span class="people"><span class="person ana">A</span><span class="person marco">M</span><span class="person jun">J</span></span>
-            <span class="editing">3 editing</span>
+            <span class="live">3 editing</span>
             <span class="share">Share</span>
           </div>
-          <div class="canvas">
-            <div class="sheet">
-              <h4>Heat in a thin rod</h4>
-              <p>The temperature <i>u</i>(<i>x</i>, <i>t</i>) along the rod <span class="mark-ana">follows the heat equation</span><span class="cursor ana"><span>Ana</span></span></p>
-              <p class="math">&part;u / &part;t = &alpha; &nabla;&sup2;u</p>
-              <p>Heat flows from <span class="removed">hot</span> <span class="added">warm</span> to cold parts of the rod<span class="cursor jun"><span>Jun suggesting</span></span> until the temperature is the same everywhere.</p>
-              <p><span class="mark-marco">This was first described by Fourier [1].</span></p>
+          <div class="panes">
+<pre class="source"><span class="line"><span class="number">1</span><span class="key">=</span> Heat in a thin rod</span><span class="line"><span class="number">2</span></span><span class="line"><span class="number">3</span>The temperature <span class="key">$u(x, t)$</span></span><span class="line"><span class="number">4</span>along the rod <span class="select-ana">follows the</span></span><span class="line"><span class="number">5</span><span class="select-ana">heat equation</span><span class="cursor ana"><span>Ana</span></span>:</span><span class="line"><span class="number">6</span></span><span class="line"><span class="number">7</span><span class="key">$ (partial u)/(partial t)</span></span><span class="line"><span class="number">8</span><span class="key">  = alpha nabla^2 u $</span></span><span class="line"><span class="number">9</span></span><span class="line"><span class="number">10</span>Heat flows from <span class="removed">hot</span> <span class="added typed">warm</span><span class="cursor jun"><span>Jun</span></span></span><span class="line"><span class="number">11</span>to cold parts of the rod.</span><span class="line"><span class="number">12</span><span class="note-marco">First described by</span></span><span class="line"><span class="number">13</span><span class="note-marco">Fourier <span class="key">@fourier1822</span></span><span class="cursor marco"><span>Marco</span></span></span></pre>
+            <div class="preview-pane">
+              <div class="sheet">
+                <h4>Heat in a thin rod</h4>
+                <p>The temperature <i>u</i>(<i>x</i>, <i>t</i>) along the rod <span class="select-ana">follows the heat equation</span>:</p>
+                <p class="math">&part;u / &part;t = &alpha; &nabla;&sup2;u</p>
+                <p>Heat flows from <span class="removed">hot</span> <span class="added">warm</span> to cold parts of the rod.</p>
+                <p><span class="note-marco">First described by Fourier [1].</span></p>
+              </div>
             </div>
           </div>
         </div>
@@ -196,13 +214,13 @@ export const STARTER_HOMEPAGE = `<style>
             <span class="person marco">M</span>
             <div><b>Marco</b><p>Can we cite the original paper here?</p></div>
           </div>
-          <div class="message">
+          <div class="message reply">
             <span class="person ana">A</span>
             <div><b>Ana</b><p>Added it from our team library.</p></div>
           </div>
-          <span class="resolve">Resolve</span>
+          <div class="thread-actions"><span>Reply</span><b>Resolve</b></div>
         </div>
-        <div class="float saved"><span class="dot"></span> Saved to history, version 12</div>
+        <div class="float saved"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg> Saved to history, version 12</div>
       </div>
     </div>
   </section>
