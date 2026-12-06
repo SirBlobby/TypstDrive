@@ -56,21 +56,42 @@ export const STARTER_HOMEPAGE = `<style>
   .points { list-style: none; padding: 0; margin: 0 0 2rem; display: flex; flex-direction: column; gap: .5rem; }
   .points li { display: flex; align-items: center; gap: .5rem; font-size: .95rem; }
   .points svg { color: var(--color-accent); flex-shrink: 0; }
-  .scene { position: relative; padding: 1.5rem 2.5rem 2.5rem 1rem; }
-  .sheet { background: #fff; color: #111; border: 1px solid var(--color-line); border-radius: .2rem; box-shadow: 0 28px 50px -28px rgba(0, 0, 0, .45); padding: 1.75rem 2rem; font-family: Georgia, "Times New Roman", serif; }
+  .scene { position: relative; padding: 0 3rem 3rem 0; }
+  .window { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: .25rem; box-shadow: 0 28px 50px -28px rgba(0, 0, 0, .45); overflow: hidden; }
+  .window-bar { display: flex; align-items: center; gap: .6rem; padding: .55rem .8rem; border-bottom: 1px solid var(--color-line); font-size: .78rem; }
+  .window-bar .title { font-weight: 600; color: var(--color-ink); }
+  .window-bar .spacer { flex: 1; }
+  .people { display: flex; }
+  .person { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 .65rem/1 var(--font-sans, sans-serif); border: 2px solid var(--color-surface); margin-left: -.4rem; }
+  .person:first-child { margin-left: 0; }
+  .ana { background: #f97316; }
+  .marco { background: #0ea5e9; }
+  .jun { background: #a855f7; }
+  .editing { color: var(--color-ink-muted); }
+  .share { padding: .25rem .6rem; border-radius: .2rem; background: var(--color-accent); color: #fff; font-weight: 600; }
+  .canvas { padding: 1.25rem; background: var(--color-surface-sunken); }
+  .sheet { background: #fff; color: #111; border-radius: .1rem; box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .35); padding: 1.6rem 1.9rem; font-family: Georgia, "Times New Roman", serif; }
   .sheet h4 { margin: 0 0 .5rem; font-size: 1.15rem; }
-  .sheet p { margin: 0 0 .5rem; font-size: .82rem; line-height: 1.6; color: #333; }
+  .sheet p { margin: 0 0 .5rem; font-size: .82rem; line-height: 1.75; color: #333; }
   .sheet .math { text-align: center; font-style: italic; margin: .6rem 0; }
-  .sheet .highlight { background: color-mix(in srgb, #f97316 22%, transparent); }
-  .cursor { position: relative; display: inline-block; width: 2px; height: 1em; background: #f97316; vertical-align: text-bottom; }
-  .cursor span { position: absolute; bottom: 100%; left: -1px; background: #f97316; color: #fff; font: 600 .6rem/1 var(--font-sans, sans-serif); padding: .2rem .35rem; border-radius: .15rem .15rem .15rem 0; white-space: nowrap; }
-  .float { position: absolute; background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-line); border-radius: .25rem; box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .5); padding: .6rem .8rem; font-size: .78rem; display: flex; align-items: center; gap: .5rem; }
-  .float svg { color: var(--color-accent); flex-shrink: 0; }
-  .float.status { top: 0; right: 0; }
-  .float.status .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-success, #22c55e); }
-  .float.cite { bottom: .5rem; left: 0; max-width: 15rem; flex-direction: column; align-items: flex-start; gap: .15rem; }
-  .float.cite code { font-size: .72rem; }
-  @media (max-width: 860px) { .scene { padding: 1.5rem 0 3rem; } .float.status { right: .5rem; } }
+  .mark-ana { background: rgba(249, 115, 22, .2); }
+  .mark-marco { background: rgba(14, 165, 233, .18); border-bottom: 2px solid #0ea5e9; }
+  .removed { color: #b91c1c; text-decoration: line-through; }
+  .added { color: #15803d; text-decoration: underline; text-decoration-color: rgba(21, 128, 61, .5); }
+  .cursor { position: relative; display: inline-block; width: 2px; height: 1em; vertical-align: text-bottom; }
+  .cursor span { position: absolute; bottom: 100%; left: -1px; color: #fff; font: 600 .6rem/1 var(--font-sans, sans-serif); padding: .2rem .35rem; border-radius: .15rem .15rem .15rem 0; white-space: nowrap; }
+  .cursor.ana, .cursor.ana span { background: #f97316; }
+  .cursor.jun, .cursor.jun span { background: #a855f7; }
+  .float { position: absolute; background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-line); border-radius: .25rem; box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .5); padding: .6rem .75rem; font-size: .76rem; }
+  .thread { right: 0; top: 5.5rem; width: 13.5rem; display: flex; flex-direction: column; gap: .55rem; }
+  .message { display: flex; gap: .5rem; align-items: flex-start; }
+  .message .person { margin: 0; flex-shrink: 0; }
+  .message b { display: block; font-size: .72rem; }
+  .message p { margin: 0; color: var(--color-ink-muted); line-height: 1.4; }
+  .resolve { align-self: flex-end; font-size: .7rem; font-weight: 600; color: var(--color-accent); }
+  .saved { left: 1rem; bottom: .75rem; display: flex; align-items: center; gap: .45rem; }
+  .saved .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-success, #22c55e); }
+  @media (max-width: 860px) { .scene { padding: 0 0 3rem; } .thread { position: static; width: auto; margin-top: .75rem; } }
   .heading { margin-bottom: 1.5rem; }
   .heading p { margin: 0; }
   .features { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
@@ -123,6 +144,7 @@ export const STARTER_HOMEPAGE = `<style>
       <img src="{{data.site.logo_url}}" alt="">
       <span>{{data.site.name}}</span>
     </a>
+    <a class="ts-button ts-button-ghost" href="https://sirblobby.github.io/Typserif/" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Docs</a>
     <a class="ts-button ts-button-ghost" href="https://github.com/SirBlobby/Typserif" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-1.97c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg> GitHub</a>
     <a class="ts-button ts-button-ghost" href="{{data.site.sign_in_url}}">Sign in</a>
     {{#if data.site.registration_open}}<a class="ts-button ts-button-primary" href="{{data.site.register_url}}">Get started</a>{{/if}}
@@ -151,18 +173,36 @@ export const STARTER_HOMEPAGE = `<style>
         {{#if data.site.login_message}}<p class="ts-muted ts-small" style="margin: 1.25rem 0 0">{{data.site.login_message}}</p>{{/if}}
       </div>
       <div class="scene" aria-hidden="true">
-        <div class="sheet">
-          <h4>Heat in a thin rod</h4>
-          <p>The temperature <i>u</i>(<i>x</i>, <i>t</i>) along the rod <span class="highlight">follows the heat equation</span><span class="cursor"><span>Ana</span></span></p>
-          <p class="math">&part;u / &part;t = &alpha; &nabla;&sup2;u</p>
-          <p>Heat flows from warm to cold parts of the rod until the temperature is the same everywhere.</p>
-          <p>This was first described by Fourier [1].</p>
+        <div class="window">
+          <div class="window-bar">
+            <span class="title">heat-equation.typ</span>
+            <span class="spacer"></span>
+            <span class="people"><span class="person ana">A</span><span class="person marco">M</span><span class="person jun">J</span></span>
+            <span class="editing">3 editing</span>
+            <span class="share">Share</span>
+          </div>
+          <div class="canvas">
+            <div class="sheet">
+              <h4>Heat in a thin rod</h4>
+              <p>The temperature <i>u</i>(<i>x</i>, <i>t</i>) along the rod <span class="mark-ana">follows the heat equation</span><span class="cursor ana"><span>Ana</span></span></p>
+              <p class="math">&part;u / &part;t = &alpha; &nabla;&sup2;u</p>
+              <p>Heat flows from <span class="removed">hot</span> <span class="added">warm</span> to cold parts of the rod<span class="cursor jun"><span>Jun suggesting</span></span> until the temperature is the same everywhere.</p>
+              <p><span class="mark-marco">This was first described by Fourier [1].</span></p>
+            </div>
+          </div>
         </div>
-        <div class="float status"><span class="dot"></span> Preview updated</div>
-        <div class="float cite">
-          <span style="display:flex;align-items:center;gap:.4rem;font-weight:600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Reference added</span>
-          <code>@fourier1822theorie</code>
+        <div class="float thread">
+          <div class="message">
+            <span class="person marco">M</span>
+            <div><b>Marco</b><p>Can we cite the original paper here?</p></div>
+          </div>
+          <div class="message">
+            <span class="person ana">A</span>
+            <div><b>Ana</b><p>Added it from our team library.</p></div>
+          </div>
+          <span class="resolve">Resolve</span>
         </div>
+        <div class="float saved"><span class="dot"></span> Saved to history, version 12</div>
       </div>
     </div>
   </section>
@@ -454,7 +494,7 @@ as shown by Einstein~<span class="key">\\cite</span>{einstein1905}.
     <div class="ts-page">
       <div class="heading">
         <h2>Open source</h2>
-        <p class="ts-muted">Typserif is free and open source. Read the code, report issues or run your own server.</p>
+        <p class="ts-muted">Typserif is free and open source. Read the docs and the code, report issues or run your own server.</p>
       </div>
       <div class="repos">
         <a class="ts-card repo" href="https://github.com/SirBlobby/Typserif" target="_blank" rel="noopener">
@@ -466,6 +506,11 @@ as shown by Einstein~<span class="key">\\cite</span>{einstein1905}.
           <span class="name"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-1.97c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg> Typserif Desktop</span>
           <p class="ts-muted ts-small">The desktop app for Linux, Windows and macOS. Write offline and sync with this server when you are back online.</p>
           <span class="link">github.com/SirBlobby/typserif-desktop</span>
+        </a>
+        <a class="ts-card repo" href="https://sirblobby.github.io/Typserif/" target="_blank" rel="noopener">
+          <span class="name"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Documentation</span>
+          <p class="ts-muted ts-small">Guides for writing, sharing and running your own server, and step-by-step lessons for Typst and LaTeX.</p>
+          <span class="link">sirblobby.github.io/Typserif</span>
         </a>
       </div>
     </div>
@@ -491,6 +536,7 @@ as shown by Einstein~<span class="key">\\cite</span>{einstein1905}.
   <div class="ts-page">
     <span>{{data.site.name}} · Typserif {{data.site.version}}</span>
     <span class="footer-links">
+      <a href="https://sirblobby.github.io/Typserif/" target="_blank" rel="noopener">Documentation</a>
       <a href="https://github.com/SirBlobby/Typserif" target="_blank" rel="noopener">GitHub</a>
       <a href="https://github.com/SirBlobby/typserif-desktop" target="_blank" rel="noopener">Desktop app</a>
     </span>

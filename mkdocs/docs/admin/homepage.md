@@ -7,7 +7,7 @@ Open **Site settings → Homepage** to replace the page at your server's address
 - **Use a custom homepage**: when this is off, visitors go straight to sign in, and signed-in people to their drive.
 - **Signed-in visitors**: send people who are already signed in to **Their drive**, or show them **The homepage** too.
 
-Choose **Use starter page** for a ready-made page in Typserif's style: a top bar, a welcome section with the logo and a picture of a document being edited together, twelve things Typserif can do, how it works, a Typst example and a LaTeX example with their results, plotting data into a chart, who it is for, what it works with, links to the source code and a sign-in panel. The numbers and package lists in the table below are still there to add yourself. Change it from there. The preview updates as you type. Choose **Save homepage** to publish it.
+Choose **Use starter page** for a ready-made page in Typserif's style: a top bar, a welcome section with the logo and a picture of a document being edited together, twelve things Typserif can do, how it works, a Typst example and a LaTeX example with their results, plotting data into a chart, who it is for, what it works with, links to the documentation and the source code, and a sign-in panel. You can read the [starter page's HTML](https://github.com/SirBlobby/Typserif/blob/main/src/lib/ts/site/homepage.ts) on GitHub. The numbers and package lists in the table below are still there to add yourself. Change it from there. The preview updates as you type. Choose **Save homepage** to publish it.
 
 ## HTML and CSS
 
