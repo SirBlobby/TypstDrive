@@ -12,6 +12,7 @@ The pages below follow the groups in the site settings sidebar.
 |---|---|
 | [Users and accounts](users.md) | Create, remove and help users, decide who can sign up, and see which usernames are allowed. |
 | [Team spaces](teams.md) | Decide who can create teams and how big they can be. |
+| [People search](people-search.md) | Turn name and email suggestions on or off when people share and add team members. |
 
 ### Security
 

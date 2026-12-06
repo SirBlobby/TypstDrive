@@ -142,6 +142,7 @@ nav:
       - People:
           - Users and accounts: admin/users.md
           - Team spaces: admin/teams.md
+          - People search: admin/people-search.md
       - Security:
           - Sign-in and security: admin/security.md
       - Content:

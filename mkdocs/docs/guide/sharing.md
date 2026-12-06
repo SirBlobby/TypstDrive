@@ -17,7 +17,7 @@ Viewers and suggesters truly cannot change the document or project. The server i
 
 ## Sharing with people
 
-Type the email address of someone's Typserif account, choose a role, and add them. They find the item under **Shared** in their drive, and get an email with a link to it when the server has [email](../self-hosting/email.md) set up. Change or remove their role from the same dialog at any time.
+Start typing a name or email, choose a role, and add them. Click the box to see the people you work with most: people you have shared with, people who shared with you, and your team members. Typing narrows them down by name or email. Anyone else appears only once you type their complete email address, so nobody can look up other people's addresses. Your administrator can turn suggestions off, and then you type the full email address. They find the item under **Shared** in their drive, and get an email with a link to it when the server has [email](../self-hosting/email.md) set up. Change or remove their role from the same dialog at any time.
 
 ## Share links
 

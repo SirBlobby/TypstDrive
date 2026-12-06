@@ -2,6 +2,7 @@
     import { untrack } from 'svelte';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import TeamMembersList from './TeamMembersList.svelte';
+    import PeoplePicker from '#lib/components/sharing/PeoplePicker.svelte';
     import { addTeamMember, ROLE_DESCRIPTIONS, ROLE_ICONS, ROLE_LABELS, type TeamDetail, type TeamMember, type TeamRole } from '#lib/ts/account/workspace';
 
     const SEARCH_FROM_MEMBERS = 6;
@@ -40,7 +41,14 @@
             <p class="text-xs font-medium text-[var(--color-ink-muted)]">Add a member</p>
             <div class="flex items-center gap-2 rounded-md border border-[var(--color-line)] p-1.5 focus-within:border-[var(--color-accent)]">
                 <Icon icon="mdi:account-plus-outline" class="ml-1 block flex-shrink-0 text-xl text-[var(--color-ink-muted)]" />
-                <input type="email" required bind:value={inviteEmail} placeholder="Email address" aria-label="Email address" disabled={atMemberLimit} class="min-w-0 flex-1 bg-transparent px-1 py-1.5 text-sm focus:outline-none" />
+                <PeoplePicker
+                    bind:value={inviteEmail}
+                    exclude={team.members.map((member) => member.email)}
+                    placeholder="Name or email"
+                    label="Name or email of the person to add"
+                    disabled={atMemberLimit}
+                    inputClass="bg-transparent px-1 py-1.5 text-sm focus:outline-none"
+                />
                 <select bind:value={inviteRole} aria-label="Role" class="bg-transparent px-1 text-sm text-[var(--color-ink-muted)] focus:outline-none">
                     {#if team.role === 'owner'}<option value="admin">{ROLE_LABELS.admin}</option>{/if}
                     <option value="member">{ROLE_LABELS.member}</option>
