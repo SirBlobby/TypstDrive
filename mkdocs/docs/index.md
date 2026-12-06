@@ -7,7 +7,7 @@ You run Typserif on your own server, so your documents stay with you.
 ![The Typserif editor with a live preview](assets/previews/editor.png)
 
 !!! info "TypstDrive is now Typserif"
-    Typserif used to be called TypstDrive. The GitHub repository, the Docker image `ghcr.io/sirblobby/typstdrive` and the address of this documentation keep the old name for now, and existing installs keep working without changes. Share ideas in [issue #43](https://github.com/SirBlobby/TypstDrive/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
+    Typserif used to be called TypstDrive. The repository is now [SirBlobby/Typserif](https://github.com/SirBlobby/Typserif) and the Docker image is `ghcr.io/sirblobby/typserif`. Existing installs keep their data: see [moving from TypstDrive](self-hosting/updates-and-backups.md#moving-from-typstdrive). Share ideas in [issue #43](https://github.com/SirBlobby/Typserif/issues/43) or on the [Discord](https://discord.gg/gRsKdTYj7A).
 
 !!! info "Not an official Typst product"
     Typserif is a community project. It is not affiliated with, endorsed by, or supported by the official Typst project. It uses the open-source Typst compiler to turn your writing into finished documents. See [About and disclaimer](about.md).
@@ -37,6 +37,12 @@ You run Typserif on your own server, so your documents stay with you.
 
 **Git sync**
 :   Import a project from GitHub, GitLab or any Git server, pull changes and push your own as commits. Only the document files are copied, so large repositories are fine. See [Git sync](guide/git.md).
+
+**Draw and cite**
+:   Sketch diagrams together with [Excalidraw](guide/drawings.md) and use them as images, and keep your [references](guide/citations.md) in a library you can cite from any document.
+
+**Draw and cite**
+:   Sketch diagrams together with [Excalidraw](guide/drawings.md) and use them as images, and keep your [references](guide/citations.md) in a library you can cite from any document.
 
 **Make it yours**
 :   Pick a color theme in light or dark mode, use [themes](admin/themes.md) your administrator added, or make your own with color pickers or a YAML file.

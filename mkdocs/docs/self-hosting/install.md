@@ -37,7 +37,7 @@ Save this as `docker-compose.yml` next to it:
 ```yaml
 services:
   typserif:
-    image: ghcr.io/sirblobby/typstdrive:latest
+    image: ghcr.io/sirblobby/typserif:latest
     container_name: typserif
     restart: unless-stopped
     ports:
@@ -52,7 +52,7 @@ services:
 - `env_file` loads the settings from `.env`.
 - `./data` is where all documents, files and accounts are kept. This is the folder to back up.
 
-To try changes before they are released, use the `dev` image instead of `latest`: `ghcr.io/sirblobby/typstdrive:dev`. It is built from every push to the `dev` branch and can be unstable. Each build is also tagged with its commit, such as `sha-075e16e`, so you can pin one.
+To try changes before they are released, use the `dev` image instead of `latest`: `ghcr.io/sirblobby/typserif:dev`. It is built from every push to the `dev` branch and can be unstable. Each build is also tagged with its commit, such as `sha-075e16e`, so you can pin one.
 
 ## 4. Start it
 
@@ -89,8 +89,8 @@ That's it. You can now create documents and invite people.
 If you prefer to build from the source code:
 
 ```bash
-git clone https://github.com/SirBlobby/TypstDrive.git
-cd TypstDrive
+git clone https://github.com/SirBlobby/Typserif.git
+cd Typserif
 docker compose up -d --build
 ```
 

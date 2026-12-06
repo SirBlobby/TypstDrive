@@ -1,8 +1,8 @@
 site_name: Typserif
 site_description: A friendly, self-hosted place to write, share and work together on Typst documents.
-site_url: https://sirblobby.github.io/TypstDrive/
-repo_url: https://github.com/SirBlobby/TypstDrive
-repo_name: SirBlobby/TypstDrive
+site_url: https://sirblobby.github.io/Typserif/
+repo_url: https://github.com/SirBlobby/Typserif
+repo_name: SirBlobby/Typserif
 edit_uri: edit/main/mkdocs/docs/
 copyright: Typserif is licensed under the Apache License 2.0. It is a community project and is not affiliated with, endorsed by, or supported by the official Typst project.
 
@@ -47,7 +47,7 @@ extra:
       link: https://discord.gg/gRsKdTYj7A
       name: Typserif on Discord
     - icon: fontawesome/brands/github
-      link: https://github.com/SirBlobby/TypstDrive
+      link: https://github.com/SirBlobby/Typserif
       name: Typserif on GitHub
     - icon: simple/kofi
       link: https://ko-fi.com/sirblob

@@ -2,6 +2,7 @@ mod dialect;
 mod migrate;
 mod mysql;
 mod schema;
+mod sqlite_file;
 
 use std::sync::OnceLock;
 
@@ -47,7 +48,8 @@ pub async fn init_db() -> AnyPool {
     sqlx::any::install_default_drivers();
 
     let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgres://postgres:password@127.0.0.1:5432/typstdrive".to_string());
+        .unwrap_or_else(|_| "postgres://postgres:password@127.0.0.1:5432/typserif".to_string());
+    sqlite_file::move_old_database(&database_url);
     let dialect = Dialect::from_environment(&database_url);
     let _ = ACTIVE_DIALECT.set(dialect);
 

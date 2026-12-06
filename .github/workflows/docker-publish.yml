@@ -26,7 +26,7 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: sirblobby/typstdrive
+  IMAGE_NAME: sirblobby/typserif
   DEFAULT_PLATFORMS: "linux/amd64"
 
 jobs:

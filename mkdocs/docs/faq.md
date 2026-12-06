@@ -73,10 +73,10 @@
 ## About the project
 
 ??? question "Is Typserif made by the Typst team?"
-    No. Typserif is a community project and is not affiliated with, endorsed by, or supported by the official Typst project. Please report problems on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues). See [About and disclaimer](about.md).
+    No. Typserif is a community project and is not affiliated with, endorsed by, or supported by the official Typst project. Please report problems on the [Typserif issue tracker](https://github.com/SirBlobby/Typserif/issues). See [About and disclaimer](about.md).
 
 ??? question "Where can I ask questions or talk to other users?"
-    Join the [Typserif Discord](https://discord.gg/gRsKdTYj7A). Report bugs on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues).
+    Join the [Typserif Discord](https://discord.gg/gRsKdTYj7A). Report bugs on the [Typserif issue tracker](https://github.com/SirBlobby/Typserif/issues).
 
 ??? question "Is it free?"
     Yes. Typserif is open source under the Apache License 2.0.

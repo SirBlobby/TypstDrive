@@ -6,7 +6,7 @@ Contributions are welcome, whether that is a bug fix, a new feature or an improv
 
 ### Workflow
 
-1. Open an [issue](https://github.com/SirBlobby/TypstDrive/issues) first for anything larger than a small fix, so the approach can be agreed before you write code.
+1. Open an [issue](https://github.com/SirBlobby/Typserif/issues) first for anything larger than a small fix, so the approach can be agreed before you write code.
 2. Fork the repository and create a branch from `dev`.
 3. Make your change, keeping each pull request focused on one thing.
 4. Run the checks below and make sure they pass.

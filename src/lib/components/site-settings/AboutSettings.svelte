@@ -12,7 +12,7 @@
         { label: 'Typst Documentation', url: 'https://typst.app/docs/', icon: 'mdi:book-open-page-variant-outline' },
         { label: 'Typst Universe', url: 'https://typst.app/universe/', icon: 'mdi:earth' },
         { label: 'Tectonic, used for LaTeX documents', url: 'https://tectonic-typesetting.github.io/', icon: 'mdi:sigma' },
-        { label: 'Typserif Documentation', url: 'https://sirblobby.github.io/TypstDrive/', icon: 'mdi:file-document-multiple-outline' },
+        { label: 'Typserif Documentation', url: 'https://sirblobby.github.io/Typserif/', icon: 'mdi:file-document-multiple-outline' },
         { label: 'GitHub Repository', url: PROJECT_URL, icon: 'mdi:github' },
         { label: 'Report an Issue', url: `${PROJECT_URL}/issues`, icon: 'mdi:bug-outline' }
     ];

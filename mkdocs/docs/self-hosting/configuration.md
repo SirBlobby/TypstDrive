@@ -43,7 +43,7 @@ See [Databases](databases.md).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///data/typstdrive.db?mode=rwc` | Where the database is. Starts with `sqlite://`, `postgres://` or `mysql://`. |
+| `DATABASE_URL` | `sqlite:///data/typserif.db?mode=rwc` | Where the database is. Starts with `sqlite://`, `postgres://` or `mysql://`. |
 | `DB_TYPE` | worked out from the URL | `sqlite`, `postgres`, `mysql` or `mariadb`. |
 
 ## Email
@@ -87,12 +87,12 @@ See [Bigger installs](scaling.md).
 | Setting | Default | What it does |
 |---|---|---|
 | `REDIS_URL` | not set | A Redis or Valkey server, so several copies of Typserif can work together. |
-| `REDIS_CHANNEL_PREFIX` | `typstdrive` | Lets several Typserif servers share one Redis. |
+| `REDIS_CHANNEL_PREFIX` | `typserif` | Lets several Typserif servers share one Redis. |
 | `S3_BUCKET` | not set | Store uploaded files in S3-compatible object storage. |
 | `S3_REGION` | `us-east-1` | Bucket region. |
 | `S3_ENDPOINT` | Amazon S3 | Address of other services such as RustFS, Cloudflare R2 or Backblaze B2. |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | not set | Keys for the bucket. |
-| `S3_PREFIX` | `typstdrive` | Folder inside the bucket. |
+| `S3_PREFIX` | `typserif` | Folder inside the bucket. |
 | `S3_VIRTUAL_HOSTED_STYLE` | `false` | Use `bucket.host` addresses instead of `host/bucket`. |
 | `OBJECT_CACHE_MB` | `256` | Memory used to cache files from the bucket, and images and other binary project files between compiles. |
 | `UPLOAD_MAX_MB` | `25` | The largest file people can upload, in MB. Storage quotas still apply. |

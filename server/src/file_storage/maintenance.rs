@@ -83,22 +83,23 @@ async fn remove_orphaned_objects(state: &AppState) {
     };
 
     let cutoff = chrono::Utc::now() - chrono::Duration::minutes(ORPHAN_GRACE_PERIOD_MINUTES);
-    let prefix = ObjectPath::from(FileStorage::files_prefix(remote).as_str());
     let mut orphans = Vec::new();
-    let mut listing = remote.store.list(Some(&prefix));
-    while let Some(entry) = listing.next().await {
-        let object = match entry {
-            Ok(object) => object,
-            Err(error) => {
-                tracing::warn!("Could not list object storage to remove unused files: {error}");
-                return;
+    for files_prefix in FileStorage::swept_prefixes(remote) {
+        let prefix = ObjectPath::from(files_prefix.as_str());
+        let mut listing = remote.store.list(Some(&prefix));
+        while let Some(entry) = listing.next().await {
+            let object = match entry {
+                Ok(object) => object,
+                Err(error) => {
+                    tracing::warn!("Could not list object storage to remove unused files: {error}");
+                    return;
+                }
+            };
+            if object.last_modified < cutoff && !in_use.contains(&object.location.to_string()) {
+                orphans.push(object.location);
             }
-        };
-        if object.last_modified < cutoff && !in_use.contains(&object.location.to_string()) {
-            orphans.push(object.location);
         }
     }
-    drop(listing);
 
     let mut removed = 0;
     for location in &orphans {

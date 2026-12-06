@@ -6,11 +6,11 @@ Typserif is a community project. It is **not affiliated with, endorsed by, or su
 
 Typserif uses the open-source [Typst compiler](https://github.com/typst/typst) to turn documents into PDFs and images. Links to the Typst documentation and Typst Universe open the official Typst website.
 
-If something goes wrong in Typserif, please report it on the [Typserif issue tracker](https://github.com/SirBlobby/TypstDrive/issues), not to the Typst team. For questions and ideas, join the [Typserif Discord](https://discord.gg/gRsKdTYj7A).
+If something goes wrong in Typserif, please report it on the [Typserif issue tracker](https://github.com/SirBlobby/Typserif/issues), not to the Typst team. For questions and ideas, join the [Typserif Discord](https://discord.gg/gRsKdTYj7A).
 
 ## Who makes it
 
-Typserif is written and maintained by SirBlobby. The source code is on [GitHub](https://github.com/SirBlobby/TypstDrive).
+Typserif is written and maintained by SirBlobby. The source code is on [GitHub](https://github.com/SirBlobby/Typserif).
 
 ### Contributors
 
@@ -21,7 +21,7 @@ Want to help? See [Developing Typserif](development.md).
 
 ## License
 
-Typserif is released under the [Apache License 2.0](https://github.com/SirBlobby/TypstDrive/blob/main/LICENSE). You can use, change and share it, including for commercial use, as long as you:
+Typserif is released under the [Apache License 2.0](https://github.com/SirBlobby/Typserif/blob/main/LICENSE). You can use, change and share it, including for commercial use, as long as you:
 
 - include a copy of the license with any copies you share;
 - keep the existing copyright and license notices;

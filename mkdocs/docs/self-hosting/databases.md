@@ -12,10 +12,10 @@ You do not need to create tables. Typserif sets up the database on first start a
 
 ## SQLite
 
-This is the default. The database is a file at `/data/typstdrive.db` inside the container. You can set it explicitly:
+This is the default. The database is a file at `/data/typserif.db` inside the container. You can set it explicitly:
 
 ```bash
-DATABASE_URL=sqlite:///data/typstdrive.db?mode=rwc
+DATABASE_URL=sqlite:///data/typserif.db?mode=rwc
 ```
 
 ## PostgreSQL
@@ -25,7 +25,7 @@ Add a database container and point Typserif at it:
 ```yaml
 services:
   typserif:
-    image: ghcr.io/sirblobby/typstdrive:latest
+    image: ghcr.io/sirblobby/typserif:latest
     env_file:
       - .env
     depends_on:
@@ -56,7 +56,7 @@ MySQL 8.0.13 or newer and MariaDB 10.5 or newer work. The database must use the 
 ```yaml
 services:
   typserif:
-    image: ghcr.io/sirblobby/typstdrive:latest
+    image: ghcr.io/sirblobby/typserif:latest
     env_file:
       - .env
     depends_on:

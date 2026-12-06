@@ -43,7 +43,7 @@ impl Cluster {
         let channel_prefix = std::env::var("REDIS_CHANNEL_PREFIX")
             .ok()
             .filter(|prefix| !prefix.trim().is_empty())
-            .unwrap_or_else(|| "typstdrive".to_string());
+            .unwrap_or_else(|| "typserif".to_string());
         let connected = Arc::new(AtomicBool::new(false));
 
         let client = std::env::var("REDIS_URL")

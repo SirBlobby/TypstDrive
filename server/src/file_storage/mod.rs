@@ -14,6 +14,8 @@ use uuid::Uuid;
 use cache::ObjectCache;
 
 const DEFAULT_CACHE_MEGABYTES: usize = 256;
+const DEFAULT_PREFIX: &str = "typserif";
+const OLD_DEFAULT_PREFIX: &str = "typstdrive";
 
 type ApiError = (StatusCode, String);
 
@@ -26,6 +28,7 @@ pub struct StoredData {
 struct RemoteStore {
     store: Arc<dyn ObjectStore>,
     prefix: String,
+    old_prefix: Option<String>,
 }
 
 pub struct FileStorage {
@@ -64,10 +67,13 @@ fn build_remote(bucket: String) -> RemoteStore {
     let store = builder
         .build()
         .expect("Invalid object storage configuration. Check the S3_* environment variables.");
-    let prefix = non_empty_environment("S3_PREFIX").unwrap_or_else(|| "typstdrive".to_string());
+    let configured_prefix = non_empty_environment("S3_PREFIX");
+    let old_prefix = configured_prefix.is_none().then(|| OLD_DEFAULT_PREFIX.to_string());
+    let prefix = configured_prefix.unwrap_or_else(|| DEFAULT_PREFIX.to_string());
     RemoteStore {
         store: Arc::new(store),
         prefix: prefix.trim_matches('/').to_string(),
+        old_prefix,
     }
 }
 
@@ -104,6 +110,13 @@ impl FileStorage {
 
     fn files_prefix(remote: &RemoteStore) -> String {
         format!("{}/files", remote.prefix)
+    }
+
+    fn swept_prefixes(remote: &RemoteStore) -> Vec<String> {
+        std::iter::once(remote.prefix.as_str())
+            .chain(remote.old_prefix.as_deref())
+            .map(|prefix| format!("{prefix}/files"))
+            .collect()
     }
 
     pub async fn store(&self, data: Vec<u8>) -> Result<StoredData, ApiError> {

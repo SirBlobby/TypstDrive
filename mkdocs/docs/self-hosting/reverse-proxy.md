@@ -32,7 +32,7 @@ The server sends a ping on live preview connections every 30 seconds. The proxy 
 ```yaml
 services:
   typserif:
-    image: ghcr.io/sirblobby/typstdrive:latest
+    image: ghcr.io/sirblobby/typserif:latest
     restart: unless-stopped
     env_file:
       - .env

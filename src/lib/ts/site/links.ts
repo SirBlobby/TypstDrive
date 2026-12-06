@@ -1,4 +1,4 @@
-export const DOCS_URL = 'https://sirblobby.github.io/TypstDrive/';
+export const DOCS_URL = 'https://sirblobby.github.io/Typserif/';
 export const API_DOCS_URL = `${DOCS_URL}api/`;
 
 export function safeRedirectPath(target: string | null, fallback = '/drive') {

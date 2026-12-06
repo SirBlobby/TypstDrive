@@ -61,9 +61,9 @@ COPY --from=backend-builder /app/server-binary /app/server
 # PORT            Server listen port (default: 3000)
 # STATIC_DIR      Path to compiled frontend assets (default: /app/build)
 # DATABASE_URL    Database connection URL
-#                   SQLite:   sqlite:///data/typstdrive.db?mode=rwc
-#                   Postgres: postgres://user:pass@host:5432/typstdrive
-#                   MySQL:    mysql://user:pass@host:3306/typstdrive
+#                   SQLite:   sqlite:///data/typserif.db?mode=rwc
+#                   Postgres: postgres://user:pass@host:5432/typserif
+#                   MySQL:    mysql://user:pass@host:3306/typserif
 # DB_TYPE         Database backend: "sqlite", "postgres", "mysql" or "mariadb"
 #                 Auto-detected from DATABASE_URL if not set.
 # COOKIE_SECRET        64+ byte secret for signing session cookies.
@@ -71,13 +71,13 @@ COPY --from=backend-builder /app/server-binary /app/server
 #                      and all sessions are invalidated on restart.
 # RUST_LOG             Log filter (default: server=debug,tower_http=debug)
 # REDIS_URL            Redis or Valkey URL for real-time collaboration across instances.
-# REDIS_CHANNEL_PREFIX Prefix for the pub/sub channels (default: typstdrive)
+# REDIS_CHANNEL_PREFIX Prefix for the pub/sub channels (default: typserif)
 # S3_BUCKET            Bucket for uploaded files. Turns on object storage (RustFS, AWS S3, R2).
 # S3_ENDPOINT          Endpoint for S3-compatible services, for example http://rustfs:9000
 # S3_REGION            Bucket region (default: us-east-1)
 # S3_ACCESS_KEY_ID     Access key for the bucket
 # S3_SECRET_ACCESS_KEY Secret key for the bucket
-# S3_PREFIX            Folder inside the bucket (default: typstdrive)
+# S3_PREFIX            Folder inside the bucket (default: typserif)
 # S3_VIRTUAL_HOSTED_STYLE  Set to "true" for bucket.host style URLs
 # OBJECT_CACHE_MB      Memory cache for files read from object storage (default: 256)
 # PUBLIC_URL           Address people use to open Typserif. Needed for single sign-on and email links.
@@ -95,7 +95,7 @@ COPY --from=backend-builder /app/server-binary /app/server
 # LATEX_BUNDLE         URL or path of a tectonic bundle to use instead of the default one
 ENV PORT=3000
 ENV STATIC_DIR=/app/build
-ENV DATABASE_URL=sqlite:///data/typstdrive.db?mode=rwc
+ENV DATABASE_URL=sqlite:///data/typserif.db?mode=rwc
 ENV GIT_CACHE_DIR=/data/git-cache
 ENV LATEX_DIR=/data/latex
 ENV PREVIEW_CACHE_DIR=/data/preview-cache

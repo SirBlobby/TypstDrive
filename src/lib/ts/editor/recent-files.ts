@@ -1,4 +1,4 @@
-const STORAGE_PREFIX = 'typstdrive:recent-files:';
+const STORAGE_PREFIX = 'typserif:recent-files:';
 const MAX_RECENT = 20;
 const memory = new Map<string, string[]>();
 

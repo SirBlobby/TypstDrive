@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store';
 
-export const PROJECT_URL = 'https://github.com/SirBlobby/TypstDrive';
+export const PROJECT_URL = 'https://github.com/SirBlobby/Typserif';
 const DEFAULT_LOGO_URL = '/favicon.png';
 
 export type BrandingSettings = {

@@ -25,7 +25,8 @@ This guide explains everything you can do in Typserif, one topic at a time. You 
 | Page | What it covers |
 |---|---|
 | [Fonts and images](fonts-and-images.md) | Uploading your own fonts and pictures and using them in documents. |
-| [Citations](citations.md) | Adding references by DOI, arXiv, PubMed or Semantic Scholar ID and syncing Zotero into bibliography files. |
+| [Drawings](drawings.md) | Sketching diagrams together with Excalidraw and inserting them into documents as images. |
+| [Citations](citations.md) | Your reference library, adding references by DOI, arXiv, PubMed or Semantic Scholar ID, citing them and syncing Zotero into bibliography files. |
 
 ## Working with others
 

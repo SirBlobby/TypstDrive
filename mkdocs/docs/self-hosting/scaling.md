@@ -89,7 +89,7 @@ Two copies of Typserif sharing PostgreSQL, Valkey and RustFS:
 ```yaml
 services:
   typserif:
-    image: ghcr.io/sirblobby/typstdrive:latest
+    image: ghcr.io/sirblobby/typserif:latest
     deploy:
       replicas: 2
     env_file:
