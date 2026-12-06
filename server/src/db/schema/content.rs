@@ -175,4 +175,14 @@ pub const TABLES: &[Table] = &[
         ],
         constraints: &[],
     },
+    Table {
+        name: "drawing_exports",
+        columns: &[
+            required_reference("document_id", "documents", "TEXT PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE"),
+            plain("svg", "TEXT NOT NULL"),
+            plain("png", "{blob}"),
+            plain("updated_at", "TEXT"),
+        ],
+        constraints: &[],
+    },
 ];

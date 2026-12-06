@@ -114,6 +114,7 @@ nav:
           - LaTeX documents: guide/latex.md
       - Sources and media:
           - Fonts and images: guide/fonts-and-images.md
+          - Drawings: guide/drawings.md
           - Citations: guide/citations.md
       - Working with others:
           - Working together: guide/collaboration.md
@@ -158,6 +159,7 @@ nav:
           - Git: admin/git.md
       - Appearance:
           - Look and feel: admin/branding.md
+          - Homepage: admin/homepage.md
           - Themes: admin/themes.md
       - API:
           - API access: admin/api.md

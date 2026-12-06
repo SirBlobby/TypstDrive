@@ -61,7 +61,7 @@ pub(super) fn check_rate(user_id: &str) -> Result<(), ApiError> {
     Ok(())
 }
 
-async fn look_up(state: &AppState, user_id: &str, identifier: &str) -> Result<serde_json::Value, ApiError> {
+pub(crate) async fn look_up(state: &AppState, user_id: &str, identifier: &str) -> Result<serde_json::Value, ApiError> {
     load_policy(state).await.check_lookup()?;
     let identifier = parse_identifier(identifier)?;
     check_rate(user_id)?;

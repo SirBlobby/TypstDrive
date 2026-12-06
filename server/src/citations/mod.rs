@@ -4,6 +4,7 @@ pub mod entries;
 pub mod format;
 pub mod hayagriva;
 pub mod identifiers;
+pub mod library;
 pub mod orcid;
 pub mod policy;
 pub mod secrets;

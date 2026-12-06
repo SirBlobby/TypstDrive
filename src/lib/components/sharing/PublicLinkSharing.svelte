@@ -13,10 +13,11 @@
         savePublicLink,
         type ItemPublicLink,
         type LinkFormat,
-        type PublicLinkKind
+        type PublicLinkKind,
+        DRAWING_FORMAT
     } from '#lib/ts/sharing/public-links';
 
-    let { kind, itemId }: { kind: PublicLinkKind; itemId: string } = $props();
+    let { kind, itemId, drawing = false }: { kind: PublicLinkKind; itemId: string; drawing?: boolean } = $props();
 
     let linkInfo = $state<ItemPublicLink | null>(null);
     let slugDraft = $state('');
@@ -27,6 +28,7 @@
     let savedMessage = $state('');
 
     let link = $derived(linkInfo?.link ?? null);
+    let formats = $derived(drawing ? [DRAWING_FORMAT] : FORMATS);
     let cleanDraft = $derived(normalizeSlug(slugDraft));
     let draftValid = $derived(SLUG_PATTERN.test(cleanDraft));
     let canEdit = $derived(!!linkInfo?.can_manage && !!linkInfo && anyFormatAllowed(linkInfo.policy));
@@ -109,28 +111,32 @@
                         {#if !anyFormatAllowed(linkInfo.policy)}
                             Turned off by an administrator. The links do not work right now.
                         {:else}
-                            Stable URLs that always show the latest compiled version, without signing in.
+                            {drawing ? 'Stable image URLs that always show the latest version of the drawing, without signing in.' : 'Stable URLs that always show the latest compiled version, without signing in.'}
                         {/if}
                     </p>
                 </div>
             </div>
 
             {#if link}
-                <PublicLinkUrls {link} />
+                <PublicLinkUrls {link} {drawing} />
             {/if}
 
             {#if canEdit}
                 <label class="block text-xs text-[var(--color-ink-muted)]">
                     Link name
                     <input bind:value={slugDraft} placeholder="my-talk" maxlength="64" class="mt-1 w-full rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-2.5 py-1.5 font-mono text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none" />
-                    <span class="mt-1 block">Used for every format: /pdf/{cleanDraft || 'name'}, /slides/{cleanDraft || 'name'} and /slides/{cleanDraft || 'name'}/speaker.</span>
+                    {#if drawing}
+                        <span class="mt-1 block">Used for /image/{cleanDraft || 'name'}.svg, and /image/{cleanDraft || 'name'}.png when the drawing's PNG copy is on.</span>
+                    {:else}
+                        <span class="mt-1 block">Used for every format: /pdf/{cleanDraft || 'name'}, /slides/{cleanDraft || 'name'} and /slides/{cleanDraft || 'name'}/speaker.</span>
+                    {/if}
                 </label>
                 {#if cleanDraft && !draftValid}
                     <p class="text-xs text-[var(--color-danger)]">Use 3 to 64 lowercase letters, numbers or hyphens, not starting or ending with a hyphen.</p>
                 {/if}
 
                 <div class="space-y-2">
-                    {#each FORMATS as entry (entry.format)}
+                    {#each formats as entry (entry.format)}
                         <label class="flex items-start gap-2.5 {formatLocked(entry.format) ? 'opacity-50' : 'cursor-pointer'}">
                             <input type="checkbox" bind:checked={enabled[entry.format]} disabled={formatLocked(entry.format)} class="mt-0.5 h-4 w-4 rounded accent-[var(--color-accent)]" />
                             <span class="min-w-0">

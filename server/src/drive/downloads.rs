@@ -165,7 +165,11 @@ async fn folder_entries(state: &AppState, root_id: &str, root_name: &str, owner_
         for (title, content, language) in documents {
             let extension = crate::compile::latex::file_extension(language.as_deref());
             let file_name = names.claim(&format!("{}.{extension}", safe_segment(&title, "document")));
-            let text = decode_text_blob(content.as_deref().unwrap_or_default());
+            let text = if language.as_deref() == Some(crate::compile::latex::DRAWING_LANGUAGE) {
+                crate::drive::drawings::excalidraw_file(content.as_deref())
+            } else {
+                decode_text_blob(content.as_deref().unwrap_or_default())
+            };
             entries.push(ArchiveEntry::File(format!("{prefix}{file_name}"), text.into_bytes()));
         }
 

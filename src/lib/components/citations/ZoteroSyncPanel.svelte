@@ -34,6 +34,7 @@
 
     let syncedFiles = $derived(new Set(syncs.map((sync) => sync.file_name)));
     let replacesExisting = $derived(files.includes(fileName) && !syncedFiles.has(fileName));
+    let zoteroSyncs = $derived(syncs.filter((sync) => sync.source !== 'library'));
 
     async function load() {
         error = '';
@@ -119,9 +120,9 @@
     <p class="text-sm text-[var(--color-ink-muted)]">An administrator has turned off Zotero sync on this server.</p>
 {:else}
     <div class="flex flex-col gap-4">
-        {#if syncs.length > 0}
+        {#if zoteroSyncs.length > 0}
             <div class="flex flex-col divide-y divide-[var(--color-line)] rounded-lg border border-[var(--color-line)]">
-                {#each syncs as sync (sync.id)}
+                {#each zoteroSyncs as sync (sync.id)}
                     <div class="flex items-center gap-3 px-3 py-2.5">
                         <Icon icon="mdi:sync" class="text-lg flex-shrink-0 text-[var(--color-ink-muted)]" />
                         <div class="min-w-0 flex-1">

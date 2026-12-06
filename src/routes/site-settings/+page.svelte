@@ -17,6 +17,7 @@
     import LivePreviewSettings from '#lib/components/site-settings/LivePreviewSettings.svelte';
     import ZipImportSettings from '#lib/components/site-settings/ZipImportSettings.svelte';
     import FontSettings from '#lib/components/site-settings/FontSettings.svelte';
+    import HomepageSettings from '#lib/components/site-settings/HomepageSettings.svelte';
     import PeopleSearchSettings from '#lib/components/site-settings/PeopleSearchSettings.svelte';
     import GitSettings from '#lib/components/site-settings/GitSettings.svelte';
     import ServerSettings from '#lib/components/site-settings/ServerSettings.svelte';
@@ -74,6 +75,7 @@
             icon: 'mdi:palette-outline',
             children: [
                 { id: 'branding', label: 'Branding', icon: 'mdi:palette-swatch-outline' },
+                { id: 'homepage', label: 'Homepage', icon: 'mdi:home-edit-outline' },
                 { id: 'themes', label: 'Themes', icon: 'mdi:format-paint' }
             ]
         },
@@ -160,6 +162,8 @@
                     <ZipImportSettings />
                 {:else if activeSection === 'fonts'}
                     <FontSettings />
+                {:else if activeSection === 'homepage'}
+                    <HomepageSettings />
                 {:else if activeSection === 'people-search'}
                     <PeopleSearchSettings />
                 {:else if activeSection === 'git'}

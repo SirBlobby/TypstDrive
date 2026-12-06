@@ -3,7 +3,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
 	import { confirmLeavingWithUnsavedEdits } from '#lib/ts/collab/sync-status';
-	import { beforeNavigate } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import Editor from '#lib/components/Editor.svelte';
 	import Preview from '#lib/components/Preview.svelte';
 	import Toolbar from '#lib/components/Toolbar.svelte';
@@ -224,6 +224,10 @@
 		fetch(`/api/docs/${docId}`)
 			.then(res => res.json())
 			.then(doc => {
+				if (doc?.language === 'drawing') {
+					goto(`/drawing/${docId}`, { replaceState: true });
+					return;
+				}
 				if (doc && doc.title) {
 					documentTitle = doc.title;
 				}

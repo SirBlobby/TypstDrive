@@ -171,6 +171,9 @@ pub(crate) async fn resolve_source(state: &AppState, payload: &CompileRequest, u
     };
 
     let (document, role) = access::document_role(state, document_id, user_id).await?;
+    if crate::compile::latex::is_drawing(&document) {
+        return None;
+    }
     let files = crate::drive::documents::assets::compile_files(state, &document, role, user_id).await;
     let cache_target = Some(format!("document:{}", document.id));
     let package_account = crate::packages::imports::reader_account(&document.owner_id, role, user_id);

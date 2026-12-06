@@ -2,6 +2,8 @@ pub mod activity;
 pub mod comments;
 pub mod content_search;
 pub mod documents;
+pub mod drawing_images;
+pub mod drawings;
 pub mod downloads;
 pub mod duplicates;
 pub mod editor_library;

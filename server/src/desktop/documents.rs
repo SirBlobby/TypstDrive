@@ -28,7 +28,7 @@ pub async fn list_documents(
     let rows = match &query.folder_id {
         Some(folder_id) => sqlx::query_as::<_, (String, String, Option<String>, String, Option<String>)>(
             sql("SELECT id, title, folder_id, updated_at, thumbnail_svg FROM documents \
-             WHERE owner_id = $1 AND folder_id = $2 AND deleted_at IS NULL ORDER BY updated_at DESC"),
+             WHERE owner_id = $1 AND folder_id = $2 AND deleted_at IS NULL AND COALESCE(language, 'typst') <> 'drawing' ORDER BY updated_at DESC"),
         )
         .bind(&user_id)
         .bind(folder_id)
@@ -36,7 +36,7 @@ pub async fn list_documents(
         .await,
         None => sqlx::query_as::<_, (String, String, Option<String>, String, Option<String>)>(
             sql("SELECT id, title, folder_id, updated_at, thumbnail_svg FROM documents \
-             WHERE owner_id = $1 AND folder_id IS NULL AND deleted_at IS NULL ORDER BY updated_at DESC"),
+             WHERE owner_id = $1 AND folder_id IS NULL AND deleted_at IS NULL AND COALESCE(language, 'typst') <> 'drawing' ORDER BY updated_at DESC"),
         )
         .bind(&user_id)
         .fetch_all(&state.db)
@@ -73,7 +73,7 @@ pub async fn list_shared(
     let documents = sqlx::query_as::<_, (String, String, Option<String>, String, String, Option<String>)>(
         sql("SELECT d.id, d.title, d.folder_id, d.updated_at, c.role, d.thumbnail_svg FROM documents d \
          INNER JOIN collaborators c ON c.document_id = d.id AND c.user_id = $1 \
-         WHERE d.deleted_at IS NULL ORDER BY d.updated_at DESC"),
+         WHERE d.deleted_at IS NULL AND COALESCE(d.language, 'typst') <> 'drawing' ORDER BY d.updated_at DESC"),
     )
     .bind(&user_id)
     .fetch_all(&state.db)

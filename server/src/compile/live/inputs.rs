@@ -121,7 +121,7 @@ fn thumbnail_for(role: AccessRole, drafted: bool, target: ThumbnailTarget) -> Op
 
 async fn load_document(state: &AppState, document_id: &str, viewer: &Viewer, drafts: Option<Drafts>) -> Option<(LiveBase, Texts)> {
     let (document, role) = access::document_role(state, document_id, &viewer.user_id).await?;
-    if role != viewer.role {
+    if role != viewer.role || latex::is_drawing(&document) {
         return None;
     }
     let drafted = role.can_edit() && drafts.as_ref().is_some_and(|files| !files.is_empty());

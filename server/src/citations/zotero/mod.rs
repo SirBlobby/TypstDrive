@@ -32,8 +32,15 @@ pub struct Collection {
     pub parent_key: Option<String>,
 }
 
+pub struct ZoteroItem {
+    pub csl: Value,
+    pub key: String,
+    pub version: i64,
+}
+
 pub struct LibraryItems {
     pub items: Vec<Value>,
+    pub entries: Vec<ZoteroItem>,
 }
 
 struct Page {
@@ -175,7 +182,7 @@ pub async fn items(library_id: &str, collection_key: Option<&str>, api_key: &str
         None => format!("{prefix}/items"),
     };
     let entries = all_pages(&path, "include=csljson,data", api_key).await?;
-    let items = entries
+    let entries: Vec<ZoteroItem> = entries
         .into_iter()
         .filter(|entry| {
             let item_type = entry.pointer("/data/itemType").and_then(Value::as_str).unwrap_or_default();
@@ -187,8 +194,11 @@ pub async fn items(library_id: &str, collection_key: Option<&str>, api_key: &str
             if let (Some(key), Some(object)) = (citation_key, csl.as_object_mut()) {
                 object.insert("citation-key".to_string(), Value::String(key.to_string()));
             }
-            Some(csl)
+            let key = entry.get("key").and_then(Value::as_str).unwrap_or_default().to_string();
+            let version = entry.get("version").and_then(Value::as_i64).unwrap_or(0);
+            Some(ZoteroItem { csl, key, version })
         })
         .collect();
-    Ok(LibraryItems { items })
+    let items = entries.iter().map(|entry| entry.csl.clone()).collect();
+    Ok(LibraryItems { items, entries })
 }

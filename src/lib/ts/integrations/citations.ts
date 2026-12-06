@@ -42,6 +42,7 @@ export type CitationSync = {
     last_synced_at: string | null;
     created_by_name: string | null;
     is_mine: boolean;
+    source: 'zotero' | 'library';
 };
 
 export type NewSync = {
@@ -50,6 +51,7 @@ export type NewSync = {
     collection_key: string | null;
     collection_name: string | null;
     file_name: string;
+    source?: 'zotero' | 'library';
 };
 
 export const bibliographyChangedStore = writable(0);

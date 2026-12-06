@@ -58,6 +58,9 @@ pub fn tables() -> impl Iterator<Item = &'static Table> {
 
 pub const INDEXES: &[&str] = &[
     "CREATE INDEX IF NOT EXISTS idx_font_families_account ON font_families (account_id)",
+    "CREATE INDEX IF NOT EXISTS idx_reference_items_account ON reference_items (account_id)",
+    "CREATE INDEX IF NOT EXISTS idx_reference_collections_account ON reference_collections (account_id)",
+    "CREATE INDEX IF NOT EXISTS idx_reference_collection_items_item ON reference_collection_items (item_id)",
     "CREATE INDEX IF NOT EXISTS idx_font_files_family ON font_files (family_id)",
     "CREATE INDEX IF NOT EXISTS idx_themes_owner ON themes (owner_id)",
     "CREATE INDEX IF NOT EXISTS idx_trash_items_owner ON trash_items (owner_id)",

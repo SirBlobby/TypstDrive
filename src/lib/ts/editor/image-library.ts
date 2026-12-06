@@ -47,6 +47,7 @@ interface ProjectFileEntry {
 }
 
 const DRIVE_SECTION = 'Your drive';
+const DRAWING_SECTION = 'Drawings';
 const PROJECT_SECTION = 'In this project';
 const IMAGE_PATH = /\.(png|jpe?g|gif|svg|webp|bmp)$/i;
 
@@ -56,11 +57,37 @@ async function fetchJson<T>(url: string, fallback: string): Promise<T> {
     return res.json();
 }
 
+interface DrawingImage {
+    id: string;
+    title: string;
+    svg_name: string;
+    png_name: string | null;
+}
+
+async function drawingImages(query: string): Promise<PickerImage[]> {
+    const drawings = await fetchJson<DrawingImage[]>(`/api/drawings/images?${query}`, 'Failed to load drawings.').catch(() => []);
+    return drawings.flatMap((drawing) =>
+        [drawing.svg_name, drawing.png_name]
+            .filter((name): name is string => !!name)
+            .map((name) => ({
+                key: `${drawing.id}:${name}`,
+                name,
+                section: DRAWING_SECTION,
+                sizeBytes: null,
+                thumbnail: `/api/drawings/${drawing.id}/image.svg`,
+                choose: async () => name
+            }))
+    );
+}
+
 export function documentImageLibrary(docId: string): ImageLibrary {
     return {
         async load() {
-            const images = await fetchJson<LibraryImage[]>(`/api/docs/${docId}/library/images`, 'Failed to load images.');
-            return images.map((image) => ({
+            const [images, drawings] = await Promise.all([
+                fetchJson<LibraryImage[]>(`/api/docs/${docId}/library/images`, 'Failed to load images.'),
+                drawingImages(`document_id=${encodeURIComponent(docId)}`)
+            ]);
+            const driveImages: PickerImage[] = images.map((image) => ({
                 key: image.id,
                 name: image.name,
                 section: DRIVE_SECTION,
@@ -71,6 +98,7 @@ export function documentImageLibrary(docId: string): ImageLibrary {
                     return image.name;
                 }
             }));
+            return [...drawings, ...driveImages];
         },
         async upload(file) {
             const uploaded = await uploadDocumentFile(docId, file);
@@ -113,9 +141,10 @@ export function projectImageLibrary(projectId: string, onFilesChanged: () => voi
 
     return {
         async load() {
-            const [files, driveImages] = await Promise.all([
+            const [files, driveImages, drawings] = await Promise.all([
                 fetchJson<ProjectFileEntry[]>(`/api/projects/${projectId}/files`, 'Failed to load project files.'),
-                fetchJson<LibraryImage[]>(`/api/projects/${projectId}/library/images`, 'Failed to load images.')
+                fetchJson<LibraryImage[]>(`/api/projects/${projectId}/library/images`, 'Failed to load images.'),
+                drawingImages(`project_id=${encodeURIComponent(projectId)}`)
             ]);
             projectPaths = new Set(files.map((file) => file.path));
             const projectImages: PickerImage[] = files
@@ -136,7 +165,7 @@ export function projectImageLibrary(projectId: string, onFilesChanged: () => voi
                 thumbnail: `/api/files/${image.id}/data`,
                 choose: () => copyFromDrive(image)
             }));
-            return [...projectImages, ...drive];
+            return [...projectImages, ...drawings, ...drive];
         },
         async upload(file) {
             const path = await uploadToProject(projectId, file, freePath(file.name, projectPaths));

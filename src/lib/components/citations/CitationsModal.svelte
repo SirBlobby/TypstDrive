@@ -3,6 +3,7 @@
     import Modal from '../Modal.svelte';
     import AddReferencePanel from './AddReferencePanel.svelte';
     import ZoteroSyncPanel from './ZoteroSyncPanel.svelte';
+    import LibraryPanel from './LibraryPanel.svelte';
     import { notifyBibliographyChanged, type CitationTargetKind } from '#lib/ts/integrations/citations';
 
     let { kind, itemId, latex = false, onclose, onchanged }: {
@@ -15,10 +16,11 @@
 
     const tabs = [
         { id: 'add', label: 'Add reference' },
+        { id: 'library', label: 'Library' },
         { id: 'zotero', label: 'Zotero' }
     ] as const;
 
-    let activeTab = $state<'add' | 'zotero'>('add');
+    let activeTab = $state<'add' | 'library' | 'zotero'>('add');
 
     function changed() {
         notifyBibliographyChanged();
@@ -45,6 +47,8 @@
 
         {#if activeTab === 'add'}
             <AddReferencePanel {kind} {itemId} {latex} onchanged={changed} />
+        {:else if activeTab === 'library'}
+            <LibraryPanel {kind} {itemId} {latex} onchanged={changed} />
         {:else}
             <ZoteroSyncPanel {kind} {itemId} onchanged={changed} />
         {/if}

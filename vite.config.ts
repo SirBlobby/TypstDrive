@@ -4,6 +4,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { usedIcons } from './build-tools/used-icons.ts';
+import { excalidrawAssets } from './build-tools/excalidraw-assets.ts';
 
 function useRunesOutsideLibraries({ filename }: { filename: string }) {
 	const pathSegments = filename.toLowerCase().split(/[\\/]/);
@@ -46,11 +47,12 @@ const svelteKitOptions = {
 };
 
 export default defineConfig({
-	plugins: [tailwindcss(), sveltekit(svelteKitOptions), usedIcons(fileURLToPath(new URL('./src', import.meta.url)))],
+	plugins: [tailwindcss(), sveltekit(svelteKitOptions), usedIcons(fileURLToPath(new URL('./src', import.meta.url))), excalidrawAssets(fileURLToPath(new URL('./static', import.meta.url)))],
 	server: {
 		proxy: {
 			'/api': { target: 'http://127.0.0.1:3000', ws: true },
 			'/pdf': 'http://127.0.0.1:3000',
+			'/image': 'http://127.0.0.1:3000',
 			'/yjs': {
 				target: 'ws://127.0.0.1:3000',
 				ws: true,

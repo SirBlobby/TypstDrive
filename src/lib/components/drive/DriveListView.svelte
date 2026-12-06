@@ -55,6 +55,7 @@
         folder: 'Folder',
         project: 'Project',
         document: 'Document',
+        drawing: 'Drawing',
         image: 'Image',
         pdf: 'PDF',
         font: 'Font',
@@ -65,6 +66,7 @@
         folder: { icon: 'mdi:folder', color: 'text-yellow-500' },
         project: { icon: 'mdi:folder-star', color: 'text-indigo-500' },
         document: { icon: 'mdi:file-document', color: 'text-[var(--color-accent)]' },
+        drawing: { icon: 'mdi:draw', color: 'text-orange-500' },
         image: { icon: 'mdi:image', color: 'text-green-500' },
         pdf: { icon: 'mdi:file-pdf-box', color: 'text-red-500' },
         font: { icon: 'mdi:format-font', color: 'text-teal-500' },
@@ -72,6 +74,7 @@
     };
 
     function entryType(entry: DriveEntry) {
+        if (entry.category === 'document' && entry.item.language === 'drawing') return 'drawing';
         return entry.category === 'file' ? fileType(entry.item) : entry.category;
     }
 
@@ -93,7 +96,7 @@
     function openEntry(entry: DriveEntry) {
         if (entry.category === 'folder') navigateToFolder(entry.item);
         else if (entry.category === 'project') goto(`/project/${entry.item.id}`);
-        else if (entry.category === 'document') goto(`/doc/${entry.item.id}`);
+        else if (entry.category === 'document') goto(entry.item.language === 'drawing' ? `/drawing/${entry.item.id}` : `/doc/${entry.item.id}`);
         else if (fileType(entry.item) !== 'font') openPreview(entry.item);
     }
 

@@ -144,8 +144,26 @@ pub async fn save_version(state: &AppState, version: NewVersion<'_>) -> Result<O
     Ok(Some(version_id))
 }
 
+pub async fn is_drawing(state: &AppState, document_id: &str) -> bool {
+    sqlx::query_as::<_, (Option<String>,)>(sql("SELECT language FROM documents WHERE id = $1"))
+        .bind(document_id)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten()
+        .is_some_and(|(language,)| language.as_deref() == Some(crate::compile::latex::DRAWING_LANGUAGE))
+}
+
+pub async fn current_snapshot(state: &AppState, document_id: &str) -> Option<String> {
+    if is_drawing(state, document_id).await {
+        crate::drive::drawings::current_file(state, document_id).await
+    } else {
+        current_text(state, document_id).await
+    }
+}
+
 pub async fn save_when_leaving(state: &AppState, document_id: &str, user_id: &str) {
-    let Some(content) = current_text(state, document_id).await else {
+    let Some(content) = current_snapshot(state, document_id).await else {
         return;
     };
     let version = NewVersion { document_id, author_id: user_id, content: &content, kind: KIND_AUTO, label: None };

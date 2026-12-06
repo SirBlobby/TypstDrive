@@ -40,6 +40,7 @@ The pages below follow the groups in the site settings sidebar.
 | Page | What you can do |
 |---|---|
 | [Look and feel](branding.md) | Set your own name, logo, colors and sign-in message. |
+| [Homepage](homepage.md) | Replace the server's front page with your own HTML and CSS, with values such as the site name and counts. |
 | [Themes](themes.md) | Add color themes for everyone and decide whether people can make their own. |
 
 ### API

@@ -20,6 +20,7 @@
     } = $props();
 
     let dropUp = $state(false);
+    let openUrl = $derived(doc.language === 'drawing' ? `/drawing/${doc.id}` : `/doc/${doc.id}`);
 
     function toggleMenu(e: MouseEvent) {
         e.stopPropagation();
@@ -43,8 +44,8 @@
     role="button"
     tabindex="0"
     data-drive-item
-    onclick={(event) => { if (selection?.click(event)) return; goto(`/doc/${doc.id}`); }}
-    onkeydown={(e) => e.key === 'Enter' && goto(`/doc/${doc.id}`)}
+    onclick={(event) => { if (selection?.click(event)) return; goto(openUrl); }}
+    onkeydown={(e) => e.key === 'Enter' && goto(openUrl)}
     draggable="true"
     ondragstart={(e) => e.dataTransfer?.setData('text/plain', JSON.stringify({ type: 'document', id: doc.id }))}
 >
@@ -55,6 +56,8 @@
     <div class="h-40 w-full bg-[var(--color-surface-muted)] rounded-t-lg overflow-hidden flex items-center justify-center border-b border-[var(--color-line)] relative pointer-events-none">
         {#if doc.language === 'latex'}
             <span class="absolute top-2 left-2 z-10 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-teal-500 text-white shadow-sm">LaTeX</span>
+        {:else if doc.language === 'drawing'}
+            <span class="absolute top-2 left-2 z-10 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-orange-500 text-white shadow-sm">Drawing</span>
         {/if}
         {#if doc.thumbnail_svg}
             <div class="w-full h-full flex items-start justify-center bg-white transition-transform duration-300 group-hover:scale-110">
@@ -89,7 +92,9 @@
                             <Icon icon="mdi:information-outline" class="text-lg text-blue-500" />
                             View Info
                         </button>
-                        <ExportMenuItems kind="document" id={doc.id} name={doc.title} isLatex={doc.language === 'latex'} onstart={() => setActiveMenu(null)} />
+                        {#if doc.language !== 'drawing'}
+                            <ExportMenuItems kind="document" id={doc.id} name={doc.title} isLatex={doc.language === 'latex'} onstart={() => setActiveMenu(null)} />
+                        {/if}
                         {#if !readOnly}
                         <div class="h-px bg-[var(--color-line)] my-1"></div>
                         <button onclick={(e) => { e.stopPropagation(); openRename(doc.id, doc.title, 'document'); }} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">

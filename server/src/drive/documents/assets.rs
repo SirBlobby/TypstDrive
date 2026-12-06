@@ -176,7 +176,11 @@ pub async fn compile_files(
 ) -> HashMap<String, Vec<u8>> {
     let mut collected = HashMap::new();
     crate::fonts::add_library_fonts(state, &document.owner_id, &mut collected).await;
+    let source = crate::drive::documents::versions::current_text(state, &document.id).await.unwrap_or_default();
+    let reader = crate::drive::drawing_images::reader_for(&document.owner_id, role, user_id);
+    let drawings = crate::drive::drawing_images::compile_images(state, &document.owner_id, &[source.as_str()], reader.as_deref()).await;
     let Ok(files) = readable_files(state, document, role, user_id).await else {
+        collected.extend(drawings);
         return collected;
     };
     let linked_ids: std::collections::HashSet<String> = files
@@ -186,6 +190,7 @@ pub async fn compile_files(
         .collect();
     let (linked, others): (Vec<_>, Vec<_>) = with_data(state, files).await.into_iter().partition(|(file, _)| linked_ids.contains(&file.id));
     collected.extend(others.into_iter().chain(linked).map(|(file, data)| (file.name, data)));
+    collected.extend(drawings);
     collected
 }
 
@@ -310,6 +315,7 @@ pub async fn upload_asset(
     }
 
     let mut uploaded_filename = String::new();
+    let mut uploaded_id = String::new();
 
     if let Some(field) = multipart.next_field().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))? {
         let file_name = field.file_name().unwrap_or("unnamed").to_string();
@@ -332,8 +338,9 @@ pub async fn upload_asset(
         crate::accounts::storage::ensure_room(&state, &document.owner_id, data.len() as i64).await?;
 
         let stored = state.file_storage.store(data).await?;
+        uploaded_id = Uuid::new_v4().to_string();
         sqlx::query(sql("INSERT INTO files (id, owner_id, document_id, folder_id, name, mime_type, data, size_bytes, storage_key) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"))
-            .bind(Uuid::new_v4().to_string())
+            .bind(&uploaded_id)
             .bind(&document.owner_id)
             .bind(&document.id)
             .bind(&document.folder_id)
@@ -351,6 +358,7 @@ pub async fn upload_asset(
 
     Ok(Json(serde_json::json!({
         "filename": uploaded_filename,
+        "id": uploaded_id,
         "font_family": null
     })))
 }

@@ -71,6 +71,17 @@ export function formatUrl(format: LinkFormat, slug: string): string {
     return `${window.location.origin}${formatPath(format, slug)}`;
 }
 
+export function imageUrl(slug: string, extension: 'svg' | 'png'): string {
+    return `${window.location.origin}/image/${slug}.${extension}`;
+}
+
+export const DRAWING_FORMAT = {
+    format: 'pdf' as LinkFormat,
+    label: 'Image',
+    icon: 'mdi:image-outline',
+    description: 'Anyone with the link can see the latest picture of the drawing, as SVG or PNG.'
+};
+
 export function policyAllows(policy: PublicLinkPolicy, format: LinkFormat): boolean {
     return policy[`${format}_enabled`];
 }

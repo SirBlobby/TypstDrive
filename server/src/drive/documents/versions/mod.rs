@@ -70,7 +70,7 @@ pub async fn create_version(
     Json(payload): Json<SaveVersionRequest>,
 ) -> Result<Json<SaveVersionResponse>, ApiError> {
     require_editor(&state, &document_id, &user_id).await?;
-    let content = history::current_text(&state, &document_id)
+    let content = history::current_snapshot(&state, &document_id)
         .await
         .ok_or((StatusCode::NOT_FOUND, "Document not found".to_string()))?;
 
@@ -116,14 +116,20 @@ pub async fn restore_version(
         .map_err(internal_error)?
         .ok_or((StatusCode::NOT_FOUND, "Version not found".to_string()))?;
 
-    if let Some(current) = history::current_text(&state, &document_id).await {
+    if let Some(current) = history::current_snapshot(&state, &document_id).await {
         let backup = NewVersion { document_id: &document_id, author_id: &user_id, content: &current, kind: KIND_AUTO, label: Some("Before restoring an older version") };
         save_version(&state, backup).await.map_err(internal_error)?;
     }
 
-    let stored = crate::drive::documents::stored_content(&state, &document_id).await;
-    let room = live_documents::document_room(&document_id);
-    let restored_content = live_documents::store_text(&state, &room, stored.as_deref(), &version.content).await;
+    let restored_content = if history::is_drawing(&state, &document_id).await {
+        crate::drive::drawings::restore(&state, &document_id, &version.content)
+            .await
+            .map_err(|message| (StatusCode::BAD_REQUEST, message))?
+    } else {
+        let stored = crate::drive::documents::stored_content(&state, &document_id).await;
+        let room = live_documents::document_room(&document_id);
+        live_documents::store_text(&state, &room, stored.as_deref(), &version.content).await
+    };
     sqlx::query(sql("UPDATE documents SET content = $1, updated_at = $2 WHERE id = $3"))
         .bind(restored_content)
         .bind(crate::db::timestamp_now())

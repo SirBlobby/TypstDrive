@@ -49,7 +49,7 @@ pub async fn render_document(
 
     let account = Some(caller.account_id);
     let document = match access::document_role(&state, &document_id, &account).await {
-        Some((document, AccessRole::Owner)) => document,
+        Some((document, AccessRole::Owner)) if !latex::is_drawing(&document) => document,
         _ => return not_found("Document"),
     };
 

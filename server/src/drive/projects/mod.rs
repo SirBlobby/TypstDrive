@@ -178,6 +178,17 @@ pub async fn assemble_project(
     };
     let uploaded = crate::drive::files::data::account_files(state, &project.owner_id, &source_texts, &project_paths).await;
     files.extend(uploaded.into_iter().filter(|(_, data)| matches!(reader, ProjectReader::Owner) || crate::compile::fonts::is_font_data(data)));
+    let all_sources: Vec<&str> = text_paths.iter().filter_map(|path| files.get(path)).filter_map(|data| std::str::from_utf8(data).ok()).collect();
+    let drawing_reader = match reader {
+        ProjectReader::Owner => None,
+        ProjectReader::Collaborator(user_id) => user_id,
+    };
+    let drawings = crate::drive::drawing_images::compile_images(state, &project.owner_id, &all_sources, drawing_reader).await;
+    for (path, data) in drawings {
+        if !project_paths.contains(&path) {
+            files.insert(path, data);
+        }
+    }
     let mut library_fonts = HashMap::new();
     crate::fonts::add_library_fonts(state, &project.owner_id, &mut library_fonts).await;
     for (path, data) in library_fonts {

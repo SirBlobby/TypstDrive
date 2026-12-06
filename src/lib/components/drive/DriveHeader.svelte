@@ -20,6 +20,7 @@
         onDragOverCrumb,
         onNewDocument,
         onNewLatexDocument,
+        onNewDrawing,
         onNewProject,
         onNewFromTemplate,
         onNewFolder,
@@ -42,6 +43,7 @@
         onDragOverCrumb: (index: number | null) => void;
         onNewDocument: () => void;
         onNewLatexDocument: () => void;
+        onNewDrawing: () => void;
         onNewProject: () => void;
         onNewFromTemplate: () => void;
         onNewFolder: () => void;
@@ -56,6 +58,7 @@
 
     const allSecondaryNewItems = [
         { label: 'LaTeX document', description: 'LaTeX compiled with Tectonic', icon: 'mdi:sigma', color: 'text-teal-500', action: () => onNewLatexDocument() },
+        { label: 'Drawing', description: 'Excalidraw sketch to draw together', icon: 'mdi:draw', color: 'text-orange-500', action: () => onNewDrawing() },
         { label: 'Project', description: 'Multi-file workspace', icon: 'mdi:folder-star', color: 'text-indigo-500', action: () => onNewProject() },
         { label: 'From template', description: 'Start from a Typst Universe template', icon: 'mdi:view-grid-plus-outline', color: 'text-sky-500', action: () => onNewFromTemplate() },
         { label: 'Folder', description: 'Organize your files', icon: 'mdi:folder-plus', color: 'text-yellow-500', action: () => onNewFolder() },

@@ -106,7 +106,7 @@
 	<meta name="description" content={`Sign in to ${$brandingStore.site_name}.`} />
 </svelte:head>
 
-<AuthShell title="Welcome back" subtitle={`Sign in to your ${$brandingStore.site_name} workspace`}>
+<AuthShell title="Welcome back" subtitle={`Sign in to your ${$brandingStore.site_name} workspace`} siteFooter={false}>
     {#if pendingStep}
         {#key pendingStep.next_step}
             <SignInSteps step={pendingStep} onResult={handleResult} onRestart={restart} />

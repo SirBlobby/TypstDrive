@@ -34,6 +34,49 @@ In a document, bibliography files are kept with the document's files under the p
 - **PubMed** and **PMC** details come from the National Library of Medicine.
 - **Semantic Scholar** papers that have a DOI or arXiv ID are looked up through doi.org for the fullest details. Other papers use what Semantic Scholar knows: title, authors, venue, volume, pages and date.
 
+## Your reference library
+
+Keep your references in Typserif and use them in any document or project. Open **References** in the drive sidebar.
+
+- **Libraries**: you have your own library, and every team has a shared one. Team members can add and edit the team's references; viewers can only read them.
+- **Collections** group references, for example one per paper or course. A reference can be in several collections. Select references with the checkboxes to add them to a collection, copy their citation keys or delete them.
+- **Search** finds references by title, author, year, venue, DOI or citation key.
+- **Export .bib** downloads the library, or the open collection, as a BibTeX file.
+
+### Adding references
+
+Choose **Add**:
+
+- **By DOI, arXiv or PubMed**: paste an identifier, as described above. Paste one after another to add several.
+- **Enter by hand**: fill in the type, title, authors, date and the other details. Write one author per line, as `Lovelace, Ada` or `Ada Lovelace`. Put an organization in braces, such as `{World Health Organization}`. Leave the citation key empty to have one made for you.
+- **Import file or Zotero**: see below.
+
+Click a reference to edit it. Citation keys are unique within a library; if a key is taken, a letter is added.
+
+### Importing and comparing
+
+**Import file or Zotero** compares what you bring in with your library before anything changes:
+
+- **File**: a BibTeX (`.bib`), RIS (`.ris`) or CSL JSON (`.json`) file, as exported by Zotero, Mendeley, EndNote, JabRef and most other reference managers.
+- **Zotero**: a library or one collection of your connected Zotero account (see below). Typserif only reads from Zotero and never changes it.
+
+The comparison lists:
+
+- **New** references, ticked.
+- **Changed** references, ticked. Open one to see each field as it is in your library and as it comes in. Importing a change updates those fields and keeps the rest.
+- **Removed in Zotero**: references you imported from this Zotero library that are no longer in it. Only shown when you compare a whole Zotero library, and not ticked, so nothing is deleted unless you choose it.
+
+References are matched by their Zotero item, then their DOI, then their citation key, then their title and year. Untick what you do not want, optionally choose a collection to put them in, and choose **Import**. Compare again at any time to pick up later changes in Zotero.
+
+To add the entries of a `.bib` file that is already in a document or project, open **Insert → Citation**, the **Library** tab, and choose **Review and add**.
+
+### Using the library in a document or project
+
+Open **Insert → Citation** in a document, or **Edit → Citations** in a project, and the **Library** tab.
+
+- **Cite from the library**: search and choose **Insert** to put `@key` at the cursor, or `\cite{key}` in a LaTeX file.
+- **Sync into a bibliography file**: pick a library and, if you like, a collection, and a file such as `references.bib`. The file is written from the library and rewritten by itself a few seconds after the library or collection changes. Use the refresh button to update it right away. Like a Zotero sync, the whole file is replaced, so keep your own entries in another file.
+
 ## Sync from Zotero
 
 Keep a bibliography file in step with a Zotero library or collection.

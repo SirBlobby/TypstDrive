@@ -25,6 +25,9 @@ vite.config.ts.timestamp-*
 # Bun
 .bun
 
+# Excalidraw fonts copied at build time
+/static/excalidraw
+
 # Rust
 target/
 

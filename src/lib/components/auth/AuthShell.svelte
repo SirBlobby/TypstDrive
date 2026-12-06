@@ -4,12 +4,13 @@
     import Footer from '#lib/components/Footer.svelte';
     import SiteLogo from '#lib/components/SiteLogo.svelte';
 
-    let { title, subtitle, icon, children, footer }: {
+    let { title, subtitle, icon, children, footer, siteFooter = true }: {
         title: string;
         subtitle?: string;
         icon?: string;
         children: Snippet;
         footer?: Snippet;
+        siteFooter?: boolean;
     } = $props();
 </script>
 
@@ -39,5 +40,7 @@
             {/if}
         </div>
     </div>
-    <Footer />
+    {#if siteFooter}
+        <Footer />
+    {/if}
 </div>

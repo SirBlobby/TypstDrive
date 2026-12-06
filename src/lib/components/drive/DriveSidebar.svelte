@@ -15,7 +15,7 @@
     import TeamSwitcher from '#lib/components/drive/teams/TeamSwitcher.svelte';
     import { activeTeamStore, type TeamSummary } from '#lib/ts/account/workspace';
 
-    type DriveView = 'drive' | 'new' | 'shared' | 'starred' | 'trash' | 'packages';
+    type DriveView = 'drive' | 'new' | 'shared' | 'starred' | 'trash' | 'packages' | 'references';
 
     let {
         activeView,
@@ -102,6 +102,7 @@
         <div class="space-y-0.5">
             {@render groupLabel('Library')}
             {@render navItem('Packages', 'mdi:package-variant-closed', activeView === 'packages', () => goto('/packages'))}
+            {@render navItem('References', 'ph:quotes', activeView === 'references', () => goto('/references'))}
             <a
                 href="https://typst.app/universe/"
                 target="_blank"
