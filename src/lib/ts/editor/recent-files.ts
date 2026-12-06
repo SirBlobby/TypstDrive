@@ -21,7 +21,7 @@ export function recentFiles(projectId: string): string[] {
             const parsed = JSON.parse(store.getItem(STORAGE_PREFIX + projectId) ?? '[]');
             if (Array.isArray(parsed)) return parsed.filter((entry): entry is string => typeof entry === 'string');
         } catch {
-            // fall through to the in-memory copy
+            return memory.get(projectId) ?? [];
         }
     }
     return memory.get(projectId) ?? [];
@@ -33,6 +33,6 @@ export function noteFileOpened(projectId: string, fileId: string): void {
     try {
         storage()?.setItem(STORAGE_PREFIX + projectId, JSON.stringify(next));
     } catch {
-        // storage full or blocked: the in-memory copy still works for this page
+        return;
     }
 }

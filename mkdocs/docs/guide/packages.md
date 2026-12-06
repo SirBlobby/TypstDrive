@@ -43,6 +43,8 @@ Every team space has its own namespace, which works like a username for the team
 
 A package published under a team's namespace belongs to the team, wherever the project came from. Owners, admins and members can publish new versions of it from any project they own or that belongs to the team; viewers cannot.
 
+A team's project published under your own namespace is your package, not the team's. The team cannot manage or delete it.
+
 ### Publishing a template
 
 A template is a package that also appears under [New from template](templates.md). Its project holds the package's code and a folder that is copied for each new document:

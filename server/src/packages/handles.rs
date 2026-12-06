@@ -124,6 +124,14 @@ pub async fn check_change(state: &AppState, account_id: &str, requested: &str) -
 }
 
 pub async fn store(connection: &mut AnyConnection, account_id: &str, handle: &str) -> Result<(), ApiError> {
+    let (published,) = sqlx::query_as::<_, (i64,)>(sql("SELECT CAST(COUNT(*) AS BIGINT) FROM packages WHERE owner_id = $1"))
+        .bind(account_id)
+        .fetch_one(&mut *connection)
+        .await
+        .map_err(internal_error)?;
+    if published > 0 {
+        return Err((StatusCode::CONFLICT, "The namespace cannot change after the first package is published".to_string()));
+    }
     sqlx::query(sql("DELETE FROM package_handles WHERE account_id = $1"))
         .bind(account_id)
         .execute(&mut *connection)
@@ -165,7 +173,7 @@ mod tests {
     use super::clean_handle;
 
     #[test]
-    fn name_spaces_must_already_be_normalized() {
+    fn namespaces_must_already_be_normalized() {
         assert_eq!(clean_handle(" @Research ").unwrap(), "research");
         assert_eq!(clean_handle("lab_2").unwrap(), "lab_2");
         assert!(clean_handle("my lab").is_err());
