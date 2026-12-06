@@ -58,6 +58,9 @@ pub struct AdminUserView {
     #[serde(with = "serde_i64_bool", default)]
     #[sqlx(default)]
     pub password_change_required: i64,
+    #[serde(default)]
+    #[sqlx(default)]
+    pub avatar_updated_at: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, FromRow)]

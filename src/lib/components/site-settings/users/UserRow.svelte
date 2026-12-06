@@ -1,6 +1,7 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
-    import type { AdminUser } from './admin-user';
+    import PersonAvatar from '#lib/components/people/PersonAvatar.svelte';
+    import { adminUserAvatarUrl, type AdminUser } from './admin-user';
 
     let { user, isSelf, canManage, onUpdated, onDeleted, onTemporaryPassword }: {
         user: AdminUser;
@@ -56,8 +57,8 @@
 </script>
 
 <div class="flex items-center gap-4 px-4 py-3 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-muted)]">
-    <div class="h-9 w-9 rounded-full bg-[var(--color-accent-soft)] flex items-center justify-center text-[var(--color-accent)] font-bold text-sm flex-shrink-0">
-        {user.username[0].toUpperCase()}
+    <div class="flex-shrink-0">
+        <PersonAvatar person={{ id: user.id, name: user.username, avatar_url: adminUserAvatarUrl(user) }} sizeClass="h-9 w-9" textClass="text-sm" />
     </div>
     <div class="flex-1 min-w-0">
         <div class="flex flex-wrap items-center gap-2">

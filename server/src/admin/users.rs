@@ -45,8 +45,8 @@ pub(crate) async fn require_secure_admin(state: &AppState, jar: &SignedCookieJar
 
 async fn find_user(state: &AppState, user_id: &str) -> Result<Option<AdminUserView>, sqlx::Error> {
     sqlx::query_as::<_, AdminUserView>(sql(
-        "SELECT id, username, email, is_admin, email_verified, created_at, two_factor_method, password_change_required FROM users \
-         WHERE id = $1 AND account_kind = 'user'",
+        "SELECT u.id, u.username, u.email, u.is_admin, u.email_verified, u.created_at, u.two_factor_method, u.password_change_required, a.updated_at AS avatar_updated_at FROM users u LEFT JOIN user_avatars a ON a.user_id = u.id \
+         WHERE u.id = $1 AND u.account_kind = 'user'",
     ))
     .bind(user_id)
     .fetch_optional(&state.db)
@@ -121,8 +121,8 @@ pub async fn list_users(
 
     let users = sqlx::query_as::<_, AdminUserView>(
         sql(
-            "SELECT id, username, email, is_admin, email_verified, created_at, two_factor_method, password_change_required FROM users \
-             WHERE account_kind = 'user' ORDER BY created_at ASC",
+            "SELECT u.id, u.username, u.email, u.is_admin, u.email_verified, u.created_at, u.two_factor_method, u.password_change_required, a.updated_at AS avatar_updated_at FROM users u LEFT JOIN user_avatars a ON a.user_id = u.id \
+             WHERE u.account_kind = 'user' ORDER BY u.created_at ASC",
         )
     )
     .fetch_all(&state.db)
