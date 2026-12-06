@@ -8,7 +8,7 @@ The drive is the first thing you see after signing in. It holds everything you o
 
 - **Sidebar** on the left: **Home** (your own files), **New** (start from a [template](templates.md)), **Shared** (things other people shared with you), **Starred**, **Trash**, your [team spaces](teams.md), **Packages**, and a link to Typst Universe. At the bottom you can see how much storage you use and which version of Typserif is running. Collapse the sidebar with the button at the bottom.
 - **Search bar** in the top bar. See [Searching](#searching).
-- **Header** under it: where you are, then on the same row the sort controls, **Upload**, and **New document**. Sort by name, date or size, flip the order, and switch between a grid of cards and a compact list. The arrow next to **New document** also creates a LaTeX document, a project, something [from a template](templates.md), a folder, or imports a file.
+- **Header** under it: where you are, then on the same row the sort controls, **Upload**, and **New**. Sort by name, date or size, flip the order, and switch between a grid of cards and a compact list. **New** opens a small panel. Under **Create**, choose a document, a LaTeX document, a project, a [drawing](drawings.md), something [from a template](templates.md) or a folder. Under **Import**, bring in a file, a ZIP archive or a Git repository.
 
 Typserif remembers your view, sort order and sidebar choice in your browser.
 
@@ -70,7 +70,7 @@ Inside the editor, choose **File → Make a Copy** to copy the document or proje
 
 ## Uploaded files
 
-Images, fonts, PDFs and other files you upload appear alongside your documents. Uploading a `.typ` file creates a Typst document, and uploading a `.tex` file creates a LaTeX document.
+Images, fonts, PDFs and other files you upload appear alongside your documents. Uploading a `.typ` file creates a Typst document, uploading a `.tex` file creates a LaTeX document, and uploading an `.excalidraw` file creates a [drawing](drawings.md). If a file cannot be uploaded, the drive tells you which one and why.
 
 - Images and PDFs open in a viewer. Use the arrow keys to move between files and ++plus++ or ++minus++ to zoom.
 - Fonts are used automatically by every document. See [Fonts and images](fonts-and-images.md).

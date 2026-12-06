@@ -4,7 +4,7 @@ Sketch diagrams, figures and whiteboards with [Excalidraw](https://excalidraw.co
 
 ## Creating a drawing
 
-In the drive, open the arrow next to **New document** and choose **Drawing**. Drawings live in your drive like documents: put them in folders, star, share, move to the trash and restore them the same way. Click the title at the top to rename a drawing.
+In the drive, choose **New** and then **Drawing**. Drawings live in your drive like documents: put them in folders, star, share, move to the trash and restore them the same way. Click the title at the top to rename a drawing.
 
 ## Drawing together
 
@@ -51,6 +51,7 @@ The links always show the latest version, without signing in, so you can put the
 
 ## Excalidraw files
 
+- **Upload** in the drive turns an `.excalidraw` file into a new drawing named after the file, with its shapes, layers and pictures.
 - **Download .excalidraw** in the menu saves the drawing as a file you can open on excalidraw.com or in other Excalidraw apps.
 - **Add from .excalidraw file** adds the shapes of an Excalidraw file to the drawing.
 - Downloading a folder from the drive includes its drawings as `.excalidraw` files.

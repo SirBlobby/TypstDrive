@@ -1,6 +1,8 @@
 import type { DocumentLanguage } from '../editor/document-language';
 
-async function createDocument(title: string, folderId: string | null, content: string, language: DocumentLanguage) {
+const DRAWING_EXTENSION = /\.excalidraw$/i;
+
+async function createDocument(title: string, folderId: string | null, content: string, language: DocumentLanguage | 'drawing') {
     return fetch('/api/docs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -8,9 +10,18 @@ async function createDocument(title: string, folderId: string | null, content: s
     });
 }
 
-export async function uploadToDrive(files: FileList, folderId: string | null, latexEnabled: boolean): Promise<string[]> {
+export type DriveUploadResult = { fontFamilies: string[]; failed: string[] };
+
+export async function uploadToDrive(files: FileList, folderId: string | null, latexEnabled: boolean): Promise<DriveUploadResult> {
     const fontFamilies: string[] = [];
+    const failed: string[] = [];
     for (const file of files) {
+        const drawingMatch = file.name.match(DRAWING_EXTENSION);
+        if (drawingMatch) {
+            const created = await createDocument(file.name.slice(0, -drawingMatch[0].length), folderId, await file.text(), 'drawing');
+            if (!created.ok) failed.push(`${file.name}: ${await created.text()}`);
+            continue;
+        }
         const sourceMatch = file.name.match(latexEnabled ? /\.(typ|tex)$/i : /\.(typ)$/i);
         if (sourceMatch) {
             const title = file.name.slice(0, -sourceMatch[0].length);
@@ -21,11 +32,14 @@ export async function uploadToDrive(files: FileList, folderId: string | null, la
         const form = new FormData();
         form.append('file', file);
         const response = await fetch(`/api/files${folderId ? `?folder_id=${folderId}` : ''}`, { method: 'POST', body: form });
-        if (!response.ok) continue;
+        if (!response.ok) {
+            failed.push(`${file.name}: ${await response.text()}`);
+            continue;
+        }
         const uploaded: { font_families?: string[] } = await response.json().catch(() => ({}));
         fontFamilies.push(...(uploaded.font_families ?? []).filter((family) => !fontFamilies.includes(family)));
     }
-    return fontFamilies;
+    return { fontFamilies, failed };
 }
 
 export async function importWithPandoc(file: File, folderId: string | null): Promise<string> {

@@ -97,9 +97,10 @@
     async function handleFileUpload(e: Event) {
         const target = e.target as HTMLInputElement;
         if (!target.files || target.files.length === 0) return;
-        const fontFamilies = await uploadToDrive(target.files, currentFolderId, $latexEnabledStore);
+        const { fontFamilies, failed } = await uploadToDrive(target.files, currentFolderId, $latexEnabledStore);
         target.value = '';
         loadDocs();
+        if (failed.length) alert(`Some files could not be uploaded:\n${failed.join('\n')}`);
         if (fontFamilies.length) alert(`${fontFamilies.join(', ')} ${fontFamilies.length === 1 ? 'was' : 'were'} added to your fonts instead of the drive. Manage them in Settings, Fonts.`);
     }
 
@@ -582,7 +583,7 @@
             onShared={enterSharedDrive}
             onStarred={enterStarred}
         />
-        <input type="file" bind:this={fileInput} accept="image/*,font/*,.typ,.tex,.ttf,.otf,.pdf,application/pdf" multiple onchange={handleFileUpload} class="hidden" />
+        <input type="file" bind:this={fileInput} accept="image/*,font/*,.typ,.tex,.excalidraw,.ttf,.otf,.pdf,application/pdf" multiple onchange={handleFileUpload} class="hidden" />
         <input type="file" bind:this={importFileInput} accept=".docx,.tex,.md,.html" onchange={handleImportUpload} class="hidden" />
 
         <main class="flex-1 min-w-0 overflow-y-auto px-6 lg:px-10 py-6 {selection.active ? 'pb-24' : ''}" onclick={clearSelectionOnBackground} role="presentation">

@@ -105,8 +105,12 @@ pub async fn create_document(
     let doc_id = Uuid::new_v4().to_string();
     let language = latex::parse_language(payload.language.as_deref())?;
 
-    let initial_text = payload.content.as_deref().unwrap_or(latex::starter_text(language));
-    let content = encode_text_blob(initial_text);
+    let content = match payload.content.as_deref() {
+        Some(file) if language == latex::DRAWING_LANGUAGE => {
+            crate::drive::drawings::state_from_file(file).map_err(|message| (StatusCode::BAD_REQUEST, message))?
+        }
+        initial_text => encode_text_blob(initial_text.unwrap_or(latex::starter_text(language))),
+    };
     crate::accounts::storage::ensure_room(&state, &user_id, content.len() as i64).await?;
 
     sqlx::query(sql("INSERT INTO documents (id, owner_id, folder_id, title, content, language) VALUES ($1, $2, $3, $4, $5, $6)"))

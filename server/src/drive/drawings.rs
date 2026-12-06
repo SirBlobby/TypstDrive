@@ -11,6 +11,8 @@ use crate::AppState;
 pub const ELEMENTS_MAP: &str = "elements";
 pub const FILES_MAP: &str = "files";
 pub const FILE_EXTENSION: &str = "excalidraw";
+const NOT_A_DRAWING: &str = "This file is not an Excalidraw drawing";
+const INDEX_DIGITS: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
 fn json_entries(doc: &Doc, name: &str) -> Vec<(String, Json)> {
     let map = doc.get_or_insert_map(name);
@@ -69,7 +71,11 @@ fn with_version(mut element: Json, version: i64, deleted: bool) -> String {
 
 pub fn apply_snapshot(doc: &Doc, snapshot: &str) -> Result<(), String> {
     let parsed: Json = serde_json::from_str(snapshot).map_err(|_| "This version is not a valid drawing".to_string())?;
-    let wanted: Vec<Json> = parsed.get("elements").and_then(Json::as_array).cloned().unwrap_or_default();
+    let wanted: Vec<Json> = parsed
+        .get("elements")
+        .and_then(Json::as_array)
+        .map(|elements| elements.iter().filter(|element| !element.get("isDeleted").and_then(Json::as_bool).unwrap_or(false)).cloned().collect())
+        .unwrap_or_default();
     let files: Vec<(String, Json)> = parsed.get("files").and_then(Json::as_object).map(|files| files.clone().into_iter().collect()).unwrap_or_default();
     let current: HashMap<String, Json> = json_entries(doc, ELEMENTS_MAP).into_iter().collect();
     let known_files: HashSet<String> = json_entries(doc, FILES_MAP).into_iter().map(|(id, _)| id).collect();
@@ -95,6 +101,51 @@ pub fn apply_snapshot(doc: &Doc, snapshot: &str) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+fn order_key(position: usize) -> String {
+    let base = INDEX_DIGITS.len();
+    let mut width = 1;
+    let mut capacity = base;
+    let mut offset = position;
+    while offset >= capacity {
+        offset -= capacity;
+        width += 1;
+        capacity *= base;
+    }
+    let mut digits = vec![b'0'; width];
+    for slot in digits.iter_mut().rev() {
+        *slot = INDEX_DIGITS[offset % base];
+        offset /= base;
+    }
+    let head = (b'a' + (width - 1) as u8) as char;
+    format!("{head}{}", String::from_utf8(digits).unwrap_or_default())
+}
+
+fn with_order_keys(mut file: Json) -> Json {
+    let Some(elements) = file.get_mut("elements").and_then(Json::as_array_mut) else {
+        return file;
+    };
+    if elements.iter().all(|element| element.get("index").and_then(Json::as_str).is_some()) {
+        return file;
+    }
+    for (position, element) in elements.iter_mut().enumerate() {
+        if let Some(object) = element.as_object_mut() {
+            object.insert("index".to_string(), json!(order_key(position)));
+        }
+    }
+    file
+}
+
+pub fn state_from_file(file: &str) -> Result<Vec<u8>, String> {
+    let parsed: Json = serde_json::from_str(file).map_err(|_| NOT_A_DRAWING.to_string())?;
+    if parsed.get("type").and_then(Json::as_str) != Some("excalidraw") || !parsed.get("elements").is_some_and(Json::is_array) {
+        return Err(NOT_A_DRAWING.to_string());
+    }
+    let doc = Doc::new();
+    apply_snapshot(&doc, &with_order_keys(parsed).to_string())?;
+    let state = doc.transact().encode_state_as_update_v1(&StateVector::default());
+    Ok(state)
 }
 
 async fn stored_state(state: &AppState, document_id: &str) -> Option<Vec<u8>> {
@@ -177,5 +228,34 @@ mod tests {
         assert_eq!(shapes.len(), 1);
         assert_eq!(shapes[0]["x"], 0);
         assert_eq!(shapes[0]["version"], 6);
+    }
+
+    #[test]
+    fn order_keys_sort_in_position_order() {
+        let keys: Vec<String> = (0..4000).map(super::order_key).collect();
+        assert_eq!(keys[0], "a0");
+        assert_eq!(keys[62], "b00");
+        assert!(keys.windows(2).all(|pair| pair[0] < pair[1]));
+    }
+
+    #[test]
+    fn uploaded_files_keep_their_shape_order() {
+        let upload = r#"{"type":"excalidraw","version":2,"elements":[
+            {"id":"back","type":"rectangle","version":3},
+            {"id":"gone","type":"ellipse","isDeleted":true},
+            {"id":"front","type":"text","version":1}
+        ],"files":{"image":{"id":"image","mimeType":"image/png","dataURL":"data:image/png;base64,AA=="}}}"#;
+        let state = super::state_from_file(upload).unwrap();
+        let file: serde_json::Value = serde_json::from_str(&excalidraw_file(Some(&state))).unwrap();
+        let ids: Vec<&str> = file["elements"].as_array().unwrap().iter().map(|element| element["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, vec!["back", "front"]);
+        assert_eq!(file["files"]["image"]["mimeType"], "image/png");
+    }
+
+    #[test]
+    fn refuses_files_that_are_not_drawings() {
+        assert!(super::state_from_file("{}").is_err());
+        assert!(super::state_from_file("not json").is_err());
+        assert!(super::state_from_file(r#"{"type":"excalidrawlib","libraryItems":[]}"#).is_err());
     }
 }
