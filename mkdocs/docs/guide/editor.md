@@ -86,7 +86,14 @@ If nothing opens, allow pop-ups for the site. The preview window closes when you
 
 ## Outline
 
-The outline lists the headings of a Typst or LaTeX document on the left side of the editor, with a badge for each heading's level. Click a heading to jump to it. Turn it on or off with the **Outline** button in the top bar or **View → Outline**. The app remembers your choice for documents and projects. In a project it also works for Markdown files, see [Document outline](projects.md#document-outline).
+The outline lists the headings of a Typst or LaTeX document on the left side of the editor, indented by level, without labels or formatting. Click a heading to jump to it. The heading of the section your cursor is in is highlighted, and the list scrolls to keep it in view.
+
+- Use the arrow next to a heading to fold its subsections, or the button at the top to fold or unfold all of them.
+- Type in **Filter headings** to find a heading in a long document.
+- With the outline focused, the up and down arrow keys move between headings, left and right fold and unfold, and Enter jumps.
+- Drag the right edge of the outline to make it wider or narrower.
+
+Turn it on or off with the **Outline** button in the top bar or **View → Outline**. The app remembers your choice for documents and projects. In a project it also works for Markdown files, see [Document outline](projects.md#document-outline).
 
 ## The toolbar
 

@@ -70,7 +70,7 @@ Replace is available to owners and editors. In Suggesting mode the Replace butto
 
 ## Document outline
 
-The **Outline** panel lists the headings of the active Typst, LaTeX or Markdown file. It opens on the left, next to the file tree. Badges show each heading's level. Click a heading to jump to it in the editor.
+The **Outline** panel lists the headings of the active Typst, LaTeX or Markdown file. It opens on the left, next to the file tree, and works as described in [Outline](editor.md#outline): folding, filtering, keyboard use and the highlighted current section. Click a heading to jump to it in the editor.
 
 Turn it on or off with the outline button in the header or **View → Outline**. The app remembers your choice. The outline updates as the file changes.
 

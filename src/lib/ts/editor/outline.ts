@@ -1,3 +1,5 @@
+import { balancedGroup, cleanLatexTitle, cleanMarkdownTitle, cleanTypstTitle } from './outline-titles';
+
 export interface OutlineEntry {
 	depth: number;
 	title: string;
@@ -12,7 +14,7 @@ interface Heading {
 type LineReader = (line: string) => Heading | null;
 
 const LATEX_LEVELS = ['chapter', 'section', 'subsection', 'subsubsection'];
-const LATEX_HEADING = /\\(chapter|section|subsection|subsubsection)\*?(?:\[[^\]]*\])?\{([^}]+)\}/;
+const LATEX_HEADING = /\\(chapter|section|subsection|subsubsection)\*?(?:\[[^\]]*\])?(?=\{)/;
 const LATEX_CODE_START = /\\begin\{(verbatim|lstlisting|minted)\*?\}/;
 const LATEX_CODE_END = /\\end\{(verbatim|lstlisting|minted)\*?\}/;
 
@@ -42,9 +44,11 @@ function collectHeadings(text: string, readLine: LineReader): OutlineEntry[] {
 	return entries;
 }
 
-function markedHeading(line: string, pattern: RegExp): Heading | null {
+function markedHeading(line: string, pattern: RegExp, clean: (raw: string) => string): Heading | null {
 	const match = line.match(pattern);
-	return match ? { depth: match[1].length, title: match[2].trim() } : null;
+	if (!match) return null;
+	const title = clean(match[2]);
+	return title ? { depth: match[1].length, title } : null;
 }
 
 function typstReader(): LineReader {
@@ -55,7 +59,7 @@ function typstReader(): LineReader {
 			if (openFenceLength === 0) openFenceLength = fence.length;
 			else if (fence.length >= openFenceLength) openFenceLength = 0;
 		}
-		return startedInCode ? null : markedHeading(line, /^(=+)\s+(.+)/);
+		return startedInCode ? null : markedHeading(line, /^(=+)\s+(.+)/, cleanTypstTitle);
 	};
 }
 
@@ -71,7 +75,7 @@ function markdownReader(): LineReader {
 			openFence = fence[1];
 			return null;
 		}
-		return markedHeading(line, /^(#{1,6})\s+(.+)/);
+		return markedHeading(line, /^(#{1,6})\s+(.+)/, cleanMarkdownTitle);
 	};
 }
 
@@ -88,6 +92,9 @@ function latexReader(): LineReader {
 			return null;
 		}
 		const match = line.match(LATEX_HEADING);
-		return match ? { depth: LATEX_LEVELS.indexOf(match[1]) + 1, title: match[2].trim() } : null;
+		if (!match || match.index === undefined) return null;
+		const group = balancedGroup(line, match.index + match[0].length);
+		const title = group === null ? '' : cleanLatexTitle(group);
+		return title ? { depth: LATEX_LEVELS.indexOf(match[1]) + 1, title } : null;
 	};
 }
