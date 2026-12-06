@@ -6,7 +6,7 @@ Start a new document from a template published on your server, or from one of th
 
 ## Starting from a template
 
-1. Choose **New** under **Workspace** in the drive sidebar, or open the arrow next to **New document** and choose **From template**.
+1. Choose **New** under **Workspace** in the drive sidebar, or choose **New** and then **From template**.
 2. Search by name or topic, filter by type (for example **Paper**, **Thesis** or **CV**), and sort by name or by most recently updated.
 3. Choose a template to see a larger preview, its description and authors, and a link to its Typst Universe page.
 4. Give it a name and, if you like, add authors (see below).

@@ -3,6 +3,7 @@
     import type { Snippet } from 'svelte';
     import { latexEnabledStore } from '#lib/ts/preview/latex-policy';
     import { zipImportEnabledStore } from '#lib/ts/drive/zip-import-policy';
+    import NewItemMenu, { type NewItem } from './NewItemMenu.svelte';
 
     type FolderCrumb = { id: string; name: string };
 
@@ -56,25 +57,20 @@
 
     let showNewMenu = $state(false);
 
-    const allSecondaryNewItems = [
-        { label: 'LaTeX document', description: 'LaTeX compiled with Tectonic', icon: 'mdi:sigma', color: 'text-teal-500', action: () => onNewLatexDocument() },
-        { label: 'Drawing', description: 'Excalidraw sketch to draw together', icon: 'mdi:draw', color: 'text-orange-500', action: () => onNewDrawing() },
+    let createItems = $derived<NewItem[]>([
+        { label: 'Document', description: 'A Typst or LaTeX document', icon: 'mdi:file-document-outline', color: 'text-[var(--color-accent)]', action: () => onNewDocument() },
+        ...($latexEnabledStore ? [{ label: 'LaTeX document', description: 'LaTeX compiled with Tectonic', icon: 'mdi:sigma', color: 'text-teal-500', action: () => onNewLatexDocument() }] : []),
         { label: 'Project', description: 'Multi-file workspace', icon: 'mdi:folder-star', color: 'text-indigo-500', action: () => onNewProject() },
-        { label: 'From template', description: 'Start from a Typst Universe template', icon: 'mdi:view-grid-plus-outline', color: 'text-sky-500', action: () => onNewFromTemplate() },
-        { label: 'Folder', description: 'Organize your files', icon: 'mdi:folder-plus', color: 'text-yellow-500', action: () => onNewFolder() },
-        { label: 'Import', description: '.docx, .tex, .md, .html', icon: 'mdi:file-import', color: 'text-purple-500', action: () => onImport() },
-        { label: 'From ZIP', description: 'Project from a .zip archive', icon: 'mdi:folder-zip-outline', color: 'text-amber-500', action: () => onImportZip() },
-        { label: 'From Git', description: 'Project from a GitHub, GitLab or Git repository', icon: 'mdi:git', color: 'text-orange-500', action: () => onImportGit() }
-    ];
+        { label: 'Drawing', description: 'Excalidraw sketch to draw together', icon: 'mdi:draw', color: 'text-orange-500', action: () => onNewDrawing() },
+        { label: 'From template', description: 'Start from a template on this server or Typst Universe', icon: 'mdi:view-grid-plus-outline', color: 'text-sky-500', action: () => onNewFromTemplate() },
+        { label: 'Folder', description: 'Organize your files', icon: 'mdi:folder-plus', color: 'text-yellow-500', action: () => onNewFolder() }
+    ]);
 
-    let secondaryNewItems = $derived(
-        allSecondaryNewItems.filter((item) => ($latexEnabledStore || item.label !== 'LaTeX document') && ($zipImportEnabledStore || item.label !== 'From ZIP'))
-    );
-
-    function runNewItem(action: () => void) {
-        showNewMenu = false;
-        action();
-    }
+    let importItems = $derived<NewItem[]>([
+        { label: 'File', description: '.docx, .tex, .md, .html', icon: 'mdi:file-import', color: 'text-purple-500', busy: isImporting, action: () => onImport() },
+        ...($zipImportEnabledStore ? [{ label: 'ZIP archive', description: 'as a project', icon: 'mdi:folder-zip-outline', color: 'text-amber-500', action: () => onImportZip() }] : []),
+        { label: 'Git repository', description: 'GitHub, GitLab, Git', icon: 'mdi:git', color: 'text-orange-500', action: () => onImportGit() }
+    ]);
 
     function handleWindowClick(e: MouseEvent) {
         if (!(e.target as HTMLElement).closest('.new-menu-container')) {
@@ -131,38 +127,20 @@
                     Upload
                 </button>
 
-                <div class="relative flex new-menu-container">
-                    <button onclick={onNewDocument} class="flex items-center gap-1.5 pl-3 pr-2.5 py-2 rounded-l-lg bg-[var(--color-accent)] text-sm font-semibold text-white hover:opacity-90 transition">
-                        <Icon icon="mdi:file-document-plus-outline" class="text-lg" />
-                        New document
-                    </button>
+                <div class="relative new-menu-container">
                     <button
                         onclick={() => (showNewMenu = !showNewMenu)}
-                        aria-label="More create options"
                         aria-haspopup="menu"
                         aria-expanded={showNewMenu}
-                        class="px-2 py-2 rounded-r-lg bg-[var(--color-accent)] text-white border-l border-white/25 hover:opacity-90 transition"
+                        class="flex items-center gap-1.5 pl-3 pr-2.5 py-2 rounded-lg bg-[var(--color-accent)] text-sm font-semibold text-white hover:opacity-90 transition"
                     >
-                        <Icon icon="mdi:chevron-down" class="text-lg" />
+                        <Icon icon="mdi:plus" class="text-lg" />
+                        New
+                        <Icon icon="mdi:chevron-down" class="text-base opacity-80 transition-transform {showNewMenu ? 'rotate-180' : ''}" />
                     </button>
 
                     {#if showNewMenu}
-                        <div role="menu" class="absolute right-0 top-full mt-1 w-60 bg-[var(--color-surface)] rounded-lg shadow-xl border border-[var(--color-line)] p-1 z-30">
-                            {#each secondaryNewItems as item}
-                                <button
-                                    role="menuitem"
-                                    onclick={() => runNewItem(item.action)}
-                                    disabled={item.label === 'Import' && isImporting}
-                                    class="w-full text-left px-3 py-2 rounded-md hover:bg-[var(--color-surface-sunken)] flex items-center gap-3 disabled:opacity-50"
-                                >
-                                    <Icon icon={item.label === 'Import' && isImporting ? 'mdi:loading' : item.icon} class="text-xl {item.color} {item.label === 'Import' && isImporting ? 'animate-spin' : ''}" />
-                                    <span>
-                                        <span class="block text-sm font-medium text-[var(--color-ink)]">{item.label}</span>
-                                        <span class="block text-xs text-[var(--color-ink-muted)]">{item.description}</span>
-                                    </span>
-                                </button>
-                            {/each}
-                        </div>
+                        <NewItemMenu {createItems} {importItems} onClose={() => (showNewMenu = false)} />
                     {/if}
                 </div>
             {/if}

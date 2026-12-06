@@ -11,7 +11,7 @@ Open the address of your Typserif server in a browser. If you do not have an acc
 
 ## 2. Create a document
 
-You land in your **drive**. Choose **New document** in the top right. A new document opens in the editor.
+You land in your **drive**. Choose **New** in the top right, then **Document**. A new document opens in the editor.
 
 Choose **File → Rename** to give it a name.
 

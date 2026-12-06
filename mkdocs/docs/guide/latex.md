@@ -13,7 +13,7 @@ New to LaTeX? The [LaTeX guides](../learn/latex/basics.md) teach it from the beg
 
 ## Creating a LaTeX document
 
-Choose **New document** in the drive and pick **LaTeX** under **Language**. The arrow next to **New document** also has a **LaTeX document** shortcut.
+Choose **New** in the drive, then **Document**, and pick **LaTeX** under **Language**. **New** also has a **LaTeX document** shortcut.
 
 A new LaTeX document starts with a small article:
 

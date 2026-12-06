@@ -16,7 +16,7 @@ If you are free to choose, start with Typst. If you need LaTeX for a submission,
 
 ## How to follow along
 
-1. In your drive, choose **New document**. Pick **Typst** or **LaTeX** under **Language**.
+1. In your drive, choose **New**, then **Document**. Pick **Typst** or **LaTeX** under **Language**.
 2. Delete the starter text and paste an example from a guide.
 3. Watch the preview on the right. In Typst it updates as you type. In LaTeX it updates a moment after you stop typing.
 4. Change things and see what happens. Mistakes show up in the error bar along the bottom of the preview, with the line number where possible.
