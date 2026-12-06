@@ -85,11 +85,12 @@ export const STARTER_HOMEPAGE = `<style>
   .removed { color: #b91c1c; text-decoration: line-through; }
   .added { color: #15803d; text-decoration: underline; text-decoration-color: rgba(21, 128, 61, .5); }
   .typed { display: inline-block; vertical-align: bottom; overflow: hidden; width: 4ch; animation: type 7s steps(4, end) infinite; }
-  .cursor { position: relative; display: inline-block; width: 2px; height: 1.1em; vertical-align: text-bottom; animation: blink 1.1s steps(1) infinite; }
-  .cursor span { position: absolute; bottom: 100%; left: -1px; color: #fff; font: 600 .58rem/1 var(--font-sans, sans-serif); padding: .18rem .32rem; border-radius: .15rem .15rem .15rem 0; white-space: nowrap; }
-  .cursor.ana, .cursor.ana span { background: #f97316; }
-  .cursor.jun, .cursor.jun span { background: #a855f7; }
-  .cursor.marco, .cursor.marco span { background: #0ea5e9; }
+  .cursor { position: relative; display: inline-block; width: 2px; height: 1.1em; vertical-align: text-bottom; }
+  .cursor::before { content: ""; position: absolute; inset: 0; background: var(--who); animation: blink 1.1s steps(1) infinite; }
+  .cursor span { position: absolute; bottom: 100%; left: -1px; background: var(--who); color: #fff; font: 600 .58rem/1 var(--font-sans, sans-serif); padding: .18rem .32rem; border-radius: .15rem .15rem .15rem 0; white-space: nowrap; }
+  .cursor.ana { --who: #f97316; }
+  .cursor.jun { --who: #a855f7; }
+  .cursor.marco { --who: #0ea5e9; }
   .float { position: absolute; background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-line); border-radius: .25rem; box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .5); padding: .6rem .75rem; font-size: .74rem; }
   .thread { right: -1.5rem; bottom: 0; width: 13rem; display: flex; flex-direction: column; gap: .5rem; animation: rise .6s ease-out 1.2s both; }
   .message { display: flex; gap: .5rem; align-items: flex-start; }
@@ -159,8 +160,8 @@ export const STARTER_HOMEPAGE = `<style>
       <img src="{{data.site.logo_url}}" alt="">
       <span>{{data.site.name}}</span>
     </a>
-    <a class="ts-button ts-button-ghost" href="https://sirblobby.github.io/Typserif/" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Docs</a>
-    <a class="ts-button ts-button-ghost" href="https://github.com/SirBlobby/Typserif" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-1.97c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg> GitHub</a>
+    <a class="ts-button ts-button-ghost" href="https://sirblobby.github.io/Typserif/" target="_blank" rel="noopener" title="Documentation" aria-label="Documentation"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="ts-hide-small">Docs</span></a>
+    <a class="ts-button ts-button-ghost" href="https://github.com/SirBlobby/Typserif" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-1.97c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg><span class="ts-hide-small">GitHub</span></a>
     <a class="ts-button ts-button-ghost" href="{{data.site.sign_in_url}}">Sign in</a>
     {{#if data.site.registration_open}}<a class="ts-button ts-button-primary" href="{{data.site.register_url}}">Get started</a>{{/if}}
   </div>

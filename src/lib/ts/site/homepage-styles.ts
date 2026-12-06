@@ -25,9 +25,17 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 
 .ts-nav { background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
 .ts-nav .ts-page { display: flex; align-items: center; gap: 0.5rem; height: 56px; }
-.ts-brand { display: flex; align-items: center; gap: 0.6rem; flex: 1; font-weight: 700; color: var(--color-ink); }
+.ts-brand { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0; font-weight: 700; color: var(--color-ink); }
+.ts-brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-nav .ts-button { flex-shrink: 0; white-space: nowrap; }
 .ts-brand:hover { text-decoration: none; }
-.ts-brand img { height: 28px; width: auto; }
+.ts-brand img { height: 28px; width: auto; flex-shrink: 0; }
+@media (max-width: 640px) {
+  .ts-nav .ts-page { gap: 0.25rem; padding: 0 1rem; }
+  .ts-nav .ts-button { padding: 0.45rem 0.6rem; font-size: 0.8rem; }
+  .ts-brand img { height: 24px; }
+  .ts-hide-small { display: none; }
+}
 
 .ts-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.55rem 1rem; border-radius: 0.25rem; font-size: 0.875rem; font-weight: 600; border: 1px solid transparent; cursor: pointer; transition: background-color 0.15s, opacity 0.15s; }
 .ts-button:hover { text-decoration: none; }

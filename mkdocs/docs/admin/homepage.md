@@ -31,6 +31,7 @@ The page starts with Typserif's own look: its font, and colors that follow the s
 | `ts-split` | Two columns, one on small screens |
 | `ts-stats`, `ts-stat` | A row of big numbers with labels |
 | `ts-muted`, `ts-small` | Quieter and smaller text |
+| `ts-hide-small` | Hidden on phones, such as the text next to an icon in the top bar |
 | `ts-footer` | A footer bar |
 
 In your own CSS, use Typserif's colors so the page follows the theme: `var(--color-accent)`, `var(--color-accent-soft)`, `var(--color-ink)`, `var(--color-ink-muted)`, `var(--color-line)`, `var(--color-surface)`, `var(--color-surface-muted)` and `var(--color-surface-sunken)`.
