@@ -9,6 +9,7 @@ import {
 import { keymap, ViewPlugin, EditorView } from '@codemirror/view';
 import { highlightCodeBlocks } from './code-highlight';
 import { hoverTooltipTheme } from './hover-theme';
+import { docsSectionLabel } from './docs-link';
 
 function removeTrailingDivider(content: HTMLElement) {
 	const lastElement = content.lastElementChild;
@@ -81,7 +82,10 @@ function processHoverTooltip(tooltip: HTMLElement) {
 	const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 	path.setAttribute('d', 'M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5');
 	icon.appendChild(path);
-	docsLink.append(icon, 'Open documentation');
+	const section = document.createElement('span');
+	section.className = 'cm-lsp-docs-section';
+	section.textContent = docsSectionLabel(safeHref);
+	docsLink.append(icon, 'Open documentation', section);
 	tooltip.appendChild(docsLink);
 	docsParent?.remove();
 	removeTrailingDivider(content);

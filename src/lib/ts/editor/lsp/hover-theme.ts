@@ -51,6 +51,16 @@ export const hoverTooltipTheme = EditorView.baseTheme({
 		fontWeight: '500',
 		textDecoration: 'none'
 	},
+	'.cm-lsp-hover-tooltip .cm-lsp-docs-section': {
+		marginLeft: 'auto',
+		paddingLeft: '12px',
+		minWidth: '0',
+		overflow: 'hidden',
+		textOverflow: 'ellipsis',
+		whiteSpace: 'nowrap',
+		color: 'var(--color-ink-muted)',
+		fontWeight: '400'
+	},
 	'.cm-lsp-hover-tooltip .cm-lsp-docs-link:hover': {
 		backgroundColor: `color-mix(in srgb, var(--color-accent) 12%, ${SURFACE})`
 	},
