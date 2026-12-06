@@ -142,6 +142,28 @@ Select some text and press `/` to apply a command to it, for example to make it 
 
 Typst and LaTeX files each get their own commands. `//` comments and division like `a/b` do not open the list.
 
+### Quick adds with a size
+
+Type a size after the command to insert exactly that, then press ++enter++:
+
+| Type | Inserts |
+|---|---|
+| `/table 4x5` | A table with 4 rows and 5 columns, plus a header row |
+| `/matrix 3x3`, `/det 2` | A matrix or determinant |
+| `/vector 4` | A column vector with 4 entries |
+| `/cases 3` | A piecewise definition with 3 cases |
+| `/aligned 4` | 4 equations lined up at `=` |
+| `/list 6`, `/numbered 5` | A bullet or numbered list |
+| `/columns 3` | Text in 3 columns (Typst only) |
+
+A size on its own, such as `/3x4`, offers a table, a matrix and a determinant. Inside math, matrices, vectors, cases and aligned equations are inserted without new `$` signs.
+
+## Math quick add
+
+The **ƒ** button next to the math buttons opens a panel of math templates: fractions, roots, powers, sums, products, integrals, limits, derivatives, binomials, absolute values, norms, accents, sets and text in math. A template wraps the selected text, and adds `$` around itself when the cursor is not already in math. Under **With a size**, pick a matrix, determinant, vector, cases or aligned equations, enter the size and choose **Insert**. The same templates are in the `/` list under **Math**.
+
+The table dialog also takes a typed number of rows and columns, up to 100 by 20.
+
 ## Find and replace
 
 Press ++ctrl+f++ to search the document, or ++ctrl+h++ to search and replace. Both are also in the **Edit** menu.

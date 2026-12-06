@@ -16,6 +16,10 @@
 - Search Everywhere, combining the file switcher and Find in Files (#65) (9f29e32)
 - Outline panel that can be turned on and off, with folding, filtering and the current section highlighted (d0b854a, 711a845)
 - Suggestions by name and email when sharing and adding team members (69e9d3e)
+- Math quick adds in the toolbar and the `/` list: fractions, roots, sums, integrals, limits, derivatives, accents and more (0e23081)
+- Sized inserts such as `/table 4x5`, `/matrix 3x3`, `/cases 3` and `/list 6`, and typed sizes in the table dialog (0e23081)
+- Uploading `.excalidraw` files to the drive creates drawings (ffc14f2)
+- A compact **New** panel in the drive replaces the long new document menu (446ecce)
 
 ## Updates
 
@@ -24,12 +28,15 @@
 - Collaborator pictures show who is editing in a tooltip (6cfd72a)
 - The hover docs link names the reference section (#64) (c0073ba)
 - The login page no longer shows the site footer
+- The starter homepage shows live collaboration, links the documentation and fits the top bar on phones (33dd5f0, f7bb8ed, d93cfe1)
 
 ## Fixes
 
 - Choosing a font keeps the rest of the `set text` rule (f9c88b9)
 - Font files missing from storage are shown in the font library (b72e1d7)
 - Drawings open with their content the first time, without a reload (c781783)
+- Profile pictures show in the admin user list (8f15c73)
+- Failed drive uploads say which file failed and why (ffc14f2)
 
 ## Thanks
 
