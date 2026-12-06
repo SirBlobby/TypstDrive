@@ -1,7 +1,7 @@
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { localAwarenessUser } from './awareness-user';
-import { connectionStatus } from '../store';
+import { trackSync } from './sync-status';
 import { clearPresence, publishPresence, type PresenceSource } from './presence';
 import { watchLiveReview } from '../review/live';
 
@@ -16,6 +16,7 @@ export interface OpenFile {
 
 const open = new Map<string, OpenFile>();
 const reviewWatchers = new Map<string, () => void>();
+const syncTrackers = new Map<string, () => void>();
 let projectId: string | null = null;
 let activeFileId: string | null = null;
 
@@ -36,16 +37,12 @@ export function openFile(fileId: string, path: string): OpenFile {
 	const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 	const host = window.location.host;
 
-	connectionStatus.set('connecting');
-
 	const provider = new WebsocketProvider(`${protocol}//${host}/yjs`, `project:${projectId}:${fileId}`, doc);
 
 	provider.awareness.setLocalStateField('user', localAwarenessUser());
 	provider.awareness.setLocalStateField('activeFile', activeFileId);
 
-	provider.on('status', (event: { status: string }) => {
-		connectionStatus.set(event.status);
-	});
+	syncTrackers.set(fileId, trackSync(fileId, doc, provider));
 
 	provider.awareness.on('change', () => publishPresence(presenceSources()));
 	reviewWatchers.set(fileId, watchLiveReview(provider.awareness));
@@ -78,6 +75,8 @@ export function closeFile(fileId: string) {
 	const entry = open.get(fileId);
 	reviewWatchers.get(fileId)?.();
 	reviewWatchers.delete(fileId);
+	syncTrackers.get(fileId)?.();
+	syncTrackers.delete(fileId);
 	if (entry) {
 		entry.undoManager.destroy();
 		entry.provider.disconnect();
@@ -106,6 +105,5 @@ export function cleanupProject() {
 	}
 	projectId = null;
 	activeFileId = null;
-	connectionStatus.set('disconnected');
 	clearPresence();
 }

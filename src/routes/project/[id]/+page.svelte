@@ -2,6 +2,8 @@
 	import { brandingStore } from '#lib/ts/themes/branding';
 	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
+	import { confirmLeavingWithUnsavedEdits } from '#lib/ts/collab/sync-status';
+	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Editor from '#lib/components/Editor.svelte';
 	import Preview from '#lib/components/Preview.svelte';
@@ -518,6 +520,8 @@
 			openFile: followIntoFile
 		});
 	}
+
+	beforeNavigate(confirmLeavingWithUnsavedEdits);
 
 	onMount(() => {
 		loadLspPolicy();

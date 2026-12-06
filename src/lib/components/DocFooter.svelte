@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { connectionStatus, documentStatsStore } from '../ts/store';
+    import { documentStatsStore } from '../ts/store';
+    import { connectionStatus, hasUnsavedEdits, signedOutStore } from '../ts/collab/sync-status';
     import { keybindsStore } from '../ts/editor/keybinds/keybinds-store';
     import { shortcutText, editShortcuts } from '../ts/editor/keybinds/key-format';
     import { keybindActions } from '../ts/editor/keybinds/keybind-actions';
@@ -10,6 +11,14 @@
     let showShortcuts = $state(false);
 
     function toggleModal() { showStatsModal = !showStatsModal; }
+
+    let connected = $derived($connectionStatus === 'connected');
+    let synced = $derived(connected && !$hasUnsavedEdits);
+    let syncLabel = $derived.by(() => {
+        if ($signedOutStore) return 'Signed out, sign in again to save your changes';
+        if ($hasUnsavedEdits) return connected ? 'Saving...' : 'Not saved, reconnecting...';
+        return connected ? 'Document synced' : 'Connecting...';
+    });
 
     const projectShortcuts = [
         { label: 'Search Everywhere', key: shortcutText('Mod-p') },
@@ -39,10 +48,10 @@
 <div class="h-8 border-t border-[var(--theme-border)] bg-[var(--theme-bg)] flex items-center justify-between px-4 text-xs text-[var(--theme-text)] select-none z-[60] relative">
     <div class="flex items-center gap-4">
         <div class="flex items-center gap-1.5 font-medium {
-            $connectionStatus === 'connected' ? 'text-[var(--color-success)]' : 'text-amber-600 dark:text-amber-400'
+            synced ? 'text-[var(--color-success)]' : 'text-amber-600 dark:text-amber-400'
         }">
-            <div class="w-1.5 h-1.5 rounded-full {$connectionStatus === 'connected' ? 'bg-[var(--color-success)] shadow-[0_0_4px_rgba(16,185,129,0.4)]' : 'bg-amber-500 animate-pulse'}"></div>
-            {$connectionStatus === 'connected' ? 'Document synced' : 'Connecting...'}
+            <div class="w-1.5 h-1.5 rounded-full {synced ? 'bg-[var(--color-success)] shadow-[0_0_4px_rgba(16,185,129,0.4)]' : 'bg-amber-500 animate-pulse'}"></div>
+            {syncLabel}
         </div>
 
         {#if $documentStatsStore}

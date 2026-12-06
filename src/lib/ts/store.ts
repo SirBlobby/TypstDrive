@@ -10,7 +10,6 @@ export const driveSidebarCollapsedStore = writable(false);
 export const settingsSidebarCollapsedStore = writable(false);
 export const fileTreeCollapsedStore = writable(false);
 export const driveViewModeStore = writable<'grid' | 'list'>('grid');
-export const connectionStatus = writable('connecting');
 export const editorViewStore = writable<any>(null);
 export const documentZoomStore = writable(100);
 export const commentsSidebarOpen = writable(false);

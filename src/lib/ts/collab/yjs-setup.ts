@@ -1,7 +1,7 @@
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
 import { localAwarenessUser } from './awareness-user';
-import { connectionStatus } from '../store';
+import { trackSync } from './sync-status';
 import { clearPresence, publishPresence, type PresenceSource } from './presence';
 import { watchLiveReview } from '../review/live';
 
@@ -10,6 +10,7 @@ export let text: Y.Text | null = null;
 export let provider: WebsocketProvider | null = null;
 export let undoManager: Y.UndoManager | null = null;
 let stopWatchingReview: (() => void) | null = null;
+let stopTrackingSync: (() => void) | null = null;
 
 export function initYjs(docId: string) {
 	if (typeof window === 'undefined') return;
@@ -17,6 +18,8 @@ export function initYjs(docId: string) {
 	
 	stopWatchingReview?.();
 	stopWatchingReview = null;
+	stopTrackingSync?.();
+	stopTrackingSync = null;
 	if (provider) {
 		provider.disconnect();
 		provider = null;
@@ -29,8 +32,6 @@ export function initYjs(docId: string) {
 	const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 	const host = window.location.host;
 
-	connectionStatus.set('connecting');
-
 	provider = new WebsocketProvider(
 		`${protocol}//${host}/yjs`,
 		docId,
@@ -39,10 +40,7 @@ export function initYjs(docId: string) {
 
 	provider.awareness.setLocalStateField('user', localAwarenessUser());
 
-	provider.on('status', (event: { status: string }) => {
-		connectionStatus.set(event.status);
-		console.log(`Yjs connection status for ${docId}:`, event.status);
-	});
+	stopTrackingSync = trackSync(docId, doc, provider);
 
 	provider.awareness.on('change', () => publishPresence(presenceSources()));
 	stopWatchingReview = watchLiveReview(provider.awareness);
@@ -55,6 +53,8 @@ export function presenceSources(): PresenceSource[] {
 export function cleanupYjs() {
 	stopWatchingReview?.();
 	stopWatchingReview = null;
+	stopTrackingSync?.();
+	stopTrackingSync = null;
 	if (provider) {
 		provider.disconnect();
 		provider = null;
@@ -65,7 +65,6 @@ export function cleanupYjs() {
 	}
 	doc = null;
 	text = null;
-	connectionStatus.set('disconnected');
 	clearPresence();
 }
 
