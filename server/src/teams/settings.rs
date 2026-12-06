@@ -10,6 +10,7 @@ use super::{require_role, ApiError, TeamRole};
 use crate::accounts::storage::{quota_for, usage_for, StorageUsage};
 use crate::db::sql;
 use crate::drive::folders::colors::normalized_color;
+use crate::packages::handles;
 use crate::AppState;
 
 const MAX_DESCRIPTION_LENGTH: usize = 300;
@@ -23,6 +24,7 @@ pub struct TeamUpdateRequest {
     pub icon: Option<String>,
     pub color: Option<String>,
     pub default_role: Option<String>,
+    pub namespace: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -32,6 +34,7 @@ pub struct TeamOverview {
     pub documents: i64,
     pub projects: i64,
     pub files: i64,
+    pub packages: i64,
 }
 
 #[derive(FromRow)]
@@ -117,6 +120,10 @@ pub async fn update_team(
         return Err((StatusCode::FORBIDDEN, "Only the owner and admins can change the team settings".to_string()));
     }
 
+    let new_namespace = match payload.namespace.as_deref() {
+        Some(requested) => handles::check_change(&state, &team_id, requested).await?,
+        None => None,
+    };
     let previous = stored_settings(&state, &team_id).await?;
     let previous_name = previous.name.clone();
     let settings = apply_changes(previous, payload)?;
@@ -145,24 +152,29 @@ pub async fn update_team(
             .await
             .map_err(internal_error)?;
     }
+    if let Some(namespace) = new_namespace {
+        handles::store(&mut transaction, &team_id, &namespace).await?;
+    }
     transaction.commit().await.map_err(internal_error)?;
 
     Ok(Json(team_summary(&state, &team_id, &user_id).await?))
 }
 
 pub async fn team_overview(state: &AppState, team_id: &str) -> Result<TeamOverview, ApiError> {
-    let (documents, projects, files) = sqlx::query_as::<_, (i64, i64, i64)>(sql(
+    let (documents, projects, files, packages) = sqlx::query_as::<_, (i64, i64, i64, i64)>(sql(
         "SELECT CAST((SELECT COUNT(*) FROM documents WHERE owner_id = $1 AND deleted_at IS NULL) AS BIGINT), \
          CAST((SELECT COUNT(*) FROM projects WHERE owner_id = $2 AND deleted_at IS NULL) AS BIGINT), \
-         CAST((SELECT COUNT(*) FROM files WHERE owner_id = $3 AND deleted_at IS NULL) AS BIGINT)",
+         CAST((SELECT COUNT(*) FROM files WHERE owner_id = $3 AND deleted_at IS NULL) AS BIGINT), \
+         CAST((SELECT COUNT(*) FROM packages WHERE owner_id = $4) AS BIGINT)",
     ))
+    .bind(team_id)
     .bind(team_id)
     .bind(team_id)
     .bind(team_id)
     .fetch_one(&state.db)
     .await
     .map_err(internal_error)?;
-    Ok(TeamOverview { usage: usage_for(state, team_id).await, quota_bytes: quota_for(state, team_id).await, documents, projects, files })
+    Ok(TeamOverview { usage: usage_for(state, team_id).await, quota_bytes: quota_for(state, team_id).await, documents, projects, files, packages })
 }
 
 #[cfg(test)]

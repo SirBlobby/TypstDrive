@@ -9,6 +9,7 @@ use crate::{
     packages::handles,
     packages::manifest::Manifest,
     packages::policy::{is_admin, load_policy, PackagePolicy},
+    packages::publishers,
     packages::visibility,
     sharing::access::{project_access, AccessRole},
     AppState,
@@ -64,6 +65,10 @@ pub async fn publish_project(state: &AppState, user_id: &str, payload: PublishPa
     policy.check_can_publish(user_is_admin)?;
 
     let project = publishable_project(state, &payload.project_id, user_id).await?;
+    let publisher_id = payload.publisher_id.clone().unwrap_or_else(|| project.owner_id.clone());
+    if publisher_id != project.owner_id {
+        publishers::check_can_publish_as(state, user_id, &publisher_id).await?;
+    }
 
     if crate::compile::latex::is_latex_path(&project.entrypoint) {
         return Err((StatusCode::BAD_REQUEST, "LaTeX projects cannot be published as packages".to_string()));
@@ -115,8 +120,8 @@ pub async fn publish_project(state: &AppState, user_id: &str, payload: PublishPa
         template.check_files(&paths).map_err(|message| (StatusCode::BAD_REQUEST, message))?;
     }
 
-    let handle = handles::claim(state, &project.owner_id).await?;
-    let existing = visibility::find_owned(state, &project.owner_id, &name).await?;
+    let handle = handles::claim(state, &publisher_id).await?;
+    let existing = visibility::find_owned(state, &publisher_id, &name).await?;
 
     if let Some(package) = &existing {
         check_new_version(state, &policy, &package.id, &version).await?;
@@ -130,7 +135,7 @@ pub async fn publish_project(state: &AppState, user_id: &str, payload: PublishPa
             let package_id = Uuid::new_v4().to_string();
             sqlx::query(sql("INSERT INTO packages (id, owner_id, namespace, name, description, visibility) VALUES ($1, $2, $3, $4, $5, $6)"))
                 .bind(&package_id)
-                .bind(&project.owner_id)
+                .bind(&publisher_id)
                 .bind(&handle)
                 .bind(&name)
                 .bind(&manifest.package.description)

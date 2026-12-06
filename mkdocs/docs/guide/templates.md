@@ -21,7 +21,7 @@ The template imports its package, for example `#import "@preview/charged-ieee:0.
 
 ## Templates on this server
 
-Choose **This server** to see only the templates people published on your server. They have a **Typserif** tag and show the publisher's name space, such as `@ana`. Private templates are only shown to the people and teams who can use the package, and the newest version is offered. See [Publishing a template](packages.md#publishing-a-template).
+Choose **This server** to see only the templates people published on your server. They have a **Typserif** tag and show the publisher's namespace, such as `@ana`. Private templates are only shown to the people and teams who can use the package, and the newest version is offered. See [Publishing a template](packages.md#publishing-a-template).
 
 If the template's files import the template's own package as `@preview`, `@local` or `@typstdrive`, or with another version, that import is changed to the published one, such as `@ana/thesis:1.0.0`. Other imports stay as they are.
 

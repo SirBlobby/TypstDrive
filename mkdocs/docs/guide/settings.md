@@ -7,7 +7,7 @@ Open **Settings** from the account menu in the top right.
 ## Account
 
 - **Profile picture**: hover over it and choose an image, then drag and zoom to crop it.
-- **Username**, **email** and **password**. Your administrator may lock the username or email. Changing your email asks for your current password. Usernames are unique: capital letters are ignored, and names that give the same [package name space](packages.md#your-name-space), such as `ana.b` and `ana-b`, count as the same.
+- **Username**, **email** and **password**. Your administrator may lock the username or email. Changing your email asks for your current password. Usernames are unique: capital letters are ignored, and names that give the same [package namespace](packages.md#your-namespace), such as `ana.b` and `ana-b`, count as the same.
 - If email is set up, a badge shows whether your address is confirmed, with a button to send the confirmation again.
 - Accounts made with single sign-on have no password until you choose **Set a password**.
 

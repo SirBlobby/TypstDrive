@@ -26,7 +26,7 @@ If you lose your authenticator app and backup codes and there is no other admini
 Every username is unique. A name is refused when it:
 
 - matches another one with different capital letters, such as `Ana` and `ana`;
-- gives the same [package name space](../guide/packages.md#your-name-space) as another account or team, such as `ana.b` and `ana-b`;
+- gives the same [package namespace](../guide/packages.md#your-namespace) as another account or team, such as `ana.b` and `ana-b`;
 - is reserved: `preview`, `local`, `typstdrive`, `typserif` or `template`.
 
 This applies to sign-up, username changes and accounts you create. Single sign-on accounts and teams get a number added instead. Accounts that already clashed before this rule keep their names.
