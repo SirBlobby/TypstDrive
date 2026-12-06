@@ -1,5 +1,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use futures_util::stream::{SplitStream, Stream, StreamExt};
 use futures_util::SinkExt;
@@ -16,6 +17,8 @@ use crate::realtime::relay;
 use crate::AppState;
 
 type SocketSink = Arc<Mutex<AxumSink>>;
+
+const PING_INTERVAL: Duration = Duration::from_secs(25);
 
 pub struct ClientConnection {
     pub state: AppState,
@@ -91,6 +94,18 @@ async fn ask_for_missing_edits(broadcast: &BroadcastGroup, sink: &SocketSink) {
     let _ = sink.lock().await.send(request).await;
 }
 
+async fn keep_alive(sink: SocketSink) {
+    let mut interval = tokio::time::interval(PING_INTERVAL);
+    interval.tick().await;
+    loop {
+        interval.tick().await;
+        let ping = axum::extract::ws::Message::Ping(Vec::new().into());
+        if sink.lock().await.0.send(ping).await.is_err() {
+            return;
+        }
+    }
+}
+
 pub enum Ending {
     Closed,
     Revoked,
@@ -125,6 +140,7 @@ pub async fn serve(
             Ending::Closed
         }
         _ = revoked => Ending::Revoked,
+        _ = keep_alive(sink.clone()) => Ending::Closed,
     };
 
     stopped.store(true, Ordering::SeqCst);

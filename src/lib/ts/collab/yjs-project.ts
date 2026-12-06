@@ -42,7 +42,7 @@ export function openFile(fileId: string, path: string): OpenFile {
 	provider.awareness.setLocalStateField('user', localAwarenessUser());
 	provider.awareness.setLocalStateField('activeFile', activeFileId);
 
-	syncTrackers.set(fileId, trackSync(fileId, doc, provider));
+	syncTrackers.set(fileId, trackSync(fileId, `project:${projectId}:${fileId}`, doc, provider));
 
 	provider.awareness.on('change', () => publishPresence(presenceSources()));
 	reviewWatchers.set(fileId, watchLiveReview(provider.awareness));

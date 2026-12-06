@@ -3,6 +3,7 @@ import type { BeforeNavigate } from '@sveltejs/kit';
 import type * as Y from 'yjs';
 import type { WebsocketProvider } from 'y-websocket';
 import { userStore } from '../account/auth';
+import { RESTORED_ORIGIN, UnsavedEditsBackup } from './unsaved-edits';
 
 type FileSync = { status: string; unsaved: boolean };
 
@@ -42,9 +43,10 @@ async function checkSession() {
 	checkingSession = false;
 }
 
-export function trackSync(key: string, doc: Y.Doc, provider: WebsocketProvider): () => void {
+export function trackSync(key: string, room: string, doc: Y.Doc, provider: WebsocketProvider): () => void {
 	fileStates.update((states) => new Map(states).set(key, { status: 'connecting', unsaved: false }));
 	let sendCheck: ReturnType<typeof setInterval> | undefined;
+	const backup = new UnsavedEditsBackup(get(userStore)?.id ?? 'guest', room, doc);
 
 	const isSynced = () => provider.wsconnected && provider.synced;
 
@@ -54,7 +56,9 @@ export function trackSync(key: string, doc: Y.Doc, provider: WebsocketProvider):
 	};
 
 	const handleUpdate = (_update: Uint8Array, origin: unknown) => {
-		if (origin !== provider && !isSynced()) updateFile(key, { unsaved: true });
+		if (origin === provider || (isSynced() && origin !== RESTORED_ORIGIN)) return;
+		updateFile(key, { unsaved: true });
+		backup.markUnsaved();
 	};
 
 	const handleStatus = ({ status }: { status: string }) => {
@@ -64,24 +68,33 @@ export function trackSync(key: string, doc: Y.Doc, provider: WebsocketProvider):
 		if (provider.wsUnsuccessfulReconnects >= SESSION_CHECK_AFTER_ATTEMPTS) checkSession();
 	};
 
-	const handleSync = (synced: boolean) => {
-		if (!synced) return;
-		signedOutStore.set(false);
+	const startSendCheck = () => {
 		stopSendCheck();
 		sendCheck = setInterval(() => {
 			if (!isSynced()) return stopSendCheck();
 			if ((provider.ws?.bufferedAmount ?? 0) > 0) return;
 			stopSendCheck();
 			updateFile(key, { unsaved: false });
+			backup.markSynced();
 		}, SEND_CHECK_INTERVAL_MS);
+	};
+
+	const handleSync = (synced: boolean) => {
+		if (!synced) return;
+		signedOutStore.set(false);
+		startSendCheck();
 	};
 
 	doc.on('update', handleUpdate);
 	provider.on('status', handleStatus);
 	provider.on('sync', handleSync);
+	backup.restore().then((restored) => {
+		if (restored && isSynced()) startSendCheck();
+	});
 
 	return () => {
 		stopSendCheck();
+		backup.stop();
 		doc.off('update', handleUpdate);
 		provider.off('status', handleStatus);
 		provider.off('sync', handleSync);

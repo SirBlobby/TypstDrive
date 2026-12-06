@@ -33,7 +33,7 @@
     Yes, with the [Typserif Desktop](guide/desktop.md) app for Linux, Windows and macOS. It keeps documents on your computer and syncs them when you are back online.
 
 ??? question "What happens if my connection drops while I write in the browser?"
-    Keep writing. The footer shows **Not saved, reconnecting...** until the connection is back, then sends your changes and shows **Document synced** again. If you try to close or leave the page before that, the browser asks you first. If your session ended in the meantime, the footer asks you to sign in again.
+    Keep writing. The footer shows **Not saved, reconnecting...** until the connection is back, then sends your changes and shows **Document synced** again. If you try to close or leave the page before that, the browser asks you first. If the page is closed anyway, the browser keeps the changes that were not sent, and sends them the next time you open the document or project on this computer, as long as that is within 30 days. If your session ended in the meantime, the footer asks you to sign in again.
 
 ??? question "Can I keep my documents in Git?"
     Yes. Import a repository with **New → From Git**, or link an existing project with **File → Git Sync**. You can pull changes and push your own as commits. See [Git sync](guide/git.md).

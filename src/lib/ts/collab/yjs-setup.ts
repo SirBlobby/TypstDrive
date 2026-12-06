@@ -40,7 +40,7 @@ export function initYjs(docId: string) {
 
 	provider.awareness.setLocalStateField('user', localAwarenessUser());
 
-	stopTrackingSync = trackSync(docId, doc, provider);
+	stopTrackingSync = trackSync(docId, docId, doc, provider);
 
 	provider.awareness.on('change', () => publishPresence(presenceSources()));
 	stopWatchingReview = watchLiveReview(provider.awareness);
