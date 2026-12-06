@@ -35,7 +35,7 @@
 	import { previewText } from '#lib/ts/review/suggestion-preview';
 	import { remoteDraftsChangedStore, shareEditingMode } from '#lib/ts/review/live';
 	import { endReviewSession, startReviewSession, switchReviewFile } from '#lib/ts/review/session';
-	import { editorErrors, documentStatsStore, speakerNotesStore, fileTreeCollapsedStore, commentsSidebarOpen, editorViewStore } from '#lib/ts/store';
+	import { editorErrors, documentStatsStore, speakerNotesStore, fileTreeCollapsedStore, outlineVisibleStore, commentsSidebarOpen, editorViewStore } from '#lib/ts/store';
 	import { layoutModeStore, previewVisibleStore, previewWindowStore, splitRatioStore } from '#lib/ts/preview/mode';
 	import PreviewWindowHost from '#lib/components/editor/PreviewWindowHost.svelte';
 	import SplitDivider from '#lib/components/editor/SplitDivider.svelte';
@@ -63,7 +63,7 @@
 	import { forgetPosition, rememberPosition, restorePosition } from '#lib/ts/editor/positions';
 	import SearchEverywhere from '#lib/components/project/SearchEverywhere.svelte';
 	import { closePalette, paletteOpenStore, openFilePalette, openTextSearch } from '#lib/ts/editor/palette';
-	import OutlinePanel from '#lib/components/project/OutlinePanel.svelte';
+	import OutlineSidebar from '#lib/components/editor/OutlineSidebar.svelte';
 	import { noteFileOpened } from '#lib/ts/editor/recent-files';
 
 	const projectId = page.params.id as string;
@@ -72,6 +72,7 @@
 	let entrypoint = $state('main.typ');
 	let role = $state('owner');
 	let files = $state<ProjectFile[]>([]);
+
 	let activeFileId = $state('');
 	let previewFileId = $state('');
 	let openTabs = $state<string[]>([]);
@@ -81,7 +82,6 @@
 	let draftsActive = $state(false);
 	let showPublish = $state(false);
 	let ready = $state(false);
-	let outlineCollapsed = $state(false);
 
 	const viewerId = $userStore?.id ?? null;
 
@@ -621,10 +621,11 @@
 						onCollapse={() => fileTreeCollapsedStore.set(true)}
 					/>
 				</div>
-				{#if activeEntry && (activePath.endsWith('.typ') || activePath.endsWith('.tex') || activePath.endsWith('.md'))}
-					<OutlinePanel text={activeEntry.text} filePath={activePath} onJump={jumpInActiveFile} bind:collapsed={outlineCollapsed} />
-				{/if}
 			</aside>
+		{/if}
+
+		{#if $outlineVisibleStore}
+			<OutlineSidebar text={activeEntry?.text ?? null} filePath={previewFile?.path ?? activePath} onJump={jumpInActiveFile} />
 		{/if}
 
 		{#if !readOnly || previewFile}

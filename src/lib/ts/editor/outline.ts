@@ -16,6 +16,13 @@ const LATEX_HEADING = /\\(chapter|section|subsection|subsubsection)\*?(?:\[[^\]]
 const LATEX_CODE_START = /\\begin\{(verbatim|lstlisting|minted)\*?\}/;
 const LATEX_CODE_END = /\\end\{(verbatim|lstlisting|minted)\*?\}/;
 
+const OUTLINE_EXTENSIONS = ['.typ', '.tex', '.md', '.markdown'];
+
+export function hasOutline(filePath: string): boolean {
+	const lower = filePath.toLowerCase();
+	return OUTLINE_EXTENSIONS.some((extension) => lower.endsWith(extension));
+}
+
 export function parseOutline(text: string, filePath: string): OutlineEntry[] {
 	const lower = filePath.toLowerCase();
 	if (lower.endsWith('.typ')) return collectHeadings(text, typstReader());

@@ -7,7 +7,7 @@
 	import { goto } from '$app/navigation';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import { redoEdit, undoEdit } from '#lib/ts/editor/undo';
-	import { editorViewStore, commentsSidebarOpen } from '../../ts/store';
+	import { editorViewStore, commentsSidebarOpen, outlineVisibleStore } from '../../ts/store';
 	import { suggestingModeStore } from '#lib/ts/review/suggestions';
 	import { formatDocument } from '#lib/ts/editor/format';
 	import { currentKeybind } from '#lib/ts/editor/keybinds/keybinds-store';
@@ -313,6 +313,8 @@
 						<button onclick={(e) => { e.stopPropagation(); activeMenu = activeMenu === 'view' ? null : 'view'; }} class="px-2 py-0.5 rounded transition-colors {activeMenu === 'view' ? 'bg-[var(--theme-border)]' : 'hover:bg-[var(--theme-border)]'}">View</button>
 						{#if activeMenu === 'view'}
 							<div class="absolute left-0 top-full mt-1 min-w-48 w-max bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100]">
+								<button onclick={() => { activeMenu = null; $outlineVisibleStore = !$outlineVisibleStore; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">Outline<Icon icon="mdi:check" class="text-sm {$outlineVisibleStore ? '' : 'invisible'}" /></button>
+								<div class="h-px bg-[var(--theme-border)] my-1"></div>
 								{#each previewModeOptions as option (option.value)}
 									<button onclick={() => { activeMenu = null; choosePreviewMode(option.value); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">{option.label}<Icon icon="mdi:check" class="text-sm {!$previewWindowStore && $previewModeStore === option.value ? '' : 'invisible'}" /></button>
 								{/each}
@@ -339,6 +341,7 @@
 			{#if canPublish}
 				<HeaderIconButton icon="mdi:package-variant-closed" label="Publish as package" variant="primary" onclick={onPublish} />
 			{/if}
+			<HeaderIconButton icon="mdi:format-list-bulleted" label="Outline" active={$outlineVisibleStore} onclick={() => ($outlineVisibleStore = !$outlineVisibleStore)} />
 			<HeaderIconButton icon="mdi:comment-outline" label="Comments" active={$commentsSidebarOpen} onclick={() => ($commentsSidebarOpen = !$commentsSidebarOpen)} />
 			{#if !isViewer}
 				<EditingModeSwitch {canEdit} />

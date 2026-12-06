@@ -9,6 +9,7 @@ export const highContrastStore = writable(false);
 export const driveSidebarCollapsedStore = writable(false);
 export const settingsSidebarCollapsedStore = writable(false);
 export const fileTreeCollapsedStore = writable(false);
+export const outlineVisibleStore = writable(false);
 export const driveViewModeStore = writable<'grid' | 'list'>('grid');
 export const editorViewStore = writable<any>(null);
 export const documentZoomStore = writable(100);
@@ -44,6 +45,7 @@ if (typeof window !== 'undefined') {
     const savedDriveSidebarCollapsed = localStorage.getItem('drive-sidebar-collapsed');
     const savedSettingsSidebarCollapsed = localStorage.getItem('settings-sidebar-collapsed');
     const savedFileTreeCollapsed = localStorage.getItem('file-tree-collapsed');
+    const savedOutlineVisible = localStorage.getItem('outline-visible');
     const savedDriveViewMode = localStorage.getItem('drive-view-mode');
 
     if (savedTheme) themeStore.set(savedTheme);
@@ -54,6 +56,7 @@ if (typeof window !== 'undefined') {
     if (savedDriveSidebarCollapsed !== null) driveSidebarCollapsedStore.set(savedDriveSidebarCollapsed === 'true');
     if (savedSettingsSidebarCollapsed !== null) settingsSidebarCollapsedStore.set(savedSettingsSidebarCollapsed === 'true');
     if (savedFileTreeCollapsed !== null) fileTreeCollapsedStore.set(savedFileTreeCollapsed === 'true');
+    if (savedOutlineVisible !== null) outlineVisibleStore.set(savedOutlineVisible === 'true');
     if (savedDriveViewMode === 'grid' || savedDriveViewMode === 'list') driveViewModeStore.set(savedDriveViewMode);
 
     themeStore.subscribe(value => {
@@ -69,6 +72,7 @@ if (typeof window !== 'undefined') {
     driveSidebarCollapsedStore.subscribe(value => localStorage.setItem('drive-sidebar-collapsed', value.toString()));
     settingsSidebarCollapsedStore.subscribe(value => localStorage.setItem('settings-sidebar-collapsed', value.toString()));
     fileTreeCollapsedStore.subscribe(value => localStorage.setItem('file-tree-collapsed', value.toString()));
+    outlineVisibleStore.subscribe(value => localStorage.setItem('outline-visible', value.toString()));
     driveViewModeStore.subscribe(value => localStorage.setItem('drive-view-mode', value));
     textSizeStore.subscribe(value => {
         localStorage.setItem('text-size', value);

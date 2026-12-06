@@ -26,6 +26,7 @@ The buttons in the top right show only icons. Hover over one to see its name. Do
 | Present | Show the document as slides. See [Presenting](presenting.md). |
 | Share | Choose who can open it. See [Sharing](sharing.md). |
 | Publish as package | Projects only, for the owner. See [Packages](packages.md). |
+| Outline | Shows or hides the outline on the left. See [Outline](#outline). |
 | Comments | Opens the comments panel. |
 | Editing or Suggesting | See [Suggesting changes](collaboration.md#suggesting-changes). |
 | View | Chooses the view mode below. |
@@ -82,6 +83,10 @@ Your choice and the split are remembered in your browser. Viewers only ever see 
 Choose **Preview in new window** from the **View** button or the **View** menu to move the preview into its own window, for example on a second monitor. The editor gets the full width of its window. The preview window updates as you type, follows the cursor both ways as described above, and has its own zoom control. Close the preview window, or choose it again, to bring the preview back beside the editor. Choosing a view mode also brings it back.
 
 If nothing opens, allow pop-ups for the site. The preview window closes when you leave the document or project.
+
+## Outline
+
+The outline lists the headings of a Typst or LaTeX document on the left side of the editor, with a badge for each heading's level. Click a heading to jump to it. Turn it on or off with the **Outline** button in the top bar or **View → Outline**. The app remembers your choice for documents and projects. In a project it also works for Markdown files, see [Document outline](projects.md#document-outline).
 
 ## The toolbar
 

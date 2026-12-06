@@ -3,7 +3,7 @@
 	import { downloadBlob, exportWithPandoc, printPdf } from '#lib/ts/preview/file-exports';
 	import { applyPageSettings, readPageSettings } from '#lib/ts/editor/page-settings';
 	import { text } from '#lib/ts/collab/yjs-setup';
-	import { editorViewStore, commentsSidebarOpen } from '../ts/store';
+	import { editorViewStore, commentsSidebarOpen, outlineVisibleStore } from '../ts/store';
 	import { saveVersion } from '#lib/ts/review/versions';
 	import { SAVE_STATUS_VISIBLE_MS, saveStatusIcons, saveStatusLabels, type SaveStatus } from '#lib/ts/review/save-status';
 	import { goto } from '$app/navigation';
@@ -384,6 +384,9 @@
 						</button>
 						{#if activeMenu === 'view'}
 							<div class="absolute left-0 top-full mt-1 min-w-48 w-max bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100]">
+								{#if role !== 'viewer'}
+									<button onclick={() => { activeMenu = null; $outlineVisibleStore = !$outlineVisibleStore; }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">Outline<Icon icon="mdi:check" class="text-sm {$outlineVisibleStore ? '' : 'invisible'}" /></button>
+								{/if}
 								{#if !readOnly}
 									<button onclick={() => { activeMenu = null; goto(`/doc/${docId}/history`); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between">
 										Version History
@@ -412,6 +415,9 @@
 				<HeaderIconButton icon="mdi:history" label="Version history" onclick={() => goto(`/doc/${docId}/history`)} />
 				<PresentMenu onpresent={(layout) => (presentationLayout = layout)} />
 				<HeaderIconButton icon="mdi:share-variant-outline" label="Share" onclick={() => (isShareModalOpen = true)} />
+			{/if}
+			{#if role !== 'viewer'}
+				<HeaderIconButton icon="mdi:format-list-bulleted" label="Outline" active={$outlineVisibleStore} onclick={() => ($outlineVisibleStore = !$outlineVisibleStore)} />
 			{/if}
 			<HeaderIconButton icon="mdi:comment-outline" label="Comments" active={$commentsSidebarOpen} onclick={() => ($commentsSidebarOpen = !$commentsSidebarOpen)} />
 			{#if canComment}
