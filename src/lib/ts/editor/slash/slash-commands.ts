@@ -8,6 +8,8 @@ import { bestMatch } from './fuzzy-match';
 import { latexSlashCommands } from './latex-slash-commands';
 import { slashGroupOrder, type SlashCommand, type SlashContext } from './slash-command-types';
 import { typstSlashCommands } from './typst-slash-commands';
+import { mathTemplateCommands, sizedDefaultCommands, sizedQueryCommands } from '../quick-add/quick-add-commands';
+import type { QuickAddLanguage } from '../quick-add/math-templates';
 
 export interface RankedCommand {
     command: SlashCommand;
@@ -48,11 +50,20 @@ const selectionCommandIds = new Set([
     'inline-math', 'block-math', 'equation', 'add-comment', 'toggle-line-comment'
 ]);
 
+function quickAddLanguage(fileKind: EditorFileKind): QuickAddLanguage | null {
+    return fileKind === 'typst' || fileKind === 'latex' ? fileKind : null;
+}
+
 function commandsFor(fileKind: EditorFileKind) {
     const general = [...sharedCommands, ...get(pageActionsStore)];
-    if (fileKind === 'typst') return [...typstSlashCommands, ...general];
-    if (fileKind === 'latex') return [...latexSlashCommands, ...general];
-    return general;
+    const language = quickAddLanguage(fileKind);
+    if (!language) return general;
+    const ownCommands = language === 'typst' ? typstSlashCommands : latexSlashCommands;
+    return [...ownCommands, ...mathTemplateCommands(language), ...sizedDefaultCommands(language), ...general];
+}
+
+function isSelectionCommand(command: SlashCommand) {
+    return selectionCommandIds.has(command.id) || command.id.startsWith('math-');
 }
 
 function groupRank(command: SlashCommand) {
@@ -61,7 +72,7 @@ function groupRank(command: SlashCommand) {
 
 export function rankCommands(fileKind: EditorFileKind, context: SlashContext, query: string, forSelection: boolean): RankedCommand[] {
     const available = commandsFor(fileKind).filter(
-        (command) => (command.isAvailable?.(context) ?? true) && (!forSelection || selectionCommandIds.has(command.id))
+        (command) => (command.isAvailable?.(context) ?? true) && (!forSelection || isSelectionCommand(command))
     );
     if (!query) {
         return available
@@ -69,10 +80,14 @@ export function rankCommands(fileKind: EditorFileKind, context: SlashContext, qu
             .sort((first, second) => groupRank(first.command) - groupRank(second.command) || first.index - second.index)
             .map(({ command }) => ({ command, matchedIndexes: [] }));
     }
+    const language = quickAddLanguage(fileKind);
+    const sized = language && !forSelection ? sizedQueryCommands(language, query).map((command) => ({ command, matchedIndexes: [] })) : [];
+    const text = query.trim();
+    if (!text) return sized;
     const ranked: (RankedCommand & { score: number })[] = [];
     for (const command of available) {
-        const match = bestMatch(query, command.label, command.keywords);
+        const match = bestMatch(text, command.label, command.keywords);
         if (match) ranked.push({ command, score: match.score, matchedIndexes: match.matchedIndexes });
     }
-    return ranked.sort((first, second) => second.score - first.score);
+    return [...sized, ...ranked.sort((first, second) => second.score - first.score)];
 }

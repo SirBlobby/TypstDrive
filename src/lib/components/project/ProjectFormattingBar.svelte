@@ -2,6 +2,7 @@
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import type * as Y from 'yjs';
 	import ZoomControl from '../editor/ZoomControl.svelte';
+	import MathQuickAdd from '../editor/insert/MathQuickAdd.svelte';
 	import { insertDialogStore } from '#lib/ts/editor/insert-dialog';
 	import { setRuleArgument } from '#lib/ts/editor/page-settings';
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
@@ -82,6 +83,7 @@
 		<button onclick={() => applyFormat('`', '`', 'code')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Code"><Icon icon="mdi:code-tags" class="text-lg" /></button>
 		<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
 		<button onclick={() => applyFormat('$ ', ' $', 'x = y')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Math (Inline)"><Icon icon="mdi:sigma" class="text-lg" /></button>
+		<MathQuickAdd language="typst" />
 		<button onclick={() => applyFormat('- ', '', 'List item')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Bullet List"><Icon icon="mdi:format-list-bulleted" class="text-lg" /></button>
 		<button onclick={() => applyFormat('+ ', '', 'Numbered item')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Numbered List"><Icon icon="mdi:format-list-numbered" class="text-lg" /></button>
 		<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>

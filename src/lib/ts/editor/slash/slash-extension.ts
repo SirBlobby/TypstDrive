@@ -12,6 +12,7 @@ import {
     slashSessionStore,
     type SlashConfig
 } from './slash-session';
+import { startsSizedQuery } from '../quick-add/sized-blocks';
 
 const MAX_QUERY_LENGTH = 32;
 const TRIGGER_CHARACTER = '/';
@@ -42,7 +43,8 @@ export function typedQuery(state: EditorState, slash: TypedSlash): string | null
     if (!selection.empty || selection.head <= slash.from) return null;
     if (state.doc.sliceString(slash.from, slash.from + 1) !== TRIGGER_CHARACTER) return null;
     const query = state.doc.sliceString(slash.from + 1, selection.head);
-    if (/\s/.test(query) || query.startsWith(TRIGGER_CHARACTER) || query.length > MAX_QUERY_LENGTH) return null;
+    if (query.startsWith(TRIGGER_CHARACTER) || query.length > MAX_QUERY_LENGTH) return null;
+    if (/\s/.test(query) && !startsSizedQuery(query)) return null;
     return query;
 }
 

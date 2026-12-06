@@ -43,7 +43,7 @@ export const latexSlashCommands: SlashCommand[] = [
         run: (view, context) => (context.insertDialogs ? insertDialogStore.set('image') : wrapSelection(view, '\\includegraphics[width=0.8\\linewidth]{', '}', 'file.png'))
     },
     { id: 'figure', label: 'Figure', description: 'Image with a caption', icon: 'mdi:image-frame', group: 'Insert', keywords: ['image', 'includegraphics'], run: insert(figureSnippet('file.png')) },
-    { id: 'table', label: 'Table', description: 'tabular environment', icon: 'mdi:table', group: 'Insert', keywords: ['tabular', 'grid'], run: insert(buildLatexTable(3, 3, true) + '\n') },
+    { id: 'table', label: 'Table', description: 'tabular environment, or type /table 3x4', icon: 'mdi:table', group: 'Insert', keywords: ['tabular', 'grid'], run: insert(buildLatexTable(3, 3, true) + '\n') },
     { id: 'link', label: 'Link', description: 'Clickable web link', icon: 'mdi:link-variant', group: 'Insert', keywords: ['href', 'url'], run: wrap('\\href{https://}{', '}', 'text') },
     { id: 'footnote', label: 'Footnote', description: 'Note at the bottom of the page', icon: 'mdi:format-superscript', group: 'Insert', keywords: ['note'], run: wrap('\\footnote{', '}', 'Footnote text') },
     { id: 'citation', label: 'Citation', description: 'Cite a bibliography entry', icon: 'ph:quotes', group: 'Insert', keywords: ['cite'], run: wrap('\\cite{', '}', 'key') },
@@ -51,7 +51,6 @@ export const latexSlashCommands: SlashCommand[] = [
     { id: 'reference', label: 'Reference', description: 'Refer to a label', icon: 'mdi:arrow-right-bottom', group: 'Insert', keywords: ['ref'], run: wrap('\\ref{', '}', 'sec:label') },
     { id: 'inline-math', label: 'Inline math', description: 'Math inside a line', icon: 'mdi:sigma', group: 'Math', keywords: ['equation', 'formula'], shortcut: 'inlineMath', run: wrap('$', '$', 'x = y') },
     { id: 'equation', label: 'Equation', description: 'Numbered equation block', icon: 'mdi:math-integral', group: 'Math', keywords: ['display', 'math block'], run: environment('equation', 'x = y') },
-    { id: 'fraction', label: 'Fraction', description: 'Numerator over denominator', icon: 'mdi:division', group: 'Math', keywords: ['frac', 'divide'], run: wrap('\\frac{', '}{b}', 'a') },
     { id: 'page-break', label: 'Page break', description: 'Start a new page', icon: 'mdi:file-document-arrow-right-outline', group: 'Layout', keywords: ['newpage'], run: insert('\\newpage\n') },
     { id: 'divider', label: 'Divider', description: 'Horizontal line', icon: 'mdi:minus', group: 'Layout', keywords: ['hrule', 'line', 'rule'], run: insert('\\noindent\\rule{\\linewidth}{0.4pt}\n') },
     { id: 'outline', label: 'Table of contents', description: 'List of sections', icon: 'mdi:table-of-contents', group: 'Layout', keywords: ['toc', 'contents'], run: insert('\\tableofcontents\n') }

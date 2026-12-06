@@ -11,6 +11,7 @@
 	import { insertTypstSetting } from '#lib/ts/editor/typst-settings';
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
 	import ToolbarButton from './ToolbarButton.svelte';
+	import MathQuickAdd from './insert/MathQuickAdd.svelte';
 	import { withShortcut } from '#lib/ts/editor/keybinds/keybinds-store';
 
 	let { docId, readOnly, canComment, unsharedFileCount, onOpenAssets, onOpenPageSettings }: {
@@ -127,6 +128,7 @@
 			<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
 			<ToolbarButton icon="mdi:sigma" title={withShortcut('Math (Inline)', 'inlineMath')} onclick={() => format('$ ', ' $', 'x = y')} />
 			<ToolbarButton icon="mdi:math-integral" title="Math (Block)" onclick={() => format('$ \n  ', '\n$ ', 'x = y')} />
+			<MathQuickAdd language="typst" />
 			<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
 			<ToolbarButton icon="mdi:format-list-bulleted" title="Bullet List" onclick={() => format('- ', '', 'List item')} />
 			<ToolbarButton icon="mdi:format-list-numbered" title="Numbered List" onclick={() => format('+ ', '', 'Numbered item')} />

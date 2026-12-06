@@ -16,6 +16,7 @@
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
 	import { withShortcut } from '#lib/ts/editor/keybinds/keybinds-store';
 	import ToolbarButton from './ToolbarButton.svelte';
+	import MathQuickAdd from './insert/MathQuickAdd.svelte';
 	import ZoomControl from './ZoomControl.svelte';
 
 	let { readOnly, uploadImage, canComment = false, unsharedFileCount = 0, onOpenAssets = undefined }: {
@@ -107,6 +108,7 @@
 			<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
 			<ToolbarButton icon="mdi:sigma" title="Math (Inline)" onclick={() => format('$', '$', 'x = y')} />
 			<ToolbarButton icon="mdi:math-integral" title="Math (Display)" onclick={() => format('\\[\n  ', '\n\\]', 'x = y')} />
+			<MathQuickAdd language="latex" />
 			<ToolbarButton icon="mdi:pound" title="Numbered equation" onclick={() => environment('equation', 'x = y')} />
 			<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
 			<ToolbarButton icon="mdi:format-list-bulleted" title="Bullet List" onclick={() => list('itemize')} />
