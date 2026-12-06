@@ -8,6 +8,8 @@ use yrs_axum::broadcast::BroadcastGroup;
 
 use crate::AppState;
 
+const BROADCAST_BUFFER: usize = 256;
+
 pub struct LiveRoom {
     pub broadcast: Arc<BroadcastGroup>,
     connections: usize,
@@ -38,7 +40,7 @@ pub async fn join_or_create(
         room.connections += 1;
         return (room.broadcast.clone(), false);
     }
-    let broadcast = Arc::new(BroadcastGroup::new(awareness.clone(), 10).await);
+    let broadcast = Arc::new(BroadcastGroup::new(awareness.clone(), BROADCAST_BUFFER).await);
     let preview_updates = crate::compile::live::changes::watch_room(awareness.read().await.doc(), room_id);
     rooms.insert(room_id.to_string(), LiveRoom { broadcast: broadcast.clone(), connections: 1, _preview_updates: preview_updates });
     crate::realtime::live_documents::register(state, room_id, awareness).await;
