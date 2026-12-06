@@ -24,7 +24,7 @@
     Every person and team has their own namespace, so two people can use the same package name. Imports that start with `@typstdrive` still work for packages published before this. See [Packages](guide/packages.md#your-namespace).
 
 ??? question "My font is not working."
-    Use the family name shown in the editor's font picker, not the file name. Upload every style you use, such as bold and italic. See [Fonts and images](guide/fonts-and-images.md).
+    Use the family name shown in the editor's font picker or in **Settings → Fonts**, not the file name. Add every style you use, such as bold and italic, or add the family from Google Fonts to get all of them. See [Fonts and images](guide/fonts-and-images.md).
 
 ??? question "I shared a document, but the other person sees missing images."
     The images are probably not shared with them yet. Open the paperclip button in the editor and choose **Share these files**. See [Document files](guide/sharing.md#document-files).

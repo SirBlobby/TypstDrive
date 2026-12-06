@@ -6,7 +6,7 @@ use axum::{
 use tower_http::trace::TraceLayer;
 
 use crate::{
-    accounts, admin, api, citations, compile, desktop, drive, git, metrics, origin_guard, packages, realtime, request_context, request_trace::request_span, security_headers, sharing, static_files, teams, templates, themes, trash, upload_limits, AppState,
+    accounts, admin, api, citations, compile, desktop, drive, fonts, git, metrics, origin_guard, packages, realtime, request_context, request_trace::request_span, security_headers, sharing, static_files, teams, templates, themes, trash, upload_limits, AppState,
 };
 
 pub fn build_router(state: AppState) -> Router {
@@ -46,6 +46,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/admin/git-policy", get(git::policy::get_policy).put(git::policy::update_policy))
         .route("/admin/themes", post(themes::admin::create_site_theme))
         .route("/admin/themes/{id}", put(themes::admin::update_site_theme).delete(themes::admin::delete_site_theme))
+        .route("/admin/font-policy", get(fonts::policy::get_policy).put(fonts::policy::update_policy))
         .route("/admin/theme-policy", get(themes::policy::get_policy).put(themes::policy::update_policy))
         .route("/admin/trash-policy", get(trash::policy::get_policy).put(trash::policy::update_policy))
         .route("/admin/public-links", get(sharing::public_links::admin::overview))
@@ -166,6 +167,15 @@ pub fn build_router(state: AppState) -> Router {
         .route("/folders/{id}/color", patch(drive::folders::colors::set_folder_color))
         .route("/folders/{id}/download", get(drive::downloads::download_folder))
         .route("/fonts", get(drive::files::list_fonts))
+        .route("/fonts/policy", get(fonts::policy::own_policy))
+        .route("/fonts/available", get(fonts::available::available_fonts))
+        .route("/fonts/google", get(fonts::handlers::search_google))
+        .route("/fonts/files/{id}", get(fonts::handlers::font_file))
+        .route("/fonts/libraries/{library}", get(fonts::handlers::get_library))
+        .route("/fonts/libraries/{library}/upload", post(fonts::handlers::upload_fonts).layer(upload_limits::file_uploads()))
+        .route("/fonts/libraries/{library}/google", post(fonts::handlers::import_google))
+        .route("/fonts/libraries/{library}/families/{id}", delete(fonts::handlers::delete_family))
+        .route("/fonts/libraries/{library}/files/{id}", delete(fonts::handlers::delete_file))
         .route("/files", get(drive::files::list_files).post(drive::files::upload_file_global).layer(upload_limits::file_uploads()))
         .route("/files/{id}", delete(drive::files::delete_file).patch(drive::files::update_file))
         .route("/files/{id}/data", get(drive::files::get_file_data).put(drive::files::replace::replace_file_data).layer(upload_limits::file_uploads()))

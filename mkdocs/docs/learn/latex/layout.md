@@ -40,7 +40,14 @@ More options: `top=3cm, bottom=2cm, left=2.5cm, right=2.5cm`, `inner` and `outer
 
 ## Fonts with fontspec
 
-Because Typserif compiles LaTeX with XeTeX, you can use any OpenType or TrueType font with `fontspec`. Upload the font files to the document or project, then name the files.
+Because Typserif compiles LaTeX with XeTeX, you can use any OpenType or TrueType font with `fontspec`. Fonts you added in **Settings → Fonts**, your team's fonts and the server's fonts work by their family name, with bold and italic set up for you:
+
+```latex
+\usepackage{fontspec}
+\setmainfont{Open Sans}
+```
+
+Font files inside a project are used by their file name:
 
 ```latex
 \documentclass{article}
@@ -76,7 +83,7 @@ Body text in my own font, with \textbf{bold} and \textit{italic}.
 
     Other good choices are `texgyretermes` (like Times), `texgyreheros` (like Helvetica) and `lmroman10` (Latin Modern, the default look). Fonts installed on the server itself cannot be used.
 
-In Typserif, picking a font file from **Document files** inserts `\setmainfont{...}` and adds `fontspec` to the preamble for you.
+In Typserif, picking a font from the font picker inserts `\setmainfont{...}` and adds `fontspec` to the preamble for you. See [Fonts and images](../../guide/fonts-and-images.md#fonts).
 
 Without `fontspec`, a font package changes everything at once: `\usepackage{libertinus}`, `\usepackage{tgpagella}` or `\usepackage{lmodern}`.
 

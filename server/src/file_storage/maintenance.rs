@@ -66,7 +66,7 @@ async fn move_database_files(state: &AppState) {
 }
 
 async fn referenced_keys(state: &AppState) -> Option<HashSet<String>> {
-    sqlx::query_as::<_, (String,)>(sql("SELECT DISTINCT storage_key FROM files WHERE storage_key IS NOT NULL"))
+    sqlx::query_as::<_, (String,)>(sql("SELECT storage_key FROM files WHERE storage_key IS NOT NULL UNION SELECT storage_key FROM font_files WHERE storage_key IS NOT NULL"))
         .fetch_all(&state.db)
         .await
         .ok()

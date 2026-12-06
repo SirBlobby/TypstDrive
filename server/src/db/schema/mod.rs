@@ -3,6 +3,7 @@ mod api;
 mod appearance;
 mod citations;
 mod content;
+mod fonts;
 mod git;
 mod project_versions;
 mod sharing;
@@ -49,13 +50,15 @@ pub(super) const fn optional_reference(name: &'static str, parent: &'static str,
     Column { name, definition, copy: CopyRule::OptionalReference(parent) }
 }
 
-const TABLE_GROUPS: &[&[Table]] = &[accounts::TABLES, content::TABLES, project_versions::TABLES, sharing::TABLES, api::TABLES, citations::TABLES, appearance::TABLES, trash::TABLES, git::TABLES];
+const TABLE_GROUPS: &[&[Table]] = &[accounts::TABLES, content::TABLES, project_versions::TABLES, sharing::TABLES, api::TABLES, citations::TABLES, appearance::TABLES, trash::TABLES, git::TABLES, fonts::TABLES];
 
 pub fn tables() -> impl Iterator<Item = &'static Table> {
     TABLE_GROUPS.iter().flat_map(|group| group.iter())
 }
 
 pub const INDEXES: &[&str] = &[
+    "CREATE INDEX IF NOT EXISTS idx_font_families_account ON font_families (account_id)",
+    "CREATE INDEX IF NOT EXISTS idx_font_files_family ON font_files (family_id)",
     "CREATE INDEX IF NOT EXISTS idx_themes_owner ON themes (owner_id)",
     "CREATE INDEX IF NOT EXISTS idx_trash_items_owner ON trash_items (owner_id)",
     "CREATE INDEX IF NOT EXISTS idx_trash_items_deleted ON trash_items (deleted_at)",

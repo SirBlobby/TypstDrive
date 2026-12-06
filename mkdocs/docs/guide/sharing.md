@@ -63,7 +63,7 @@ Shared folders are read-only in the other person's drive: they can open and edit
 
 ## Document files
 
-A document can use your uploaded images, data files and fonts. People you share it with can use your fonts, files linked to the document, and files in folders shared with them.
+A document can use your uploaded images, data files and fonts. It always uses your fonts, whoever opens it. People you share it with can also use files linked to the document, and files in folders shared with them.
 
 - The paperclip button in the editor lists the document's files. Files uploaded there are linked to the document automatically.
 - If the document uses files your collaborators cannot see, the paperclip shows a dot, and **Share these files** links them.

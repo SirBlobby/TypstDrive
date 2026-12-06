@@ -48,6 +48,7 @@ pub struct LiveBase {
     account_names: Vec<String>,
     signature: Signature,
     loaded_at: Instant,
+    fonts_version: u64,
 }
 
 fn signature(texts: &Texts, account_names: &[String]) -> Signature {
@@ -84,7 +85,7 @@ impl LiveBase {
     }
 
     pub fn still_matches(&self, texts: &Texts) -> bool {
-        signature(texts, &self.account_names) == self.signature
+        self.fonts_version == crate::fonts::cache::library_version() && signature(texts, &self.account_names) == self.signature
     }
 
     pub fn with_texts(&self, texts: Texts) -> Prepared {
@@ -142,6 +143,7 @@ async fn load_document(state: &AppState, document_id: &str, viewer: &Viewer, dra
         account_names: Vec::new(),
         signature: signature(&texts, &[]),
         loaded_at: Instant::now(),
+        fonts_version: crate::fonts::cache::library_version(),
         entrypoint,
     };
     Some((base, texts))
@@ -169,6 +171,7 @@ async fn load_project(state: &AppState, project_id: &str, viewer: &Viewer, draft
         can_edit: role.can_edit(),
         signature: signature(&texts, &account_names),
         loaded_at: Instant::now(),
+        fonts_version: crate::fonts::cache::library_version(),
         account_names,
     };
     Some((base, texts))

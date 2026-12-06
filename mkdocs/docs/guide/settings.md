@@ -56,6 +56,10 @@ Change the editor's keyboard shortcuts.
 
 Two actions sharing the same shortcut are marked in red. The restore button next to a shortcut puts back its default, and **Reset keybinds** restores them all. New shortcuts apply the next time you open a document.
 
+## Fonts
+
+Your own fonts. Add them by uploading font files or a ZIP, or from Google Fonts, and use them in all your documents and projects. See [Fonts and images](fonts-and-images.md#fonts).
+
 ## Storage
 
 How much space your documents and files use, and your limit if there is one.

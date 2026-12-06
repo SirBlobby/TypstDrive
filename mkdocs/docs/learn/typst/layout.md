@@ -72,7 +72,7 @@ Put your set rules at the very top of the document, before any text. In Typserif
 | `lang` | Language, for hyphenation, quotes and labels like "Figure". | `"en"`, `"de"`, `"fr"` |
 | `hyphenate` | Turn hyphenation on or off. | `true`, `false` |
 
-To use your own font in Typserif, upload the `.ttf` or `.otf` file, then use the font's name. The font picker in the toolbar lists every font you can use. See [Fonts and images](../../guide/fonts-and-images.md).
+To use your own font in Typserif, add it in **Settings → Fonts**, by uploading files or from Google Fonts, then use the font's name. The font picker in the toolbar lists every font you can use. See [Fonts and images](../../guide/fonts-and-images.md).
 
 ## Paragraphs
 

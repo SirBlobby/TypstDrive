@@ -18,6 +18,7 @@ mod desktop;
 mod drive;
 mod email;
 mod file_storage;
+mod fonts;
 mod git;
 mod hashing;
 mod metrics;
@@ -129,6 +130,8 @@ async fn main() {
     accounts::two_factor::secrets::reseal_legacy_secrets(&state).await;
 
     packages::handles::claim_for_existing_accounts(&state).await;
+    let font_state = state.clone();
+    tokio::spawn(async move { fonts::drive_fonts::move_to_libraries(&font_state).await });
     themes::cache::load(&state).await;
     cluster::start(state.clone());
     file_storage::maintenance::spawn(state.clone());

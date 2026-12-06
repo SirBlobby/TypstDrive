@@ -70,23 +70,23 @@ pub async fn upload_file_global(
     crate::sharing::access::require_owned_folder(&state, &query.folder_id, &user_id).await?;
 
     let mut uploaded_files = vec![];
-    let mut font_families = vec![];
+    let mut library_fonts = vec![];
 
     while let Some(field) = multipart.next_field().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))? {
         let file_name = field.file_name().unwrap_or("unnamed").to_string();
         let content_type = field.content_type().unwrap_or("application/octet-stream").to_string();
         let data = field.bytes().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?.to_vec();
 
+        if crate::fonts::is_font_name(&file_name) {
+            if let Some(font) = crate::fonts::intake::read_font(&file_name, data.clone()) {
+                library_fonts.push(font);
+                continue;
+            }
+        }
+
         crate::accounts::storage::ensure_room(&state, &user_id, data.len() as i64).await?;
 
         let file_id = Uuid::new_v4().to_string();
-
-        let mut font_family = None;
-        if file_name.to_lowercase().ends_with(".ttf") || file_name.to_lowercase().ends_with(".otf") {
-            if let Some(font) = typst::text::Font::iter(typst::foundations::Bytes::new(data.clone())).next() {
-                font_family = Some(font.info().family.clone());
-            }
-        }
 
         let stored = state.file_storage.store(data).await?;
         sqlx::query(sql("INSERT INTO files (id, owner_id, folder_id, name, mime_type, data, size_bytes, storage_key) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"))
@@ -103,8 +103,14 @@ pub async fn upload_file_global(
             .map_err(crate::server_errors::hidden)?;
 
         uploaded_files.push(file_name);
-        font_families.push(font_family);
     }
+
+    let scope = crate::fonts::FontScope::Account(user_id.clone());
+    let font_families = if library_fonts.is_empty() {
+        Vec::new()
+    } else {
+        crate::fonts::library::add_fonts(&state, &scope, &user_id, "upload", library_fonts).await?
+    };
 
     Ok(Json(serde_json::json!({
         "files": uploaded_files,
@@ -187,22 +193,7 @@ pub async fn list_fonts(
     let user_id = jar.get("session_user_id").map(|c| c.value().to_string())
         .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))?;
 
-    let files = sqlx::query_as::<_, (String, Vec<u8>, Option<String>)>(
-        sql("SELECT name, data, storage_key FROM files WHERE owner_id = $1 AND deleted_at IS NULL AND (LOWER(name) LIKE '%.ttf' OR LOWER(name) LIKE '%.otf')")
-    )
-    .bind(&user_id)
-    .fetch_all(&state.db)
-    .await
-    .map_err(crate::server_errors::hidden)?;
-
-    let mut families = std::collections::BTreeSet::new();
-    for (_, data) in state.file_storage.load_named_skipping_failures(files).await {
-        for font in typst::text::Font::iter(typst::foundations::Bytes::new(data)) {
-            families.insert(font.info().family.clone());
-        }
-    }
-
-    Ok(Json(families.into_iter().collect()))
+    Ok(Json(crate::fonts::available_families(&state, &user_id).await))
 }
 
 #[derive(Deserialize)]

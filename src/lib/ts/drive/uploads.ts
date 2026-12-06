@@ -8,7 +8,8 @@ async function createDocument(title: string, folderId: string | null, content: s
     });
 }
 
-export async function uploadToDrive(files: FileList, folderId: string | null, latexEnabled: boolean) {
+export async function uploadToDrive(files: FileList, folderId: string | null, latexEnabled: boolean): Promise<string[]> {
+    const fontFamilies: string[] = [];
     for (const file of files) {
         const sourceMatch = file.name.match(latexEnabled ? /\.(typ|tex)$/i : /\.(typ)$/i);
         if (sourceMatch) {
@@ -19,8 +20,12 @@ export async function uploadToDrive(files: FileList, folderId: string | null, la
         }
         const form = new FormData();
         form.append('file', file);
-        await fetch(`/api/files${folderId ? `?folder_id=${folderId}` : ''}`, { method: 'POST', body: form });
+        const response = await fetch(`/api/files${folderId ? `?folder_id=${folderId}` : ''}`, { method: 'POST', body: form });
+        if (!response.ok) continue;
+        const uploaded: { font_families?: string[] } = await response.json().catch(() => ({}));
+        fontFamilies.push(...(uploaded.font_families ?? []).filter((family) => !fontFamilies.includes(family)));
     }
+    return fontFamilies;
 }
 
 export async function importWithPandoc(file: File, folderId: string | null): Promise<string> {

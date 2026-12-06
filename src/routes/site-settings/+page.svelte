@@ -16,6 +16,7 @@
     import LanguageServerSettings from '#lib/components/site-settings/LanguageServerSettings.svelte';
     import LivePreviewSettings from '#lib/components/site-settings/LivePreviewSettings.svelte';
     import ZipImportSettings from '#lib/components/site-settings/ZipImportSettings.svelte';
+    import FontSettings from '#lib/components/site-settings/FontSettings.svelte';
     import GitSettings from '#lib/components/site-settings/GitSettings.svelte';
     import ServerSettings from '#lib/components/site-settings/ServerSettings.svelte';
     import AuthenticationSettings from '#lib/components/site-settings/AuthenticationSettings.svelte';
@@ -54,6 +55,7 @@
             icon: 'mdi:folder-multiple-outline',
             children: [
                 { id: 'storage', label: 'Storage', icon: 'mdi:harddisk' },
+                { id: 'fonts', label: 'Fonts', icon: 'mdi:format-font' },
                 { id: 'packages', label: 'Packages', icon: 'mdi:package-variant-closed' },
                 { id: 'public-links', label: 'Public Links', icon: 'mdi:earth' },
                 { id: 'citations', label: 'Citations', icon: 'ph:quotes' },
@@ -154,6 +156,8 @@
                     <LivePreviewSettings />
                 {:else if activeSection === 'zip-import'}
                     <ZipImportSettings />
+                {:else if activeSection === 'fonts'}
+                    <FontSettings />
                 {:else if activeSection === 'git'}
                     <GitSettings />
                 {:else if activeSection === 'api-access'}

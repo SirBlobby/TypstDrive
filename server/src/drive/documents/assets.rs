@@ -174,8 +174,10 @@ pub async fn compile_files(
     role: AccessRole,
     user_id: &Option<String>,
 ) -> HashMap<String, Vec<u8>> {
+    let mut collected = HashMap::new();
+    crate::fonts::add_library_fonts(state, &document.owner_id, &mut collected).await;
     let Ok(files) = readable_files(state, document, role, user_id).await else {
-        return HashMap::new();
+        return collected;
     };
     let linked_ids: std::collections::HashSet<String> = files
         .iter()
@@ -183,7 +185,8 @@ pub async fn compile_files(
         .map(|(entry, _)| entry.file.id.clone())
         .collect();
     let (linked, others): (Vec<_>, Vec<_>) = with_data(state, files).await.into_iter().partition(|(file, _)| linked_ids.contains(&file.id));
-    others.into_iter().chain(linked).map(|(file, data)| (file.name, data)).collect()
+    collected.extend(others.into_iter().chain(linked).map(|(file, data)| (file.name, data)));
+    collected
 }
 
 pub async fn list_assets(
@@ -307,20 +310,26 @@ pub async fn upload_asset(
     }
 
     let mut uploaded_filename = String::new();
-    let mut font_family = None;
 
     if let Some(field) = multipart.next_field().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))? {
         let file_name = field.file_name().unwrap_or("unnamed").to_string();
         let content_type = field.content_type().unwrap_or("application/octet-stream").to_string();
         let data = field.bytes().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?.to_vec();
 
-        crate::accounts::storage::ensure_room(&state, &document.owner_id, data.len() as i64).await?;
-
-        if is_font_name(&file_name) {
-            if let Some(font) = typst::text::Font::iter(typst::foundations::Bytes::new(data.clone())).next() {
-                font_family = Some(font.info().family.clone());
+        if crate::fonts::is_font_name(&file_name) {
+            if let Some(font) = crate::fonts::intake::read_font(&file_name, data.clone()) {
+                let scope = crate::fonts::FontScope::Account(document.owner_id.clone());
+                let uploader = user_id.clone().unwrap_or_default();
+                let added = crate::fonts::library::add_fonts(&state, &scope, &uploader, "upload", vec![font]).await?;
+                return Ok(Json(serde_json::json!({
+                    "filename": file_name,
+                    "font_family": added.into_iter().next(),
+                    "added_to_font_library": true
+                })));
             }
         }
+
+        crate::accounts::storage::ensure_room(&state, &document.owner_id, data.len() as i64).await?;
 
         let stored = state.file_storage.store(data).await?;
         sqlx::query(sql("INSERT INTO files (id, owner_id, document_id, folder_id, name, mime_type, data, size_bytes, storage_key) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"))
@@ -342,7 +351,7 @@ pub async fn upload_asset(
 
     Ok(Json(serde_json::json!({
         "filename": uploaded_filename,
-        "font_family": font_family
+        "font_family": null
     })))
 }
 
@@ -360,7 +369,7 @@ pub async fn list_fonts(
         .filter(|(entry, _)| is_font_name(&entry.file.name))
         .collect();
 
-    let mut families = BTreeSet::new();
+    let mut families: BTreeSet<String> = crate::fonts::available_families(&state, &document.owner_id).await.into_iter().collect();
     for (_, data) in with_data(&state, font_files).await {
         for font in typst::text::Font::iter(typst::foundations::Bytes::new(data)) {
             families.insert(font.info().family.clone());

@@ -60,6 +60,7 @@ impl SourceJob {
 
 pub async fn project_input(state: &AppState, caller: &ApiCaller, job: &SourceJob) -> ProjectInput {
     let mut files = account_files(state, &caller.account_id, &[job.text.as_str()], &HashSet::new()).await;
+    crate::fonts::add_library_fonts(state, &caller.account_id, &mut files).await;
     add_inline_files(&mut files, &job.files);
     ProjectInput::single_named(job.language.entrypoint(), job.text.clone(), files)
 }

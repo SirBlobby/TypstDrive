@@ -85,12 +85,15 @@ pub struct UserQuotaResponse {
 
 const USAGE_SQL: &str = "SELECT \
      CAST(COALESCE((SELECT SUM(LENGTH(content)) FROM documents WHERE owner_id = $1), 0) AS BIGINT), \
-     CAST(COALESCE((SELECT SUM(size_bytes) FROM files WHERE owner_id = $2), 0) AS BIGINT), \
+     CAST(COALESCE((SELECT SUM(size_bytes) FROM files WHERE owner_id = $2), 0) \
+         + COALESCE((SELECT SUM(ff.size_bytes) FROM font_files ff INNER JOIN font_families fam ON fam.id = ff.family_id \
+         WHERE fam.account_id = $3), 0) AS BIGINT), \
      CAST(COALESCE((SELECT SUM(LENGTH(pf.content)) FROM project_files pf \
-         INNER JOIN projects p ON p.id = pf.project_id WHERE p.owner_id = $3), 0) AS BIGINT)";
+         INNER JOIN projects p ON p.id = pf.project_id WHERE p.owner_id = $4), 0) AS BIGINT)";
 
 pub async fn usage_for(state: &AppState, user_id: &str) -> StorageUsage {
     let (documents, files, projects) = sqlx::query_as::<_, (i64, i64, i64)>(sql(USAGE_SQL))
+        .bind(user_id)
         .bind(user_id)
         .bind(user_id)
         .bind(user_id)

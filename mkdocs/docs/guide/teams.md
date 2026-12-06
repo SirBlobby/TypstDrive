@@ -37,6 +37,8 @@ Hover over the team in the sidebar and choose the gear button.
 
 A bar with **Save changes** and **Discard** appears once you change something. The number of members and your own role are shown under the team's name.
 
+**Fonts** lists the team's fonts. They work in all of the team's documents and projects, for everyone who opens them. Owners and admins can add fonts, by uploading files or a ZIP or from Google Fonts, and remove them. See [Fonts and images](fonts-and-images.md#fonts).
+
 **Members** lists everyone in the team. Larger teams get a search box.
 
 - **Invite** someone by the email of their Typserif account and choose a role. If email is set up, they get a message with a link.

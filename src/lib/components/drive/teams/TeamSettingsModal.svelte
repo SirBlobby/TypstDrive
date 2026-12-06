@@ -5,11 +5,12 @@
     import TeamDangerSettings from './TeamDangerSettings.svelte';
     import TeamGeneralSettings from './TeamGeneralSettings.svelte';
     import TeamMembersSettings from './TeamMembersSettings.svelte';
+    import FontLibrary from '#lib/components/fonts/FontLibrary.svelte';
     import { userStore } from '#lib/ts/account/auth';
     import { teamIcon } from '#lib/ts/account/team-icons';
     import { fetchTeam, ROLE_LABELS, type TeamDetail, type TeamMember, type TeamSummary } from '#lib/ts/account/workspace';
 
-    type Tab = 'general' | 'members' | 'danger';
+    type Tab = 'general' | 'members' | 'fonts' | 'danger';
 
     let { teamId, onClose, onChanged, onLeft }: {
         teamId: string;
@@ -26,6 +27,7 @@
     let tabs = $derived<{ id: Tab; label: string; icon: string }[]>([
         { id: 'general', label: 'General', icon: 'mdi:cog-outline' },
         { id: 'members', label: 'Members', icon: 'mdi:account-multiple-outline' },
+        { id: 'fonts', label: 'Fonts', icon: 'mdi:format-font' },
         { id: 'danger', label: team?.role === 'owner' ? 'Delete' : 'Leave', icon: team?.role === 'owner' ? 'mdi:trash-can-outline' : 'mdi:logout' }
     ]);
 
@@ -88,6 +90,8 @@
                 </div>
                 {#if activeTab === 'members'}
                     <TeamMembersSettings {team} {canManage} onMembersChanged={membersChanged} />
+                {:else if activeTab === 'fonts'}
+                    <FontLibrary library={team.id} emptyText={canManage ? 'This team has no fonts yet. Fonts added here work in all of the team\'s documents and projects.' : 'This team has no fonts yet. Owners and admins can add them.'} />
                 {:else if activeTab === 'danger'}
                     <TeamDangerSettings {team} {onLeft} />
                 {/if}

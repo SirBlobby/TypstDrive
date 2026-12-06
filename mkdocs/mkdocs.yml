@@ -146,6 +146,7 @@ nav:
           - Sign-in and security: admin/security.md
       - Content:
           - Storage and history: admin/storage.md
+          - Fonts: admin/fonts.md
           - Packages: admin/packages.md
           - Public links: admin/public-links.md
           - Citations: admin/citations.md

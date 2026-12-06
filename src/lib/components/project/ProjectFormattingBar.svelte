@@ -6,6 +6,7 @@
 	import { setRuleArgument } from '#lib/ts/editor/page-settings';
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
 	import { editorViewStore } from '#lib/ts/store';
+	import { fetchAvailableFonts, type FontGroup } from '#lib/ts/integrations/font-library';
 
 	let { projectId, activeText, directEditing, canComment, onFilesChanged, onOpenPageSettings }: {
 		projectId: string;
@@ -17,12 +18,9 @@
 	} = $props();
 
 	let fileInput = $state<HTMLInputElement | null>(null);
-	let uploadedFonts = $state<string[]>([]);
+	let fontGroups = $state<FontGroup[]>([]);
 	$effect(() => {
-		fetch('/api/fonts')
-			.then((res) => res.json())
-			.then((data) => { uploadedFonts = Array.isArray(data) ? data : []; })
-			.catch(() => {});
+		fetchAvailableFonts({ projectId }).then((groups) => (fontGroups = groups));
 	});
 
 	function applyFormat(prefix: string, suffix: string, defaultText: string = '') {
@@ -107,13 +105,13 @@
 			<option value="Libertinus Serif">Libertinus Serif</option>
 			<option value="PT Sans">PT Sans</option>
 			<option value="Roboto">Roboto</option>
-			{#if uploadedFonts.length > 0}
-				<optgroup label="Uploaded Fonts">
-					{#each uploadedFonts as font}
+			{#each fontGroups as group (group.label)}
+				<optgroup label={group.label}>
+					{#each group.families as font (font)}
 						<option value={font}>{font}</option>
 					{/each}
 				</optgroup>
-			{/if}
+			{/each}
 		</select>
 	</div>
 

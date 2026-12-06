@@ -19,11 +19,6 @@ pub struct PreparedFiles {
     pub font_file_names: Vec<String>,
 }
 
-fn is_font_file(name: &str) -> bool {
-    let lower = name.to_lowercase();
-    lower.ends_with(".ttf") || lower.ends_with(".otf")
-}
-
 fn custom_book(custom_fonts: Vec<typst::text::FontInfo>) -> Option<LazyHash<FontBook>> {
     if custom_fonts.is_empty() {
         return None;
@@ -43,7 +38,7 @@ impl PreparedFiles {
             .map(|(key, package_files)| (key, package_files.into_iter().map(|(path, data)| (path, Bytes::new(data))).collect()))
             .collect();
 
-        let mut font_names: Vec<&String> = files.keys().filter(|name| is_font_file(name)).collect();
+        let mut font_names: Vec<&String> = files.keys().filter(|name| crate::fonts::is_font_name(name)).collect();
         font_names.sort();
         let mut custom_fonts = Vec::new();
         let mut fonts = Vec::new();

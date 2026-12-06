@@ -178,6 +178,11 @@ pub async fn assemble_project(
     };
     let uploaded = crate::drive::files::data::account_files(state, &project.owner_id, &source_texts, &project_paths).await;
     files.extend(uploaded.into_iter().filter(|(_, data)| matches!(reader, ProjectReader::Owner) || crate::compile::fonts::is_font_data(data)));
+    let mut library_fonts = HashMap::new();
+    crate::fonts::add_library_fonts(state, &project.owner_id, &mut library_fonts).await;
+    for (path, data) in library_fonts {
+        files.entry(path).or_insert(data);
+    }
 
     let package_account = match reader {
         ProjectReader::Owner => project.owner_id.clone(),
