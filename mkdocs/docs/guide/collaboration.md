@@ -2,7 +2,7 @@
 
 ## Editing at the same time
 
-Everyone who opens a document can work on it at the same moment. You see other people's changes as they type, their cursors in their own colors, and their profile pictures at the top of the editor. Nothing gets overwritten: all changes are merged automatically.
+Everyone who opens a document can work on it at the same moment. You see other people's changes as they type, their cursors in their own colors, and their profile pictures at the top of the editor. Hover over a picture to see who it is, whether they are editing, suggesting or viewing, and in a project which file they have open. Nothing gets overwritten: all changes are merged automatically.
 
 A small badge on each picture shows whether that person is editing, suggesting or only viewing.
 

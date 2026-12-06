@@ -33,6 +33,7 @@ export interface AwarenessUser {
 
 export type EditingMode = 'editing' | 'suggesting' | 'viewing';
 
+export const projectFileNamesStore = writable<Record<string, string>>({});
 export const connectedUsers = writable<AwarenessUser[]>([]);
 
 

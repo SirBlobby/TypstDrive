@@ -35,7 +35,7 @@
 	import { previewText } from '#lib/ts/review/suggestion-preview';
 	import { remoteDraftsChangedStore, shareEditingMode } from '#lib/ts/review/live';
 	import { endReviewSession, startReviewSession, switchReviewFile } from '#lib/ts/review/session';
-	import { editorErrors, documentStatsStore, speakerNotesStore, fileTreeCollapsedStore, outlineVisibleStore, commentsSidebarOpen, editorViewStore } from '#lib/ts/store';
+	import { editorErrors, documentStatsStore, speakerNotesStore, fileTreeCollapsedStore, outlineVisibleStore, commentsSidebarOpen, editorViewStore, projectFileNamesStore } from '#lib/ts/store';
 	import { layoutModeStore, previewVisibleStore, previewWindowStore, splitRatioStore } from '#lib/ts/preview/mode';
 	import PreviewWindowHost from '#lib/components/editor/PreviewWindowHost.svelte';
 	import SplitDivider from '#lib/components/editor/SplitDivider.svelte';
@@ -73,6 +73,9 @@
 	let role = $state('owner');
 	let files = $state<ProjectFile[]>([]);
 
+	$effect(() => {
+		projectFileNamesStore.set(Object.fromEntries(files.map((file) => [file.id, file.path])));
+	});
 	let activeFileId = $state('');
 	let previewFileId = $state('');
 	let openTabs = $state<string[]>([]);
@@ -570,6 +573,7 @@
 			stopFollowController();
 			endReviewSession();
 			cleanupProject();
+			projectFileNamesStore.set({});
 		};
 	});
 </script>
