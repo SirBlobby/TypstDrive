@@ -7,6 +7,7 @@ export interface FontFile {
 	weight: number;
 	style: string;
 	size_bytes: number;
+	missing: boolean;
 }
 
 export interface FontFamily {

@@ -15,6 +15,7 @@ pub struct LibraryFile {
     pub weight: i64,
     pub style: String,
     pub size_bytes: i64,
+    pub missing: bool,
 }
 
 #[derive(Serialize)]
@@ -59,12 +60,14 @@ pub async fn families(state: &AppState, scope: &FontScope) -> Result<Vec<Library
             .entry(family.to_lowercase())
             .or_insert_with(|| LibraryFamily { id: family_id, family, source, files: Vec::new() });
         if let (Some(id), Some(file_name)) = (file_id, file_name) {
+            let missing = super::cache::is_missing(&id);
             entry.files.push(LibraryFile {
                 id,
                 file_name,
                 weight: weight.unwrap_or(400),
                 style: style.unwrap_or_else(|| "normal".to_string()),
                 size_bytes: size_bytes.unwrap_or(0),
+                missing,
             });
         }
     }

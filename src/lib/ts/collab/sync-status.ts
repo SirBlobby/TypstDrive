@@ -1,5 +1,5 @@
 import { derived, get, writable } from 'svelte/store';
-import type { BeforeNavigate } from '@sveltejs/kit';
+import type { BeforeNavigate } from '$app/navigation';
 import type * as Y from 'yjs';
 import type { WebsocketProvider } from 'y-websocket';
 import { userStore } from '../account/auth';

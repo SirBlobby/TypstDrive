@@ -109,6 +109,9 @@
 					<p class="text-xs text-[var(--color-ink-muted)]">
 						{family.files.length} {family.files.length === 1 ? 'style' : 'styles'} · {familySize(family)}{family.source === 'google' ? ' · Google Fonts' : ''}
 					</p>
+					{#if family.files.some((file) => file.missing)}
+						<p class="mt-1 text-xs text-[var(--color-danger)]">Some files of this family are missing from storage. Add the family again to replace them.</p>
+					{/if}
 				</div>
 				{#if canEdit}
 					<button onclick={() => (pendingRemoval = family)} title="Remove {family.family}" aria-label="Remove {family.family}" class="rounded p-1.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-danger)]">
@@ -118,7 +121,7 @@
 			</div>
 			<div class="mt-2 flex flex-wrap gap-1.5">
 				{#each family.files as file (file.id)}
-					<span class="inline-flex items-center gap-1 rounded-full bg-[var(--color-surface-sunken)] px-2.5 py-0.5 text-xs text-[var(--color-ink)]" title={file.file_name}>
+					<span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs {file.missing ? 'bg-[color-mix(in_srgb,var(--color-danger)_15%,transparent)] text-[var(--color-danger)] line-through' : 'bg-[var(--color-surface-sunken)] text-[var(--color-ink)]'}" title={file.missing ? `${file.file_name} is missing from storage` : file.file_name}>
 						{styleLabel(file)}
 						{#if canEdit && family.files.length > 1}
 							<button onclick={() => removeStyle(file)} aria-label="Remove {styleLabel(file)} of {family.family}" class="-mr-1 rounded-full p-0.5 text-[var(--color-ink-muted)] hover:text-[var(--color-danger)]">

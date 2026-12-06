@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -47,6 +47,25 @@ struct CachedLibrary {
     fonts: Arc<Vec<CachedFont>>,
 }
 
+fn missing_files() -> &'static Mutex<HashSet<String>> {
+    static MISSING: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    MISSING.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+pub fn is_missing(file_id: &str) -> bool {
+    missing_files().lock().is_ok_and(|missing| missing.contains(file_id))
+}
+
+fn note_missing(file_id: &str, found: bool) {
+    if let Ok(mut missing) = missing_files().lock() {
+        if found {
+            missing.remove(file_id);
+        } else {
+            missing.insert(file_id.to_string());
+        }
+    }
+}
+
 fn libraries() -> &'static Mutex<HashMap<String, CachedLibrary>> {
     static LIBRARIES: OnceLock<Mutex<HashMap<String, CachedLibrary>>> = OnceLock::new();
     LIBRARIES.get_or_init(|| Mutex::new(HashMap::new()))
@@ -83,8 +102,14 @@ async fn load(state: &AppState, scope: &FontScope) -> Vec<CachedFont> {
     let mut fonts = Vec::with_capacity(rows.len());
     for (file_id, family, file_name, weight, style, data, storage_key) in rows {
         match state.file_storage.load(data, storage_key).await {
-            Ok(data) => fonts.push(CachedFont { file_id, family, file_name, weight, style, data: Arc::new(data) }),
-            Err((_, message)) => tracing::warn!("Could not load font {file_name} of {family}: {message}"),
+            Ok(data) => {
+                note_missing(&file_id, true);
+                fonts.push(CachedFont { file_id, family, file_name, weight, style, data: Arc::new(data) });
+            }
+            Err((_, message)) => {
+                note_missing(&file_id, false);
+                tracing::warn!("Font {file_name} of {family} is missing from storage ({message}). Add the font again to replace it.");
+            }
         }
     }
     fonts
