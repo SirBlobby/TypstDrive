@@ -41,6 +41,7 @@
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
 	import { loadLspPolicy, lspEnabledStore } from '#lib/ts/editor/lsp/policy';
 	import { userStore } from '#lib/ts/account/auth';
+	import { useItemWorkspace } from '#lib/ts/account/workspace';
 	import { LivePreview } from '#lib/ts/preview/live/live-preview.svelte';
 	import { CODE_TEXT_MESSAGE, PreviewTyping, caretFollower, type PageGesture } from '#lib/ts/preview/live/preview-typing.svelte';
 	import { hiddenSourceClass, sourcePopupClass } from '#lib/ts/preview/live/hidden-source';
@@ -232,6 +233,7 @@
 					documentTitle = doc.title;
 				}
 				role = doc?.effective_role ?? 'viewer';
+				useItemWorkspace(`/doc/${docId}`, doc, $userStore?.id);
 				language = documentLanguage(doc?.language);
 				roleLoaded = true;
 				suggestingModeStore.set(role === 'suggester');

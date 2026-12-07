@@ -6,7 +6,7 @@
     import SelectCheckbox from './SelectCheckbox.svelte';
     import type { ItemSelection } from '#lib/ts/drive/selection.svelte';
 
-    let { folder, dragOverFolderId, navigateToFolder, handleDrop, deleteFolder, setDragOverFolderId, activeMenu, setActiveMenu, shareFolder = undefined, openInfo = undefined, openRename = undefined, changeColor = undefined, readOnly = false, selection = undefined }: {
+    let { folder, dragOverFolderId, navigateToFolder, handleDrop, deleteFolder, setDragOverFolderId, activeMenu, setActiveMenu, shareFolder = undefined, openInfo = undefined, openRename = undefined, changeColor = undefined, readOnly = false, canShare = false, selection = undefined }: {
         folder: any;
         dragOverFolderId: string | null;
         navigateToFolder: (folder: any) => void;
@@ -20,6 +20,7 @@
         openRename?: (id: string, name: string, type: 'folder') => void;
         changeColor?: (folder: any, color: string | null) => void;
         readOnly?: boolean;
+        canShare?: boolean;
         selection?: ItemSelection;
     } = $props();
 
@@ -92,13 +93,13 @@
                         View Info
                     </button>
                 {/if}
+                {#if canShare && shareFolder}
+                    <button role="menuitem" onclick={(e) => runAction(e, () => shareFolder(folder))} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
+                        <Icon icon="mdi:share-variant-outline" class="text-lg text-[var(--color-accent)]" />
+                        Share
+                    </button>
+                {/if}
                 {#if !readOnly}
-                    {#if shareFolder}
-                        <button role="menuitem" onclick={(e) => runAction(e, () => shareFolder(folder))} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
-                            <Icon icon="mdi:share-variant-outline" class="text-lg text-[var(--color-accent)]" />
-                            Share
-                        </button>
-                    {/if}
                     {#if openRename}
                         <button role="menuitem" onclick={(e) => runAction(e, () => openRename(folder.id, folder.name, 'folder'))} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
                             <Icon icon="mdi:pencil-outline" class="text-lg text-yellow-500" />

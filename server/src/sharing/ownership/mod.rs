@@ -15,7 +15,7 @@ use crate::{
     desktop::devices::{notify_devices, DeviceEvent},
     sharing::ownership::moves::{item_size, transfer_item},
     sharing::members::{owner_of, revalidate, ShareKind},
-    sharing::team_access::{team_access_for, TeamAccess},
+    sharing::team_access::{can_manage_sharing, personal_owner, team_access_for, ItemOwner, TeamAccess},
     AppState,
 };
 use crate::db::{sql, sql_owned};
@@ -52,6 +52,8 @@ pub struct TransferList {
 #[derive(Serialize)]
 pub struct ShareInfo {
     pub is_owner: bool,
+    pub can_manage: bool,
+    pub owner: Option<ItemOwner>,
     pub pending_transfer: Option<TransferView>,
     pub team: Option<TeamAccess>,
 }
@@ -267,6 +269,8 @@ pub async fn share_info(
     };
 
     let team = team_access_for(&state, &owner_id, &user_id).await;
+    let can_manage = can_manage_sharing(&state, &owner_id, &user_id).await;
+    let owner = personal_owner(&state, &owner_id).await;
 
-    Ok(Json(ShareInfo { is_owner, pending_transfer, team }))
+    Ok(Json(ShareInfo { is_owner, can_manage, owner, pending_transfer, team }))
 }

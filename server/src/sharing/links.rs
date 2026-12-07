@@ -9,6 +9,7 @@ use crate::accounts::passwords;
 use crate::accounts::signed_in::ActingAccount;
 use crate::db::{sql_owned, timestamp_now};
 use crate::sharing::access::{self, AccessRole, Resource};
+use crate::sharing::team_access::can_manage_sharing;
 use crate::AppState;
 
 const GRANTS_COOKIE: &str = "typserif_links";
@@ -241,7 +242,7 @@ pub async fn update_link(
 ) -> Result<Json<LinkStatus>, ApiError> {
     let kind = LinkKind::parse(&kind)?;
     let link = load_link(&state, kind, &item_id).await?;
-    if link.owner_id != user_id {
+    if !can_manage_sharing(&state, &link.owner_id, &user_id).await {
         return Err((StatusCode::FORBIDDEN, "Only the owner can change link sharing".to_string()));
     }
 

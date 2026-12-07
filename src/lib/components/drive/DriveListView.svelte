@@ -14,6 +14,7 @@
     let {
         entries,
         readOnly = false,
+        canShare = () => false,
         dragOverFolderId,
         setDragOverFolderId,
         navigateToFolder,
@@ -29,6 +30,7 @@
     }: {
         entries: DriveEntry[];
         readOnly?: boolean;
+        canShare?: (item: any) => boolean;
         dragOverFolderId: string | null;
         setDragOverFolderId: (id: string | null) => void;
         navigateToFolder: (folder: any) => void;
@@ -176,7 +178,7 @@
                         <Icon icon="mdi:download" class="text-base" />
                     </button>
                 {/if}
-                {#if !readOnly && onShare && shareKind(entry)}
+                {#if onShare && shareKind(entry) && canShare(entry.item)}
                     <button
                         onclick={(e) => { e.stopPropagation(); onShare(entry.item, shareKind(entry)!); }}
                         title="Share"

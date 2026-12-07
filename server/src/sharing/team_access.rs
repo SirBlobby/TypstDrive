@@ -2,6 +2,7 @@ use serde::Serialize;
 use sqlx::FromRow;
 
 use crate::db::sql;
+use crate::sharing::access::AccessRole;
 use crate::AppState;
 
 #[derive(Serialize, FromRow)]
@@ -10,6 +11,13 @@ pub struct TeamMemberAccess {
     pub username: String,
     pub email: Option<String>,
     pub team_role: String,
+}
+
+#[derive(Serialize, FromRow)]
+pub struct ItemOwner {
+    pub user_id: String,
+    pub username: String,
+    pub email: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -27,6 +35,21 @@ async fn team_name(state: &AppState, owner_id: &str) -> Option<String> {
     .await
     .ok()?
     .map(|(name,)| name)
+}
+
+pub async fn personal_owner(state: &AppState, owner_id: &str) -> Option<ItemOwner> {
+    sqlx::query_as::<_, ItemOwner>(sql(
+        "SELECT id AS user_id, username, email FROM users WHERE id = $1 AND account_kind <> 'team'",
+    ))
+    .bind(owner_id)
+    .fetch_optional(&state.db)
+    .await
+    .ok()
+    .flatten()
+}
+
+pub async fn can_manage_sharing(state: &AppState, owner_id: &str, user_id: &str) -> bool {
+    owner_id == user_id || crate::teams::content_role(state, owner_id, user_id).await == Some(AccessRole::Owner)
 }
 
 pub async fn team_access_for(state: &AppState, owner_id: &str, viewer_id: &str) -> Option<TeamAccess> {

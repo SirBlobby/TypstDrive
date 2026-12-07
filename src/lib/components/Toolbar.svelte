@@ -53,7 +53,7 @@
 	let unsharedFileCount = $state(0);
 
 	async function checkUnsharedFiles() {
-		if (!docId || readOnly) return;
+		if (!docId || !isOwner) return;
 		try {
 			const [collaboratorsRes, filesRes] = await Promise.all([
 				fetch(`/api/docs/${docId}/collaborators`),
@@ -88,6 +88,7 @@
 	}
 	let sourceFileExtension = $derived(sourceExtension(language));
 	let readOnly = $derived(role !== 'owner' && role !== 'editor');
+	let isOwner = $derived(role === 'owner');
 	let directEditing = $derived(!readOnly && !$suggestingModeStore);
 	let canComment = $derived(role === 'owner' || role === 'editor' || role === 'suggester');
 
@@ -226,7 +227,7 @@
 			openHistory: canEdit && docId ? () => goto(`/doc/${docId}/history`) : undefined,
 			saveVersion: canEdit && docId ? handleSaveVersion : undefined,
 			makeCopy: $userStore && docId ? makeCopy : undefined,
-			rename: canEdit && docId ? openRename : undefined
+			rename: isOwner && docId ? openRename : undefined
 		});
 		return untrack(() => registerPageActions(actions));
 	});
@@ -297,7 +298,9 @@
 								<div class="h-px bg-[var(--theme-border)] my-1"></div>
 								<button onclick={() => { activeMenu = null; handleSaveVersion(); }} disabled={saveStatus === 'saving'} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between">Save Version <span class="text-xs opacity-60">{shortcutText(currentKeybind('saveVersion'))}</span></button>
 								<div class="h-px bg-[var(--theme-border)] my-1"></div>
+								{#if isOwner}
 								<button onclick={() => { activeMenu = null; openRename(); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)]">Rename</button>
+								{/if}
 								<button onclick={() => { activeMenu = null; isShareModalOpen = true; }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)]">Share</button>
 								{#if !isLatex}
 								<div class="h-px bg-[var(--theme-border)] my-1"></div>
@@ -311,7 +314,7 @@
 									onExport={(format) => { activeMenu = null; handleExport(format); }}
 									onConvert={(format) => { activeMenu = null; handlePandocExport(format); }}
 								/>
-								{#if !readOnly}
+								{#if isOwner}
 								<div class="h-px bg-[var(--theme-border)] my-1"></div>
 								<button onclick={() => { activeMenu = null; deleteDoc(); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10">Delete</button>
 								{/if}

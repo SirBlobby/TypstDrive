@@ -11,6 +11,10 @@ You decide who can see and change your work. Open **Share** from the editor tool
 | Suggester | Yes | Yes | Yes | No | No |
 | Viewer | Yes | No | No | No | No |
 
+**Share** appears for owners and editors, in the drive, the editor, projects, drawings and Typserif Desktop. Editors see who has access, including the owner, but only the owner can invite or remove people and change the links. **Rename** and **Delete** are for the owner only.
+
+In a team space, every team member except viewers counts as the owner of the team's items, wherever they open them. Team viewers can open and download items but cannot share, rename or delete them.
+
 Suggesters propose changes to documents and project files that the owner or editors accept or reject. See [Suggesting changes](collaboration.md#suggesting-changes).
 
 Viewers and suggesters truly cannot change the document or project. The server ignores any change they try to send.

@@ -11,7 +11,7 @@
     type ItemType = 'document' | 'folder' | 'file' | 'project';
 
     let {
-        folders, projects, documents, files = [], readOnly = false, dragOverFolderId, setDragOverFolderId, activeMenu, setActiveMenu,
+        folders, projects, documents, files = [], readOnly = false, canShare = () => false, dragOverFolderId, setDragOverFolderId, activeMenu, setActiveMenu,
         navigateToFolder, handleDrop, openInfo, openRename, openDelete, shareItem, duplicate, changeFolderColor, replaceFile, openPreview, selectionFor
     }: {
         folders: any[];
@@ -19,6 +19,7 @@
         documents: any[];
         files?: any[];
         readOnly?: boolean;
+        canShare?: (item: any) => boolean;
         dragOverFolderId: string | null;
         setDragOverFolderId: (id: string | null) => void;
         activeMenu: string | null;
@@ -56,6 +57,7 @@
                     changeColor={changeFolderColor}
                     {openInfo}
                     {readOnly}
+                    canShare={canShare(folder)}
                     selection={selectionFor('folder', folder)}
                 />
             {/each}
@@ -70,6 +72,7 @@
                     duplicateProject={(id) => duplicate(id, 'project')}
                     {shareItem}
                     {readOnly}
+                    canShare={canShare(project)}
                     selection={selectionFor('project', project)}
                 />
             {/each}
@@ -92,6 +95,7 @@
                     deleteDoc={(id, name) => openDelete(id, 'document', name)}
                     duplicateDoc={(id) => duplicate(id, 'document')}
                     {readOnly}
+                    canShare={canShare(doc)}
                     selection={selectionFor('document', doc)}
                 />
             {/each}

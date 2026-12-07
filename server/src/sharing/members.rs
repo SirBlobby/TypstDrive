@@ -8,6 +8,7 @@ use uuid::Uuid;
 use crate::{
     accounts::signed_in::ActingAccount,
     sharing::access::{self, Resource},
+    sharing::team_access::can_manage_sharing,
     models::{CollaboratorView, InviteRequest},
     AppState,
 };
@@ -80,9 +81,10 @@ pub async fn owner_of(state: &AppState, kind: ShareKind, item_id: &str) -> Resul
         .ok_or((StatusCode::NOT_FOUND, format!("The {} was not found", kind.label())))
 }
 
-async fn require_owner(state: &AppState, kind: ShareKind, item_id: &str, user_id: &str) -> Result<(), ApiError> {
-    if owner_of(state, kind, item_id).await? == user_id {
-        Ok(())
+async fn require_sharing_manager(state: &AppState, kind: ShareKind, item_id: &str, user_id: &str) -> Result<String, ApiError> {
+    let owner_id = owner_of(state, kind, item_id).await?;
+    if can_manage_sharing(state, &owner_id, user_id).await {
+        Ok(owner_id)
     } else {
         Err((StatusCode::FORBIDDEN, format!("Only the owner can manage who has access to this {}", kind.label())))
     }
@@ -119,7 +121,9 @@ pub(crate) async fn has_access(state: &AppState, kind: ShareKind, item_id: &str,
         return Ok(false);
     };
 
-    Ok(owner_id == user_id || access::inherited_role(state, &folder_id, &owner_id, &user).await.is_some())
+    Ok(owner_id == user_id
+        || crate::teams::content_role(state, &owner_id, user_id).await.is_some()
+        || access::inherited_role(state, &folder_id, &owner_id, &user).await.is_some())
 }
 
 pub async fn revalidate(state: &AppState, kind: ShareKind, item_id: &str, owner_id: &str) {
@@ -167,7 +171,7 @@ async fn invite(
     inviter_id: &str,
     payload: InviteRequest,
 ) -> Result<Json<CollaboratorView>, ApiError> {
-    require_owner(state, kind, item_id, inviter_id).await?;
+    let owner_id = require_sharing_manager(state, kind, item_id, inviter_id).await?;
 
     if !matches!(payload.role.as_str(), "viewer" | "suggester" | "editor") {
         return Err((StatusCode::BAD_REQUEST, "Role must be viewer, suggester or editor".to_string()));
@@ -175,7 +179,7 @@ async fn invite(
 
     let invited_user_id = crate::accounts::lookup::shareable_user_id(state, &payload.email).await?;
 
-    if invited_user_id == inviter_id {
+    if invited_user_id == owner_id {
         return Err((StatusCode::BAD_REQUEST, format!("You already own this {}", kind.label())));
     }
 
@@ -194,7 +198,7 @@ async fn invite(
         .await
         .map_err(internal_error)?;
 
-    revalidate(state, kind, item_id, inviter_id).await;
+    revalidate(state, kind, item_id, &owner_id).await;
     crate::sharing::notifications::item_shared(state, kind, item_id, inviter_id, &invited_user_id, &payload.role);
 
     let lookup = format!(
@@ -214,7 +218,7 @@ async fn invite(
 }
 
 async fn remove(state: &AppState, kind: ShareKind, item_id: &str, collaborator_id: &str, user_id: &str) -> Result<StatusCode, ApiError> {
-    require_owner(state, kind, item_id, user_id).await?;
+    let owner_id = require_sharing_manager(state, kind, item_id, user_id).await?;
 
     let statement = format!("DELETE FROM {} WHERE id = $1 AND {} = $2", kind.collaborator_table(), kind.item_column());
     let result = sqlx::query(sql_owned(statement))
@@ -228,7 +232,7 @@ async fn remove(state: &AppState, kind: ShareKind, item_id: &str, collaborator_i
         return Err((StatusCode::NOT_FOUND, "Collaborator not found".to_string()));
     }
 
-    revalidate(state, kind, item_id, user_id).await;
+    revalidate(state, kind, item_id, &owner_id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 

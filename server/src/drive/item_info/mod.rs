@@ -125,9 +125,10 @@ async fn load_item(state: &AppState, kind: &str, id: &str, user_id: &str) -> Res
         }
         "file" => {
             let (row, document_id) = file_row(state, id).await.ok_or_else(not_found)?;
-            let role = if row.owner_id == user_id {
+            let team_role = crate::teams::content_role(state, &row.owner_id, user_id).await;
+            let role = if row.owner_id == user_id || team_role == Some(crate::sharing::access::AccessRole::Owner) {
                 "owner".to_string()
-            } else if crate::teams::content_role(state, &row.owner_id, user_id).await.is_some()
+            } else if team_role.is_some()
                 || crate::drive::files::can_read_shared_file(state, id, &row.owner_id, &document_id, &row.folder_id, user_id).await
             {
                 "viewer".to_string()

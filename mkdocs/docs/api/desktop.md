@@ -159,11 +159,11 @@ Only owners and editors can use project versions.
 
 ### Sharing
 
-Only the owner can invite or remove people and change the link.
+Only the owner can invite or remove people and change the link. For a team item, every team member except viewers counts as the owner.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/desktop/share-info/{kind}/{id}` | Whether the account owns the item, and its team. |
+| `GET` | `/api/desktop/share-info/{kind}/{id}` | Whether the account owns the item and can manage sharing, the owner, and its team. |
 | `GET` | `/api/desktop/share-links/{kind}/{id}` | Link sharing of a document or project. |
 | `PUT` | `/api/desktop/share-links/{kind}/{id}` | Change link sharing. |
 | `GET` | `/api/desktop/{documents,projects,folders}/{id}/collaborators` | People with access. |

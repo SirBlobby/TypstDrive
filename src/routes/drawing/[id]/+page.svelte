@@ -10,6 +10,8 @@
 	import PromptModal from '#lib/components/PromptModal.svelte';
 	import DrawingHistoryDialog from '#lib/components/drawing/DrawingHistoryDialog.svelte';
 	import { darkModeStore } from '#lib/ts/store';
+	import { userStore } from '#lib/ts/account/auth';
+	import { useItemWorkspace } from '#lib/ts/account/workspace';
 	import { confirmLeavingWithUnsavedEdits } from '#lib/ts/collab/sync-status';
 	import { DrawingSession } from '#lib/ts/drawing/session';
 	import { imageFileName, PNG_ENABLED_KEY, removeOldDriveCopies, saveDrawingImages } from '#lib/ts/drawing/image-copies';
@@ -31,6 +33,7 @@
 	let renameError = $state('');
 	let importInput: HTMLInputElement | undefined = $state();
 	let canEdit = $derived(role === 'owner' || role === 'editor');
+	let isOwner = $derived(role === 'owner');
 
 	beforeNavigate(confirmLeavingWithUnsavedEdits);
 
@@ -97,6 +100,7 @@
 				if (doc?.language !== 'drawing') return goto(`/doc/${documentId}`, { replaceState: true });
 				title = doc.title ?? title;
 				role = doc.effective_role ?? 'viewer';
+				useItemWorkspace(`/drawing/${documentId}`, doc, $userStore?.id);
 				if (canEdit) drawing.onSynced(() => removeOldDriveCopies(drawing.meta));
 				saveOnceWhenReady();
 			})
@@ -120,7 +124,7 @@
 		<a href="/drive" title="Back to the drive" aria-label="Back to the drive" class="rounded p-1.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]"><Icon icon="mdi:arrow-left" class="text-lg" /></a>
 		<Icon icon="mdi:draw" class="text-xl text-orange-500" />
 		<div class="min-w-0 flex-1">
-			{#if canEdit}
+			{#if isOwner}
 				<button onclick={() => (showRename = true)} title="Rename" class="max-w-full truncate rounded px-1 font-semibold hover:bg-[var(--color-surface-sunken)]">{title}</button>
 			{:else}
 				<h1 class="truncate font-semibold">{title}</h1>
@@ -128,7 +132,9 @@
 			{#if renameError}<p class="text-xs text-[var(--color-danger)]">{renameError}</p>{/if}
 		</div>
 		<CollaboratorAvatars />
-		<button onclick={() => (showShare = true)} class="rounded-md p-1.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]" title="Share" aria-label="Share"><Icon icon="mdi:share-variant-outline" class="text-lg" /></button>
+		{#if canEdit}
+			<button onclick={() => (showShare = true)} class="rounded-md p-1.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]" title="Share" aria-label="Share"><Icon icon="mdi:share-variant-outline" class="text-lg" /></button>
+		{/if}
 		<div class="relative">
 			<button onclick={(event) => { event.stopPropagation(); showMenu = !showMenu; }} class="rounded-md p-1.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]" aria-label="More" aria-haspopup="menu" aria-expanded={showMenu}><Icon icon="mdi:dots-vertical" class="text-lg" /></button>
 			{#if showMenu}

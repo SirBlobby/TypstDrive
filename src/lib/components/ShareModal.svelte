@@ -8,7 +8,7 @@
     import PublicLinkSharing from './sharing/PublicLinkSharing.svelte';
     import TeamMembersAccess from './sharing/TeamMembersAccess.svelte';
     import PeoplePicker from './sharing/PeoplePicker.svelte';
-    import { cancelTransfer, fetchShareInfo, requestTransfer, type OwnershipTransfer, type ShareKind, type TeamAccess } from '#lib/ts/sharing/ownership';
+    import { cancelTransfer, fetchShareInfo, requestTransfer, type OwnershipTransfer, type ItemOwner, type ShareKind, type TeamAccess } from '#lib/ts/sharing/ownership';
 
     let { onClose, itemId = undefined, kind = 'document', drawing = false }: { onClose: () => void, itemId?: string, kind?: ShareKind, drawing?: boolean } = $props();
 
@@ -33,6 +33,8 @@
     let removingId = $state<string | null>(null);
 
     let isOwner = $state(false);
+    let canManage = $state(false);
+    let owner = $state<ItemOwner | null>(null);
     let pendingTransfer = $state<OwnershipTransfer | null>(null);
     let team = $state<TeamAccess | null>(null);
     let confirmTransferTo = $state<CollaboratorView | null>(null);
@@ -43,6 +45,8 @@
         if (!itemId) return;
         const info = await fetchShareInfo(kind as ShareKind, itemId);
         isOwner = info?.is_owner ?? false;
+        canManage = info?.can_manage ?? isOwner;
+        owner = info?.owner ?? null;
         pendingTransfer = info?.pending_transfer ?? null;
         team = info?.team ?? null;
     }
@@ -160,9 +164,10 @@
 <Modal title="Share {kind}" icon="ph:share-network" width="max-w-2xl" onclose={onClose}>
     <div class="flex flex-col gap-5">
         <p class="text-xs text-[var(--color-ink-muted)]">{drawing ? 'Editors can draw with you live. Viewers watch the drawing but cannot change it.' : shareDescriptions[kind as ShareKind]}</p>
-        {#if kind === 'document' && itemId && !drawing}
+        {#if kind === 'document' && itemId && !drawing && canManage}
             <UnsharedFilesWarning docId={itemId} />
         {/if}
+        {#if canManage}
         <div class="flex flex-col gap-2">
             <div class="text-xs font-medium text-[var(--color-ink-muted)]">Invite collaborator</div>
             <form onsubmit={inviteUser} class="flex items-center gap-2 rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] p-1.5 focus-within:border-[var(--color-accent)] transition">
@@ -171,7 +176,7 @@
                 </div>
                 <PeoplePicker
                     bind:value={inviteEmail}
-                    exclude={collaborators.map((collab) => collab.email)}
+                    exclude={[...collaborators.map((collab) => collab.email), ...(owner?.email ? [owner.email] : [])]}
                     placeholder="Add people by name or email..."
                     label="Name or email of the person to add"
                     inputClass="bg-transparent border-none text-sm px-2 py-2 focus:ring-0 focus:outline-none"
@@ -197,6 +202,7 @@
                 </div>
             {/if}
         </div>
+        {/if}
 
         {#if team && team.members.length > 0}
             <div class="h-px bg-[var(--color-line)]"></div>
@@ -208,10 +214,24 @@
                 <Icon icon="mdi:loading" class="animate-spin text-base" />
                 Loading collaborators...
             </div>
-        {:else if collaborators.length > 0}
+        {:else if collaborators.length > 0 || owner}
             <div class="h-px bg-[var(--color-line)]"></div>
             <div class="flex flex-col gap-2">
                 <div class="text-xs font-medium text-[var(--color-ink-muted)]">People with access</div>
+                {#if owner}
+                    <div class="flex items-center gap-3 py-1.5">
+                        <div class="w-8 h-8 rounded-full bg-[var(--color-accent-soft)] flex items-center justify-center text-[var(--color-accent)] text-sm font-bold flex-shrink-0">
+                            {owner.username[0].toUpperCase()}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-[var(--color-ink)] truncate">{owner.username}{isOwner ? ' (You)' : ''}</p>
+                            {#if owner.email}
+                                <p class="text-xs text-[var(--color-ink-muted)] truncate">{owner.email}</p>
+                            {/if}
+                        </div>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-md flex-shrink-0 bg-[var(--color-accent-soft)] text-[var(--color-accent)]">owner</span>
+                    </div>
+                {/if}
                 {#if pendingTransfer}
                     <div class="flex items-center gap-3 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-muted)] p-3">
                         <Icon icon="mdi:account-arrow-right-outline" class="text-xl flex-shrink-0 text-[var(--color-accent)]" />
@@ -247,8 +267,7 @@
                         <span class="text-xs font-semibold px-2 py-0.5 rounded-md flex-shrink-0 {collab.role === 'editor' ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]' : 'bg-[var(--color-surface-sunken)] text-[var(--color-ink-muted)]'}">
                             {collab.role}
                         </span>
-                        {#if isOwner}
-                        {#if pendingTransfer?.to_user_id !== collab.user_id}
+                        {#if isOwner && pendingTransfer?.to_user_id !== collab.user_id}
                             <button
                                 onclick={() => { transferError = ''; confirmTransferTo = collab; }}
                                 disabled={transferBusy}
@@ -259,6 +278,7 @@
                                 <Icon icon="mdi:crown-outline" class="text-base" />
                             </button>
                         {/if}
+                        {#if canManage}
                         <button
                             onclick={() => removeCollaborator(collab)}
                             disabled={removingId === collab.id}
@@ -279,7 +299,7 @@
 
         {#if itemPage && itemId && kind !== 'folder'}
             <div class="h-px bg-[var(--color-line)]"></div>
-            <LinkSharing kind={kind === 'project' ? 'project' : 'document'} {itemId} canManage={isOwner} />
+            <LinkSharing kind={kind === 'project' ? 'project' : 'document'} {itemId} {canManage} />
             <PublicLinkSharing kind={kind === 'project' ? 'project' : 'document'} {itemId} {drawing} />
         {/if}
     </div>

@@ -73,6 +73,7 @@
 
 	let isViewer = $derived(role === 'viewer');
 	let canEdit = $derived(role === 'owner' || role === 'editor');
+	let isOwner = $derived(role === 'owner');
 	let directEditing = $derived(canEdit && !$suggestingModeStore);
 	const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 	let imageLibrary = $derived(projectImageLibrary(projectId, onFilesChanged));
@@ -81,7 +82,7 @@
 	let activeFileKind = $derived(activePath ? editorFileKind(activePath) : 'typst');
 	const plainFileLabels: Record<string, string> = { bibtex: 'Bibliography', yaml: 'YAML', toml: 'TOML', plain: 'Text' };
 	let isLatexProject = $derived(entrypoint.toLowerCase().endsWith('.tex'));
-	let canPublish = $derived(role === 'owner' && !isLatexProject);
+	let canPublish = $derived(isOwner && !isLatexProject);
 
 	async function uploadProjectImage(file: File) {
 		const form = new FormData();
@@ -168,7 +169,7 @@
 			exportAs: (format) => handleExport(format === 'source' ? 'typ' : format),
 			exportConverted: handlePandocExport,
 			print: handlePrint,
-			openShare: () => (showShareModal = true),
+			openShare: canEdit ? () => (showShareModal = true) : undefined,
 			openPresentation: isViewer ? undefined : () => (presentationLayout = 'audience'),
 			openSpeakerView: isViewer ? undefined : () => (presentationLayout = 'speaker'),
 			openPageSettings: directEditing && !isLatexFile ? () => (isPageSettingsOpen = true) : undefined,
@@ -178,7 +179,7 @@
 			openReplaceInFiles: onReplaceInFiles,
 			openGit: canEdit && $userStore ? () => (showGit = true) : undefined,
 			makeCopy: $userStore ? makeCopy : undefined,
-			rename: canEdit ? () => { renameName = projectName; showRenameModal = true; } : undefined,
+			rename: isOwner ? () => { renameName = projectName; showRenameModal = true; } : undefined,
 			downloadArchive: () => downloadProject(projectId),
 			openHistory: canEdit ? openHistory : undefined,
 			saveVersion: canEdit ? handleSaveVersion : undefined
@@ -261,7 +262,9 @@
 								{#if $userStore}
 									<button onclick={() => { activeMenu = null; makeCopy(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Make a Copy</button>
 								{/if}
-								<button onclick={() => { activeMenu = null; showShareModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Share</button>
+								{#if canEdit}
+									<button onclick={() => { activeMenu = null; showShareModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Share</button>
+								{/if}
 								{#if canEdit && $userStore}
 									<button onclick={() => { activeMenu = null; showGit = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="mdi:git" class="text-base" /> Git Sync</button>
 								{/if}
@@ -270,7 +273,9 @@
 									<button onclick={() => { activeMenu = null; handleSaveVersion(); }} disabled={saveStatus === 'saving'} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between">Save Version <span class="text-xs opacity-60">{shortcutText(currentKeybind('saveVersion'))}</span></button>
 									<button onclick={() => { activeMenu = null; openHistory(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="mdi:history" class="text-base" /> Version History</button>
 									<div class="h-px bg-[var(--theme-border)] my-1"></div>
-									<button onclick={() => { activeMenu = null; renameName = projectName; showRenameModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Rename</button>
+									{#if isOwner}
+										<button onclick={() => { activeMenu = null; renameName = projectName; showRenameModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Rename</button>
+									{/if}
 									{#if !isLatexFile}
 										<button onclick={() => { activeMenu = null; isPageSettingsOpen = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Page Settings</button>
 									{/if}
@@ -284,7 +289,7 @@
 									onExport={(format) => { activeMenu = null; handleExport(format === 'source' ? 'typ' : format); }}
 									onConvert={(format) => { activeMenu = null; handlePandocExport(format); }}
 								/>
-								{#if role === 'owner'}
+								{#if isOwner}
 									<div class="h-px bg-[var(--theme-border)] my-1"></div>
 									<button onclick={() => { activeMenu = null; showDeleteModal = true; }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10">Delete Project</button>
 								{/if}
@@ -337,7 +342,9 @@
 			{#if !isViewer}
 				<PresentMenu onpresent={(layout) => (presentationLayout = layout)} />
 			{/if}
-			<HeaderIconButton icon="mdi:share-variant-outline" label="Share" onclick={() => (showShareModal = true)} />
+			{#if canEdit}
+				<HeaderIconButton icon="mdi:share-variant-outline" label="Share" onclick={() => (showShareModal = true)} />
+			{/if}
 			{#if canPublish}
 				<HeaderIconButton icon="mdi:package-variant-closed" label="Publish as package" variant="primary" onclick={onPublish} />
 			{/if}
@@ -399,7 +406,7 @@
 {/if}
 
 {#if showGit}
-	<GitModal {projectId} isOwner={role === 'owner'} onchanged={onFilesChanged} onclose={() => (showGit = false)} />
+	<GitModal {projectId} {isOwner} onchanged={onFilesChanged} onclose={() => (showGit = false)} />
 {/if}
 
 {#if canEdit}

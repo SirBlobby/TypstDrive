@@ -7,7 +7,7 @@
     import ExportMenuItems from './ExportMenuItems.svelte';
     import type { ItemSelection } from '#lib/ts/drive/selection.svelte';
 
-    let { project, activeMenu, setActiveMenu, openInfo, openRename, deleteProject, duplicateProject = undefined, shareItem = undefined, readOnly = false, selection = undefined }: {
+    let { project, activeMenu, setActiveMenu, openInfo, openRename, deleteProject, duplicateProject = undefined, shareItem = undefined, readOnly = false, canShare = false, selection = undefined }: {
         project: any;
         activeMenu: string | null;
         setActiveMenu: (id: string | null) => void;
@@ -17,6 +17,7 @@
         duplicateProject?: (id: string) => void;
         shareItem?: (item: any, kind: 'project') => void;
         readOnly?: boolean;
+        canShare?: boolean;
         selection?: ItemSelection;
     } = $props();
 
@@ -85,14 +86,15 @@
                     Download ZIP
                 </button>
                 <ExportMenuItems kind="project" id={project.id} name={project.name} onstart={() => setActiveMenu(null)} />
+                {#if canShare && shareItem}
+                    <div class="h-px bg-[var(--color-line)] my-1"></div>
+                    <button onclick={(e) => { e.stopPropagation(); shareItem(project, 'project'); }} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
+                        <Icon icon="mdi:share-variant-outline" class="text-lg text-[var(--color-accent)]" />
+                        Share
+                    </button>
+                {/if}
                 {#if !readOnly}
                     <div class="h-px bg-[var(--color-line)] my-1"></div>
-                    {#if shareItem}
-                        <button onclick={(e) => { e.stopPropagation(); shareItem(project, 'project'); }} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
-                            <Icon icon="mdi:share-variant-outline" class="text-lg text-[var(--color-accent)]" />
-                            Share
-                        </button>
-                    {/if}
                     <button onclick={(e) => { e.stopPropagation(); openRename(project.id, project.name, 'project'); }} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
                         <Icon icon="mdi:pencil-outline" class="text-lg text-yellow-500" />
                         Rename

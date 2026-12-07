@@ -46,6 +46,7 @@
 	import { createFollowController } from '#lib/ts/collab/follow';
 	import { filePresenceStore } from '#lib/ts/collab/presence';
 	import { userStore } from '#lib/ts/account/auth';
+	import { useItemWorkspace } from '#lib/ts/account/workspace';
 	import { LivePreview } from '#lib/ts/preview/live/live-preview.svelte';
 	import { CODE_TEXT_MESSAGE, PreviewTyping, caretFollower, type PageGesture } from '#lib/ts/preview/live/preview-typing.svelte';
 	import { hiddenSourceClass, sourcePopupClass } from '#lib/ts/preview/live/hidden-source';
@@ -549,6 +550,7 @@
 				if (p && p.name) projectName = p.name;
 				if (p && p.entrypoint) entrypoint = p.entrypoint;
 				if (p && p.effective_role) role = p.effective_role;
+				useItemWorkspace(`/project/${projectId}`, p, $userStore?.id);
 				suggestingModeStore.set(role === 'suggester');
 			})
 			.then(loadFiles)

@@ -418,6 +418,14 @@
 
     let workspaceName = $derived($activeTeamStore?.name ?? 'Home');
     let canChangeWorkspace = $derived($activeTeamStore?.role !== 'viewer');
+    let ownDriveReadOnly = $derived(browsingSharedFolder || !canChangeWorkspace);
+
+    function canShareItem(item: { effective_role?: string | null }) {
+        const editingRoles = ['owner', 'editor'];
+        if (inSharedDrive) return editingRoles.includes(item.effective_role ?? '');
+        if (browsingSharedFolder) return editingRoles.includes(sharedFolderRole ?? '');
+        return canChangeWorkspace;
+    }
     let headerTitle = $derived(inStarred ? 'Starred' : inSharedDrive ? 'Shared with me' : (folderPath.at(-1)?.name ?? workspaceName));
 
     async function loadSharedDocs() {
@@ -650,6 +658,8 @@
                             openPreview={(file) => previewFileId = file.id}
                             onRename={openRename}
                             onDelete={(id, name, type) => openDelete(id, type, name)}
+                            onShare={shareItem}
+                            canShare={canShareItem}
                             onInfo={openInfo}
                         />
                     {:else}
@@ -658,6 +668,7 @@
                             projects={visibleSharedProjects}
                             documents={visibleSharedDocs}
                             readOnly
+                            canShare={canShareItem}
                             {dragOverFolderId}
                             setDragOverFolderId={(id) => dragOverFolderId = id}
                             {activeMenu}
@@ -693,7 +704,8 @@
                 {#if viewMode === 'list'}
                     <DriveListView
                         entries={listEntries}
-                        readOnly={browsingSharedFolder}
+                        readOnly={ownDriveReadOnly}
+                        canShare={canShareItem}
                         {dragOverFolderId}
                         setDragOverFolderId={(id) => dragOverFolderId = id}
                         {navigateToFolder}
@@ -703,7 +715,7 @@
                         onDelete={(id, name, type) => openDelete(id, type, name)}
                         onShare={shareItem}
                         onInfo={openInfo}
-                        onDuplicate={browsingSharedFolder ? undefined : duplicate}
+                        onDuplicate={ownDriveReadOnly ? undefined : duplicate}
                         onReplaced={replaceFileInList}
                         selectionFor={(entry) => selectionFor(entry.category, entry.item)}
                     />
@@ -713,7 +725,8 @@
                         projects={visibleProjects}
                         documents={visibleDocuments}
                         files={visibleFiles}
-                        readOnly={browsingSharedFolder}
+                        readOnly={ownDriveReadOnly}
+                        canShare={canShareItem}
                         {dragOverFolderId}
                         setDragOverFolderId={(id) => dragOverFolderId = id}
                         {activeMenu}

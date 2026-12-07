@@ -24,8 +24,16 @@ export interface TeamAccess {
     members: TeamMemberAccess[];
 }
 
+export interface ItemOwner {
+    user_id: string;
+    username: string;
+    email: string | null;
+}
+
 export interface ShareInfo {
     is_owner: boolean;
+    can_manage: boolean;
+    owner: ItemOwner | null;
     pending_transfer: OwnershipTransfer | null;
     team: TeamAccess | null;
 }

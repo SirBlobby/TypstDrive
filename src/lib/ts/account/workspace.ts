@@ -91,6 +91,21 @@ function requestPath(input: RequestInfo | URL): string | null {
     return url.origin === window.location.origin ? url.pathname : null;
 }
 
+type ItemWorkspace = { page: string; teamId: string };
+
+let itemWorkspace: ItemWorkspace | null = null;
+
+export function useItemWorkspace(page: string, item: { owner_id?: string; effective_role?: string } | null, userId: string | undefined) {
+    const ownedByTeam = !!item?.owner_id && !!userId && item.owner_id !== userId && item.effective_role === 'owner';
+    itemWorkspace = ownedByTeam ? { page, teamId: item!.owner_id! } : null;
+}
+
+function workspaceForPage(pathname: string): string | null {
+    if (SCOPED_PAGES.some((page) => pathname.startsWith(page))) return get(activeTeamStore)?.id ?? null;
+    if (itemWorkspace && (pathname === itemWorkspace.page || pathname.startsWith(`${itemWorkspace.page}/`))) return itemWorkspace.teamId;
+    return null;
+}
+
 let headerInstalled = false;
 
 export function installWorkspaceHeader() {
@@ -98,13 +113,12 @@ export function installWorkspaceHeader() {
     headerInstalled = true;
     const originalFetch = window.fetch.bind(window);
     window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-        const team = get(activeTeamStore);
         const path = requestPath(input);
-        const onScopedPage = SCOPED_PAGES.some((page) => window.location.pathname.startsWith(page));
-        if (!team || !path?.startsWith('/api/') || !onScopedPage) return originalFetch(input, init);
+        const teamId = workspaceForPage(window.location.pathname);
+        if (!teamId || !path?.startsWith('/api/')) return originalFetch(input, init);
 
         const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-        headers.set('X-Workspace', team.id);
+        headers.set('X-Workspace', teamId);
         return originalFetch(input, { ...init, headers });
     };
 }
