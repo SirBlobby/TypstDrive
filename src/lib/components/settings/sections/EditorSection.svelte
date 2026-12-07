@@ -102,6 +102,9 @@
         <SettingsRow label="Close brackets and quotes" description="Type the closing bracket or quote for you, and wrap selected text when you type one.">
             <ToggleSwitch label="Close brackets and quotes" checked={$editorSettingsStore.autoCloseBrackets} onchange={(checked) => updateEditorSettings({ autoCloseBrackets: checked })} />
         </SettingsRow>
+        <SettingsRow label="Slash commands" description="Open the command list when you type / at the start of a line or after a space, or over selected text.">
+            <ToggleSwitch label="Slash commands" checked={$editorSettingsStore.slashCommands} onchange={(checked) => updateEditorSettings({ slashCommands: checked })} />
+        </SettingsRow>
     </SettingsCard>
 
     <SettingsCard title="Tabs" description="How files open in projects.">
