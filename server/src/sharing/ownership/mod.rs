@@ -14,7 +14,8 @@ use crate::accounts::signed_in::ActingAccount;
 use crate::{
     desktop::devices::{notify_devices, DeviceEvent},
     sharing::ownership::moves::{item_size, transfer_item},
-    sharing::members::{owner_of, revalidate, ShareKind},
+    sharing::access,
+    sharing::members::{has_access, owner_of, revalidate, ShareKind},
     sharing::team_access::{can_manage_sharing, personal_owner, team_access_for, ItemOwner, TeamAccess},
     AppState,
 };
@@ -256,6 +257,10 @@ pub async fn share_info(
     ActingAccount(user_id): ActingAccount,
 ) -> Result<Json<ShareInfo>, ApiError> {
     let kind = parse_kind(&item_kind)?;
+    if !has_access(&state, kind, &item_id, &user_id).await? {
+        return Err(access::forbidden());
+    }
+
     let owner_id = owner_of(&state, kind, &item_id).await?;
     let is_owner = owner_id == user_id;
 
