@@ -1,7 +1,7 @@
 import { RangeSetBuilder, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 
-const skippedPatterns = [
+export const skippedPatterns = [
     /```[\s\S]*?```/g,
     /`[^`\n]*`/g,
     /\$[^$]*\$/g,

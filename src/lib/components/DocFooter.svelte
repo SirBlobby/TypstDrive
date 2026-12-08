@@ -3,10 +3,10 @@
     import { connectionStatus, hasUnsavedEdits, signedOutStore } from '../ts/collab/sync-status';
     import { keybindsStore } from '../ts/editor/keybinds/keybinds-store';
     import { editorSettingsStore } from '../ts/editor/settings';
-    import { shortcutText, editShortcuts } from '../ts/editor/keybinds/key-format';
-    import { keybindActions } from '../ts/editor/keybinds/keybind-actions';
+    import { editorShortcuts, projectShortcuts } from '../ts/editor/keybinds/shortcut-sections';
+    import WritingGoal from './editor/WritingGoal.svelte';
 
-    let { inProject = false }: { inProject?: boolean } = $props();
+    let { inProject = false, goalKey = '' }: { inProject?: boolean; goalKey?: string } = $props();
 
     let showStatsModal = $state(false);
     let showShortcuts = $state(false);
@@ -21,22 +21,9 @@
         return connected ? 'Document synced' : 'Connecting...';
     });
 
-    const projectShortcuts = [
-        { label: 'Search Everywhere', key: shortcutText('Mod-p') },
-        { label: 'Find in Files', key: shortcutText('Mod-Shift-f') },
-        { label: 'Replace in Files', key: shortcutText('Mod-Shift-h') }
-    ];
-
-    let editorShortcuts = $derived([
-        ...($editorSettingsStore.slashCommands ? [{ label: 'Slash commands', key: '/' }] : []),
-        { label: 'Undo', key: shortcutText(editShortcuts.undo) },
-        { label: 'Redo', key: shortcutText(editShortcuts.redo) },
-        ...keybindActions.map((action) => ({ label: action.label, key: shortcutText($keybindsStore[action.id]) }))
-    ]);
-
     let shortcutSections = $derived([
         ...(inProject ? [{ title: 'Project', shortcuts: projectShortcuts }] : []),
-        { title: 'Editor', shortcuts: editorShortcuts }
+        { title: 'Editor', shortcuts: editorShortcuts($keybindsStore, $editorSettingsStore.slashCommands) }
     ]);
 
     function closeOnEscape(event: KeyboardEvent) {
@@ -60,6 +47,10 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="opacity-70"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                 {$documentStatsStore.words} words
             </button>
+        {/if}
+
+        {#if $editorSettingsStore.writingGoals && goalKey}
+            <WritingGoal {goalKey} />
         {/if}
     </div>
 

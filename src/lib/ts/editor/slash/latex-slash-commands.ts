@@ -44,6 +44,7 @@ export const latexSlashCommands: SlashCommand[] = [
     },
     { id: 'figure', label: 'Figure', description: 'Image with a caption', icon: 'mdi:image-frame', group: 'Insert', keywords: ['image', 'includegraphics'], run: insert(figureSnippet('file.png')) },
     { id: 'table', label: 'Table', description: 'tabular environment, or type /table 3x4', icon: 'mdi:table', group: 'Insert', keywords: ['tabular', 'grid'], run: insert(buildLatexTable(3, 3, true) + '\n') },
+    { id: 'edit-table', label: 'Edit table', description: 'Edit the tabular at the cursor in a grid, or make a new one', icon: 'mdi:table-edit', group: 'Insert', keywords: ['tabular', 'grid', 'cells'], isAvailable: (context) => context.insertDialogs, run: () => insertDialogStore.set('table-editor') },
     { id: 'link', label: 'Link', description: 'Clickable web link', icon: 'mdi:link-variant', group: 'Insert', keywords: ['href', 'url'], run: wrap('\\href{https://}{', '}', 'text') },
     { id: 'footnote', label: 'Footnote', description: 'Note at the bottom of the page', icon: 'mdi:format-superscript', group: 'Insert', keywords: ['note'], run: wrap('\\footnote{', '}', 'Footnote text') },
     { id: 'citation', label: 'Citation', description: 'Cite a bibliography entry', icon: 'ph:quotes', group: 'Insert', keywords: ['cite'], run: wrap('\\cite{', '}', 'key') },

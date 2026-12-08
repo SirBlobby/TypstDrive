@@ -8,7 +8,8 @@ export type KeybindActionId =
     | 'replace'
     | 'addComment'
     | 'saveVersion'
-    | 'formatDocument';
+    | 'formatDocument'
+    | 'focusMode';
 
 export interface KeybindAction {
     id: KeybindActionId;
@@ -26,5 +27,6 @@ export const keybindActions: KeybindAction[] = [
     { id: 'replace', label: 'Find and replace', defaultKey: 'Mod-h' },
     { id: 'addComment', label: 'Comment on selection', defaultKey: 'Mod-Alt-m' },
     { id: 'saveVersion', label: 'Save version', defaultKey: 'Mod-s' },
-    { id: 'formatDocument', label: 'Format document', defaultKey: 'Shift-Alt-f' }
+    { id: 'formatDocument', label: 'Format document', defaultKey: 'Shift-Alt-f' },
+    { id: 'focusMode', label: 'Focus mode', defaultKey: 'Mod-Shift-Enter' }
 ];

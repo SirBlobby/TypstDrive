@@ -40,7 +40,9 @@ A theme changes colors only. Your server's name, logo and accent color stay as y
 Also saved in your browser:
 
 - **Font** and **font size** for the text you type, with a preview.
-- **Spell checker** and its language.
+- **Spell checker** and its language. If your server has a grammar checker, **Check grammar and style** underlines grammar, punctuation and style mistakes in blue. Hover over one to pick a fix or ignore it.
+- **Format on save** tidies Typst files each time you save a version.
+- **Writing goals and focus mode** adds a word goal per document to the footer and a focus mode that shows only your text.
 - **Line numbers**, and a **minimap** that shows the whole file on the right, in three sizes.
 - **Editing**: **word wrap**, the **indent size** used when you press ++tab++ (2 or 4 spaces), **close brackets and quotes**, which types the closing bracket or quote for you and wraps selected text, and **slash commands**. Turn slash commands off to type `/` without the [command list](editor.md#slash-commands) opening. **Keybind mode** selects other editor keybinds to mirror, such as Vim and Emacs.
 - **Tabs** in projects: turn **multiple tabs** off so opening a file replaces the current one, choose whether your tabs **reopen** when you come back to a project, and set the **most open tabs**. When you open one more, the oldest tab closes.

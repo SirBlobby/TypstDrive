@@ -9,7 +9,9 @@
 	import { redoEdit, undoEdit } from '#lib/ts/editor/undo';
 	import { editorViewStore, commentsSidebarOpen, outlineVisibleStore } from '../../ts/store';
 	import { suggestingModeStore } from '#lib/ts/review/suggestions';
-	import { formatDocument } from '#lib/ts/editor/format';
+	import { formatBeforeSave, formatDocument } from '#lib/ts/editor/format';
+	import { editorSettingsStore } from '#lib/ts/editor/settings';
+	import { focusModeStore } from '#lib/ts/editor/writing-goals';
 	import { currentKeybind } from '#lib/ts/editor/keybinds/keybinds-store';
 	import { editShortcuts, matchesKeybind, shortcutText } from '#lib/ts/editor/keybinds/key-format';
 	import { buildPageActions, registerPageActions } from '#lib/ts/editor/slash/page-actions';
@@ -199,6 +201,7 @@
 	async function handleSaveVersion() {
 		if (!canEdit || saveStatus === 'saving') return;
 		saveStatus = 'saving';
+		await formatBeforeSave($editorViewStore);
 		try {
 			const result = await saveProjectVersion(projectId);
 			saveStatus = result.created ? 'saved' : 'unchanged';
@@ -319,6 +322,9 @@
 						{#if activeMenu === 'view'}
 							<div class="absolute left-0 top-full mt-1 min-w-48 w-max bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100]">
 								<button onclick={() => { activeMenu = null; $outlineVisibleStore = !$outlineVisibleStore; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">Outline<Icon icon="mdi:check" class="text-sm {$outlineVisibleStore ? '' : 'invisible'}" /></button>
+								{#if $editorSettingsStore.writingGoals}
+									<button onclick={() => { activeMenu = null; focusModeStore.update((focused) => !focused); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">Focus mode <span class="text-xs opacity-60">{shortcutText(currentKeybind('focusMode'))}</span></button>
+								{/if}
 								<div class="h-px bg-[var(--theme-border)] my-1"></div>
 								{#each previewModeOptions as option (option.value)}
 									<button onclick={() => { activeMenu = null; choosePreviewMode(option.value); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">{option.label}<Icon icon="mdi:check" class="text-sm {!$previewWindowStore && $previewModeStore === option.value ? '' : 'invisible'}" /></button>
@@ -358,6 +364,7 @@
 				<PreviewModeMenu />
 			{/if}
 			<HeaderExportMenu
+				itemKey={`project:${projectId}`}
 				isLatex={isLatexProject}
 				sourceLabel={`Active .${isLatexFile ? 'tex' : 'typ'} file`}
 				onexport={(format) => handleExport(format === 'source' ? 'typ' : format)}

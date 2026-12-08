@@ -4,12 +4,12 @@ import { argumentsOf, calleeName, findCall, namedArgument, nodeText, removeArgum
 
 export type TableAction = 'add-row' | 'delete-row' | 'add-column' | 'delete-column';
 
-interface TableSection {
+export interface TableSection {
     wrapper: SyntaxNode | null;
     rows: SyntaxNode[][];
 }
 
-interface EditableTable {
+export interface EditableTable {
     columnCount: number;
     columns: SyntaxNode;
     sections: TableSection[];
@@ -39,7 +39,7 @@ function isSimpleCell(state: EditorState, node: SyntaxNode) {
     return node.name !== 'FuncCall' || !calleeName(state, node).startsWith('table.');
 }
 
-function readTable(state: EditorState, call: SyntaxNode): EditableTable | null {
+export function readTable(state: EditorState, call: SyntaxNode): EditableTable | null {
     const columns = namedArgument(state, call, 'columns')?.value;
     if (!columns || (columns.name !== 'Int' && columns.name !== 'Array')) return null;
     const columnCount = columns.name === 'Int' ? parseInt(nodeText(state, columns), 10) : argumentsFromArray(columns).length;

@@ -42,7 +42,8 @@
     import GitImportModal from '#lib/components/git/GitImportModal.svelte';
     import ZipImportModal from '#lib/components/drive/ZipImportModal.svelte';
     import { DriveSelection, entryKey, selectionKey } from '#lib/ts/drive/selection.svelte';
-    import { itemEndpoint, moveEntries } from '#lib/ts/drive/bulk';
+    import { isMovable, itemEndpoint, moveEntries } from '#lib/ts/drive/bulk';
+    import { announceDeleted, announceMoved, announceRenamed, canUndoDelete, movedItems } from '#lib/ts/drive/undo';
     import { importWithPandoc, uploadToDrive } from '#lib/ts/drive/uploads';
     import { deletionNotice, trashRetentionStore } from '#lib/ts/drive/trash';
     import { duplicateItem, type DuplicateKind } from '#lib/ts/drive/duplicates';
@@ -75,13 +76,14 @@
 
     function openDelete(id: string, type: 'document'|'folder'|'file'|'project', name: string) {
         deleteTarget = { id, type, name };
-        showDeleteModal = true;
         activeMenu = null;
+        if (canUndoDelete($trashRetentionStore)) confirmDelete();
+        else showDeleteModal = true;
     }
 
     async function confirmDelete() {
         if (!deleteTarget) return;
-        const { id, type } = deleteTarget;
+        const { id, type, name } = deleteTarget;
         
         const res = await fetch(itemEndpoint(type, id), { method: 'DELETE' });
         if (res.ok) {
@@ -89,6 +91,7 @@
             if (type === 'folder') folders = folders.filter(f => f.id !== id);
             if (type === 'file') files = files.filter(f => f.id !== id);
             if (type === 'project') projects = projects.filter(p => p.id !== id);
+            if (canUndoDelete($trashRetentionStore)) announceDeleted([{ category: type, id }], `'${name}'`, loadDocs);
         }
         showDeleteModal = false;
         deleteTarget = null;
@@ -346,6 +349,8 @@
 
     async function handleRename(newTitle: string) {
         if (!newTitle.trim() || !renameId) return;
+        const renamed = { category: renameType, id: renameId };
+        const previousName = renameTitle;
 
         const res = await fetch(itemEndpoint(renameType, renameId), {
             method: 'PATCH',
@@ -356,6 +361,7 @@
         if (res.ok) {
             showRenameModal = false;
             loadDocs();
+            if (previousName && previousName !== newTitle.trim()) announceRenamed(renamed, previousName, newTitle.trim(), loadDocs);
         }
     }
 
@@ -541,10 +547,12 @@
             const { type, id } = data;
 
             if (selection.count > 1 && selection.has(`${type}:${id}`)) {
+                const moved = movedItems(selectedEntries.filter(isMovable), currentFolderId);
                 const failed = await moveEntries(selectedEntries, targetFolderId);
                 selection.clear();
                 loadDocs();
                 if (failed > 0) alert(`${failed} ${failed === 1 ? 'item' : 'items'} could not be moved.`);
+                else announceMoved(moved, loadDocs);
                 return;
             }
             
@@ -567,6 +575,7 @@
             
             if (res.ok) {
                 loadDocs();
+                announceMoved([{ category: type, id, fromFolderId: currentFolderId }], loadDocs);
             }
         } catch (err) {
             console.error('Failed to move item', err);

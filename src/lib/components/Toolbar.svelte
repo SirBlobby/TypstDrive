@@ -33,7 +33,9 @@
 	import InsertDialogs from './editor/insert/InsertDialogs.svelte';
 	import { insertDialogStore, insertOptions } from '#lib/ts/editor/insert-dialog';
 	import { openFind, openReplace } from '#lib/ts/editor/insert';
-	import { formatDocument } from '#lib/ts/editor/format';
+	import { formatBeforeSave, formatDocument } from '#lib/ts/editor/format';
+	import { editorSettingsStore } from '#lib/ts/editor/settings';
+	import { focusModeStore } from '#lib/ts/editor/writing-goals';
 	import PromptModal from './PromptModal.svelte';
 	import ConfirmModal from './ConfirmModal.svelte';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
@@ -114,6 +116,7 @@
 	async function handleSaveVersion() {
 		if (!docId) return;
 		saveStatus = 'saving';
+		await formatBeforeSave($editorViewStore);
 		try {
 			const result = await saveVersion(docId);
 			saveStatus = result.created ? 'saved' : 'unchanged';
@@ -389,6 +392,9 @@
 							<div class="absolute left-0 top-full mt-1 min-w-48 w-max bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100]">
 								{#if role !== 'viewer'}
 									<button onclick={() => { activeMenu = null; $outlineVisibleStore = !$outlineVisibleStore; }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">Outline<Icon icon="mdi:check" class="text-sm {$outlineVisibleStore ? '' : 'invisible'}" /></button>
+									{#if $editorSettingsStore.writingGoals}
+										<button onclick={() => { activeMenu = null; focusModeStore.update((focused) => !focused); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">Focus mode <span class="text-xs opacity-60">{shortcutText(currentKeybind('focusMode'))}</span></button>
+									{/if}
 								{/if}
 								{#if !readOnly}
 									<button onclick={() => { activeMenu = null; goto(`/doc/${docId}/history`); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between">
@@ -430,7 +436,7 @@
 			{#if canComment}
 				<PreviewModeMenu />
 			{/if}
-			<HeaderExportMenu isLatex={isLatex} sourceLabel={`${sourceFileExtension.toUpperCase()} source`} onexport={handleExport} onprint={handlePrint} />
+			<HeaderExportMenu itemKey={docId ? `document:${docId}` : ''} isLatex={isLatex} sourceLabel={`${sourceFileExtension.toUpperCase()} source`} onexport={handleExport} onprint={handlePrint} />
 		</div>
 	</div>
 

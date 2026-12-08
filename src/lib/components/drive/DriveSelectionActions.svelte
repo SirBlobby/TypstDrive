@@ -7,6 +7,7 @@
     import type { DriveEntry } from '#lib/ts/drive/filters';
     import type { DriveSelection } from '#lib/ts/drive/selection.svelte';
     import { allStarred, deleteEntries, describeEntries, isMovable, isStarrable, moveEntries, starEntries } from '#lib/ts/drive/bulk';
+    import { announceDeleted, announceMoved, canUndoDelete, movedItems } from '#lib/ts/drive/undo';
 
     let { selection, entries, rootLabel, currentFolderId, onchanged }: {
         selection: DriveSelection;
@@ -22,25 +23,37 @@
 
     let hasFolders = $derived(entries.some((entry) => entry.category === 'folder'));
 
-    async function runBulk(action: () => Promise<number>, verb: string) {
+    async function runBulk(action: () => Promise<number>, verb: string): Promise<boolean> {
         busy = true;
         const failed = await action();
         busy = false;
         selection.clear();
         await onchanged();
         if (failed > 0) alert(`${failed} ${failed === 1 ? 'item' : 'items'} could not be ${verb}.`);
+        return failed === 0;
+    }
+
+    function requestDelete() {
+        if (canUndoDelete($trashRetentionStore)) confirmDelete();
+        else showDelete = true;
     }
 
     async function confirmDelete() {
         const selected = entries;
+        const label = describeEntries(selected);
         showDelete = false;
-        await runBulk(() => deleteEntries(selected), 'deleted');
+        const succeeded = await runBulk(() => deleteEntries(selected), 'deleted');
+        if (succeeded && canUndoDelete($trashRetentionStore)) {
+            announceDeleted(selected.map((entry) => ({ category: entry.category, id: entry.item.id })), label, onchanged);
+        }
     }
 
     async function moveTo(folderId: string | null) {
         const selected = entries;
+        const moved = movedItems(selected.filter(isMovable), currentFolderId);
         showMove = false;
-        await runBulk(() => moveEntries(selected, folderId), 'moved');
+        const succeeded = await runBulk(() => moveEntries(selected, folderId), 'moved');
+        if (succeeded) announceMoved(moved, onchanged);
     }
 
     async function toggleStar() {
@@ -59,7 +72,7 @@
         {busy}
         onMove={() => (showMove = true)}
         onStar={toggleStar}
-        onDelete={() => (showDelete = true)}
+        onDelete={requestDelete}
         onClear={() => selection.clear()}
     />
 {/if}

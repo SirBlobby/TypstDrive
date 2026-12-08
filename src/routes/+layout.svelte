@@ -12,6 +12,8 @@
 	import { applyCustomThemeStyles } from '#lib/ts/themes/styles';
 	import { brandingStore, loadBranding, faviconUrl, applyAccentColor } from '#lib/ts/themes/branding';
 	import BrandingCredit from '#lib/components/BrandingCredit.svelte';
+	import ShortcutsDialog from '#lib/components/ShortcutsDialog.svelte';
+	import Toasts from '#lib/components/Toasts.svelte';
 	import { reportPageLoad } from '#lib/ts/site/page-load';
 	import { retainPreviewCacheFor } from '#lib/ts/preview/cache';
 
@@ -92,6 +94,8 @@
 	{#if showCredit}
 		<BrandingCredit />
 	{/if}
+	<ShortcutsDialog />
+	<Toasts />
 {:else}
 	<div class="min-h-screen w-full flex items-center justify-center bg-[var(--color-surface-muted)]">
 		<div class="text-[var(--color-ink-muted)] font-medium animate-pulse">Loading {$brandingStore.site_name}...</div>

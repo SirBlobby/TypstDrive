@@ -9,6 +9,7 @@
 	import Preview from '#lib/components/Preview.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import DocFooter from '#lib/components/DocFooter.svelte';
+	import { focusModeStore } from '#lib/ts/editor/writing-goals';
 	import FileTree from '#lib/components/project/FileTree.svelte';
 	import AssetPreview from '#lib/components/project/AssetPreview.svelte';
 	import MarkdownPreview from '#lib/components/project/MarkdownPreview.svelte';
@@ -584,7 +585,8 @@
 	<title>{projectName} - {$brandingStore.site_name}</title>
 </svelte:head>
 
-<div class="flex flex-col h-screen relative">
+<div class="flex flex-col h-screen relative" class:focus-mode={$focusModeStore}>
+	<div data-focus-hidden class="contents">
 	<ProjectToolbar
 		{projectName}
 		{projectId}
@@ -598,16 +600,17 @@
 		onFindInFiles={() => openTextSearch(false)}
 		onReplaceInFiles={canEdit ? () => openTextSearch(true) : undefined}
 	/>
+	</div>
 
 	<main class="flex-1 flex overflow-hidden relative" style="--editor-grow: {$splitRatioStore}; --preview-grow: {1 - $splitRatioStore}">
 		{#if $fileTreeCollapsedStore}
-			<aside class="w-10 flex-shrink-0 hidden md:flex flex-col items-center py-2 bg-[var(--color-surface)] border-r border-[var(--color-line)]">
+			<aside data-focus-hidden class="w-10 flex-shrink-0 hidden md:flex flex-col items-center py-2 bg-[var(--color-surface)] border-r border-[var(--color-line)]">
 				<button onclick={() => fileTreeCollapsedStore.set(false)} title="Show files" aria-label="Show files" class="p-1.5 rounded hover:bg-[var(--color-surface-sunken)] text-[var(--color-ink-muted)]">
 					<Icon icon="mdi:file-tree-outline" class="text-lg" />
 				</button>
 			</aside>
 		{:else}
-			<aside class="w-56 flex-shrink-0 hidden md:flex flex-col h-full overflow-hidden">
+			<aside data-focus-hidden class="w-56 flex-shrink-0 hidden md:flex flex-col h-full overflow-hidden">
 				<div class="flex-1 min-h-0">
 					<FileTree
 						{files}
@@ -631,11 +634,13 @@
 		{/if}
 
 		{#if $outlineVisibleStore}
-			<OutlineSidebar text={activeEntry?.text ?? null} filePath={previewFile?.path ?? activePath} onJump={jumpInActiveFile} />
+			<div data-focus-hidden class="contents">
+				<OutlineSidebar text={activeEntry?.text ?? null} filePath={previewFile?.path ?? activePath} onJump={jumpInActiveFile} />
+			</div>
 		{/if}
 
 		{#if !readOnly || previewFile}
-			<div class={editorContainerClass}>
+			<div class={editorContainerClass} data-focus-editor>
 				{#if typingInPreview && typing.popup}
 					<SourcePopupHeader popup={typing.popup} onClose={() => typing.closePopup()} />
 				{/if}
@@ -657,11 +662,13 @@
 		{/if}
 
 		{#if !readOnly && showPreview && $layoutModeStore === 'split'}
-			<SplitDivider />
+			<div data-focus-hidden class="contents">
+				<SplitDivider />
+			</div>
 		{/if}
 
 		{#if showPreview}
-			<div class="{readOnly || $layoutModeStore === 'preview' ? 'flex-1' : 'w-full md:w-0 md:flex-[var(--preview-grow)_1_0%]'} min-w-0 relative bg-[var(--color-surface)] flex flex-col">
+			<div class="{readOnly || $layoutModeStore === 'preview' ? 'flex-1' : 'w-full md:w-0 md:flex-[var(--preview-grow)_1_0%]'} min-w-0 relative bg-[var(--color-surface)] flex flex-col" data-focus-hidden>
 				{#if markdownEntry}
 					{#key activeFileId}
 						<MarkdownPreview text={markdownEntry.text} path={activePath} resolveImage={markdownImageUrl} />
@@ -689,11 +696,13 @@
 		{/if}
 
 		{#if $commentsSidebarOpen}
-			<CommentsPanel canComment={!readOnly} canReview={canEdit} isOwner={role === 'owner'} onClose={() => ($commentsSidebarOpen = false)} />
+			<div data-focus-hidden class="contents">
+				<CommentsPanel canComment={!readOnly} canReview={canEdit} isOwner={role === 'owner'} onClose={() => ($commentsSidebarOpen = false)} />
+			</div>
 		{/if}
 	</main>
 
-	<DocFooter inProject />
+	<DocFooter inProject goalKey={readOnly ? '' : `project:${projectId}`} />
 </div>
 
 {#if ready && !readOnly}

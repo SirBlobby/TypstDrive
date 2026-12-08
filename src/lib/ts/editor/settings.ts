@@ -19,6 +19,9 @@ export interface EditorSettings {
     indentSize: number;
     autoCloseBrackets: boolean;
     slashCommands: boolean;
+    formatOnSave: boolean;
+    grammarCheck: boolean;
+    writingGoals: boolean;
     previewSync: boolean;
     typeInPreview: boolean;
     errorBar: ErrorBarMode;
@@ -75,6 +78,9 @@ export const defaultEditorSettings: EditorSettings = {
     indentSize: 2,
     autoCloseBrackets: true,
     slashCommands: true,
+    formatOnSave: false,
+    grammarCheck: false,
+    writingGoals: false,
     previewSync: true,
     typeInPreview: true,
     errorBar: 'compact',
