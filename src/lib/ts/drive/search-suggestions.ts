@@ -1,4 +1,4 @@
-import { isValidTokenValue, parseTokenDraft, type SearchToken } from './search';
+import { isValidTokenValue, parseTokenDraft, type DriveSearch, type SearchToken } from './search';
 import { get } from 'svelte/store';
 import { searchFilters } from './search-filters';
 import { tagsStore } from './tags';
@@ -6,6 +6,7 @@ import { tagsStore } from './tags';
 export type SuggestionAction =
     | { kind: 'draft'; text: string }
     | { kind: 'token'; token: SearchToken }
+    | { kind: 'restore'; search: DriveSearch }
     | { kind: 'hint' };
 
 export interface SearchSuggestion {

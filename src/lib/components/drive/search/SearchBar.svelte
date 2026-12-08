@@ -12,6 +12,7 @@
         type DriveSearch
     } from '#lib/ts/drive/search';
     import { searchSuggestions, type SearchSuggestion } from '#lib/ts/drive/search-suggestions';
+    import { recentSearchSuggestions, rememberSearch } from '#lib/ts/drive/search-history';
 
     let { search = $bindable() }: { search: DriveSearch } = $props();
 
@@ -19,7 +20,9 @@
     let focused = $state(false);
     let highlightedIndex = $state(0);
 
-    let suggestions = $derived(searchSuggestions(search.text));
+    let suggestions = $derived(
+        focused && !hasSearch(search) ? [...recentSearchSuggestions(), ...searchSuggestions('')] : searchSuggestions(search.text)
+    );
     let selectableSuggestions = $derived(suggestions.filter((suggestion) => suggestion.action.kind !== 'hint'));
     let showSuggestions = $derived(focused && suggestions.length > 0);
 
@@ -31,6 +34,7 @@
     function applySuggestion(suggestion: SearchSuggestion) {
         if (suggestion.action.kind === 'draft') search = { ...search, text: suggestion.action.text };
         if (suggestion.action.kind === 'token') search = withToken(search, suggestion.action.token);
+        if (suggestion.action.kind === 'restore') search = { text: suggestion.action.search.text, tokens: [...suggestion.action.search.tokens] };
         input?.focus();
     }
 
@@ -58,6 +62,7 @@
             applySuggestion(highlighted);
         } else if (event.key === 'Enter') {
             if (commitDraft(true)) event.preventDefault();
+            rememberSearch(search);
         } else if (event.key === ' ') {
             if (commitDraft(false)) event.preventDefault();
         } else if (event.key === 'Backspace' && search.text === '' && search.tokens.length > 0) {
@@ -91,7 +96,7 @@
                 bind:value={search.text}
                 onkeydown={handleKeydown}
                 onfocus={() => (focused = true)}
-                onblur={() => (focused = false)}
+                onblur={() => { focused = false; rememberSearch(search); }}
                 placeholder={search.tokens.length === 0 ? 'Search, or click to see every filter' : ''}
                 aria-label="Search drive"
                 aria-autocomplete="list"

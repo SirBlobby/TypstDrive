@@ -15,7 +15,7 @@ Typserif remembers your view, sort order and sidebar choice in your browser.
 
 ## Searching
 
-Type in the search bar to filter what you are looking at by name. Add filters to narrow it down further. Type a filter such as `type:pdf` and press ++space++ or ++enter++ to turn it into a chip. Click the search bar to see every filter, and use the arrow keys and ++enter++ to pick one.
+Type in the search bar to filter what you are looking at by name. Add filters to narrow it down further. Type a filter such as `type:pdf` and press ++space++ or ++enter++ to turn it into a chip. Click the search bar to see your last eight searches and every filter, and use the arrow keys and ++enter++ to pick one. Recent searches are kept in your browser.
 
 | Filter | Values | What it finds |
 |---|---|---|
