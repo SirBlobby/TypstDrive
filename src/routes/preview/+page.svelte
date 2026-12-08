@@ -5,7 +5,7 @@
 	import { documentZoomStore } from '#lib/ts/store';
 	import Preview from '#lib/components/Preview.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
-	import ZoomControl from '#lib/components/editor/ZoomControl.svelte';
+	import PreviewControls from '#lib/components/editor/PreviewControls.svelte';
 	import {
 		previewChannel,
 		type EditorMessage,
@@ -83,8 +83,8 @@
 			</p>
 		</div>
 	{:else}
-		<div class="absolute right-4 top-3 z-10">
-			<ZoomControl />
+		<div class="absolute right-4 top-3 z-10 rounded-lg bg-[var(--color-surface-muted)] p-1 shadow-md">
+			<PreviewControls />
 		</div>
 		<Preview {svgs} {jumpTo} onPageClick={handlePageClick} />
 		<ErrorBanner {errors} />

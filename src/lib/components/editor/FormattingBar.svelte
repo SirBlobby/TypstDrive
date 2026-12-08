@@ -5,7 +5,7 @@
 	import { fetchAvailableFonts, type FontGroup } from '#lib/ts/integrations/font-library';
 	import { activeLspSession } from '#lib/ts/editor/lsp/session.svelte';
 	import { replaceSelection, uploadDocumentFile } from '#lib/ts/editor/document-uploads';
-	import ZoomControl from './ZoomControl.svelte';
+	import EditorBar from './EditorBar.svelte';
 	import { currentHeadingLevel, insertQuote, openFind, openReplace, setHeadingLevel, wrapSelection } from '#lib/ts/editor/insert';
 	import { insertDialogStore, insertOptions } from '#lib/ts/editor/insert-dialog';
 	import { insertTypstSetting } from '#lib/ts/editor/typst-settings';
@@ -107,7 +107,7 @@
 
 <svelte:window onclick={() => (insertMenuPosition = null)} onkeyup={syncHeadingLevel} onmouseup={syncHeadingLevel} />
 
-<div class="flex items-center px-4 py-1.5 bg-[var(--color-surface-muted)] border-t border-[var(--color-line)] gap-4 overflow-x-auto no-scrollbar">
+<EditorBar>
 	{#if !readOnly}
 		<select
 			value={headingLevel}
@@ -170,7 +170,7 @@
 	<div class="w-px h-4 bg-[var(--color-line)]"></div>
 
 	<div class="flex items-center gap-2">
-		<label for="font-select" class="text-[11px] font-semibold uppercase tracking-wider opacity-60">Font</label>
+		<label for="font-select" class="hidden xl:inline text-[11px] font-semibold uppercase tracking-wider opacity-60">Font</label>
 		<select
 			id="font-select"
 			onchange={(event) => chooseFont(event.currentTarget.value)}
@@ -194,17 +194,14 @@
 		<div class="w-px h-4 bg-[var(--color-line)]"></div>
 		<button
 			onclick={onOpenPageSettings}
-			class="flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold bg-[var(--theme-bg)] text-[var(--theme-text)] border border-[var(--theme-border)] rounded shadow-sm transition-colors opacity-90 hover:opacity-100"
+			title="Page settings"
+			class="flex items-center gap-1.5 px-2 xl:px-3 py-1 text-[11px] font-semibold bg-[var(--theme-bg)] text-[var(--theme-text)] border border-[var(--theme-border)] rounded shadow-sm transition-colors opacity-90 hover:opacity-100"
 		>
 			<Icon icon="mdi:file-document-edit-outline" class="text-sm" />
-			Page Settings
+			<span class="hidden xl:inline">Page Settings</span>
 		</button>
 	{/if}
-
-	<div class="w-px h-4 bg-[var(--color-line)]"></div>
-
-	<ZoomControl />
-</div>
+</EditorBar>
 
 {#if insertMenuPosition}
 	<div class="fixed z-[100] w-44 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-bg)] py-1 shadow-xl" style="top: {insertMenuPosition.top}px; left: {insertMenuPosition.left}px;">

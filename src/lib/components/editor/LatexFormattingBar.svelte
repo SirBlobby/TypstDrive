@@ -17,7 +17,7 @@
 	import { withShortcut } from '#lib/ts/editor/keybinds/keybinds-store';
 	import ToolbarButton from './ToolbarButton.svelte';
 	import MathQuickAdd from './insert/MathQuickAdd.svelte';
-	import ZoomControl from './ZoomControl.svelte';
+	import EditorBar from './EditorBar.svelte';
 
 	let { readOnly, uploadImage, canComment = false, unsharedFileCount = 0, onOpenAssets = undefined }: {
 		readOnly: boolean;
@@ -86,7 +86,7 @@
 
 <svelte:window onclick={() => (insertMenuPosition = null)} onkeyup={syncSectionLevel} onmouseup={syncSectionLevel} />
 
-<div class="flex items-center px-4 py-1.5 bg-[var(--color-surface-muted)] border-t border-[var(--color-line)] gap-4 overflow-x-auto no-scrollbar">
+<EditorBar>
 	{#if !readOnly}
 		<select
 			value={sectionLevel}
@@ -145,11 +145,7 @@
 			<ToolbarButton icon="mdi:find-replace" title={withShortcut('Search and replace', 'replace')} onclick={() => $editorViewStore && openReplace($editorViewStore)} />
 		{/if}
 	</div>
-
-	<div class="w-px h-4 bg-[var(--color-line)]"></div>
-
-	<ZoomControl />
-</div>
+</EditorBar>
 
 {#if insertMenuPosition}
 	<div class="fixed z-[100] w-48 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-bg)] py-1 shadow-xl" style="top: {insertMenuPosition.top}px; left: {insertMenuPosition.left}px;">

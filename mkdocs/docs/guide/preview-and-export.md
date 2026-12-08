@@ -4,7 +4,8 @@
 
 The preview on the right shows every page of your document exactly as it will look when exported. The server compiles the document on every change and sends only the pages that changed, so the preview follows your typing almost at once. Everyone looking at the same document sees the same update, and a second tab shows the latest pages straight away.
 
-- Zoom in and out with the zoom buttons.
+- Zoom in and out with the **+** and **-** buttons. Click the zoom percentage for **Fit width**, **Fit page** and set sizes from 50% to 200%. Double-click it to go back to 100%.
+- The page number shows the page you are on. Use the arrows, or type a page number and press ++enter++, to go to another page.
 - Use the **View** button to show the editor and preview side by side, the editor only, or the preview only. See [View modes](editor.md#view-modes).
 - In a Typst file, click the preview to move the cursor to the text it came from, or click the text to scroll the preview there. See [View modes](editor.md#view-modes).
 - If there is a mistake in your document, the preview keeps showing the last version that worked, and the error bar tells you what to fix. Click it to go to the mistake. [Your settings](settings.md#editor) can show it with details or hide it.

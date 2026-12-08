@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import type * as Y from 'yjs';
-	import ZoomControl from '../editor/ZoomControl.svelte';
+	import EditorBar from '../editor/EditorBar.svelte';
 	import MathQuickAdd from '../editor/insert/MathQuickAdd.svelte';
 	import { insertDialogStore } from '#lib/ts/editor/insert-dialog';
 	import { setRuleArgument } from '#lib/ts/editor/page-settings';
@@ -76,7 +76,7 @@
 	}
 </script>
 
-<div class="flex items-center px-4 py-1.5 bg-[var(--color-surface-muted)] border-t border-[var(--color-line)] gap-4 overflow-x-auto no-scrollbar">
+<EditorBar>
 	<div class="flex items-center gap-1">
 		<button onclick={() => applyFormat('*', '*', 'bold')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Bold"><Icon icon="mdi:format-bold" class="text-lg" /></button>
 		<button onclick={() => applyFormat('_', '_', 'italic')} class="p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors" title="Italic"><Icon icon="mdi:format-italic" class="text-lg" /></button>
@@ -101,7 +101,7 @@
 	<div class="w-px h-4 bg-[var(--color-line)]"></div>
 
 	<div class="flex items-center gap-2">
-		<label for="project-font-select" class="text-[11px] font-semibold uppercase tracking-wider opacity-60">Font</label>
+		<label for="project-font-select" class="hidden xl:inline text-[11px] font-semibold uppercase tracking-wider opacity-60">Font</label>
 		<select id="project-font-select" onchange={(e) => setFont(e.currentTarget.value)} class="bg-[var(--theme-bg)] text-[var(--theme-text)] border border-[var(--theme-border)] text-xs rounded shadow-sm block py-1 pl-2 pr-6 appearance-none cursor-pointer">
 			<option value="New Computer Modern">Default (New CM)</option>
 			<option value="Libertinus Serif">Libertinus Serif</option>
@@ -117,16 +117,11 @@
 		</select>
 	</div>
 
-	<div class="w-px h-4 bg-[var(--color-line)]"></div>
-
 	{#if directEditing}
-		<button onclick={onOpenPageSettings} class="flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold bg-[var(--theme-bg)] text-[var(--theme-text)] border border-[var(--theme-border)] rounded shadow-sm transition-colors opacity-90 hover:opacity-100">
-			<Icon icon="mdi:file-document-edit-outline" class="text-sm" /> Page Settings
-		</button>
 		<div class="w-px h-4 bg-[var(--color-line)]"></div>
+		<button onclick={onOpenPageSettings} title="Page settings" class="flex items-center gap-1.5 px-2 xl:px-3 py-1 text-[11px] font-semibold bg-[var(--theme-bg)] text-[var(--theme-text)] border border-[var(--theme-border)] rounded shadow-sm transition-colors opacity-90 hover:opacity-100">
+			<Icon icon="mdi:file-document-edit-outline" class="text-sm" />
+			<span class="hidden xl:inline">Page Settings</span>
+		</button>
 	{/if}
-
-	<ZoomControl />
-
-	<div class="flex-grow"></div>
-</div>
+</EditorBar>

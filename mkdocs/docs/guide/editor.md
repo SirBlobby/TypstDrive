@@ -106,9 +106,9 @@ The formatting toolbar sits above the text:
 - **Document files**, the paperclip, lists the files this document uses.
 - **Comment**, **Find** and **Search and replace**.
 - **Font** picker and **Page settings** for paper size, margins, page numbers and more.
-- **Zoom** for the preview.
+- **Preview controls** on the right: the page you are on, with buttons and a box to go to another page, and zoom (see [The preview](preview-and-export.md#the-preview)).
 
-Hover over any button to see what it does and its keyboard shortcut.
+Hover over any button to see what it does and its keyboard shortcut. On a narrow screen, the formatting buttons scroll sideways (use the mouse wheel or swipe) while the preview controls stay in place, and the **Font** and **Page settings** labels shrink to icons.
 
 ## Function documentation
 

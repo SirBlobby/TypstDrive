@@ -2,7 +2,9 @@
 	import type { Diagnostic } from '#lib/ts/preview/typst-api';
 	import { documentZoomStore } from '../ts/store';
 	import { safeSvg } from '#lib/ts/preview/safe-svg';
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import { previewPagesStore, previewRequestStore, setZoom } from '#lib/ts/preview/preview-controls';
+	import { currentPage, fittingZoom, scrollToPage } from '#lib/ts/preview/preview-navigation';
 	import type { Caret, PagePoint, SelectionBox } from '#lib/ts/preview/typst-api';
 	import PageMarkOverlay from './preview/PageMarkOverlay.svelte';
 	import type { PageMark } from '#lib/ts/preview/live/page-marks.svelte';
@@ -114,6 +116,46 @@
 		return () => observer.disconnect();
 	});
 
+	let handledRequest = $previewRequestStore?.sequence ?? 0;
+	let pageCheckQueued = false;
+
+	function reportPages() {
+		pageCheckQueued = false;
+		if (!viewport) return;
+		previewPagesStore.set({ current: pages.length > 0 ? currentPage(viewport) : 0, total: pages.length });
+	}
+
+	function queuePageReport() {
+		if (pageCheckQueued) return;
+		pageCheckQueued = true;
+		requestAnimationFrame(reportPages);
+	}
+
+	$effect(() => {
+		void pages.length;
+		void $documentZoomStore;
+		queuePageReport();
+	});
+
+	$effect(() => {
+		const request = $previewRequestStore;
+		if (!request || request.sequence <= handledRequest || !viewport) return;
+		handledRequest = request.sequence;
+		untrack(() => {
+			if (request.kind === 'page') {
+				scrollToPage(viewport, request.page);
+				return;
+			}
+			const visiblePage = currentPage(viewport);
+			const zoom = fittingZoom(viewport, request.kind);
+			if (zoom === null) return;
+			setZoom(zoom);
+			if (request.kind === 'fit-page' && visiblePage > 0) setTimeout(() => scrollToPage(viewport, visiblePage), 250);
+		});
+	});
+
+	onDestroy(() => previewPagesStore.set({ current: 0, total: 0 }));
+
 	const DRAG_DISTANCE = 4;
 	let dragStart: { point: PagePoint; clientX: number; clientY: number } | null = null;
 	let dragged = false;
@@ -173,7 +215,7 @@
 
 <svelte:window onmousemove={drag} onmouseup={() => (dragStart = null)} />
 
-<div bind:this={viewport} class="relative h-full min-h-0 w-full overflow-auto bg-transparent py-8 px-4 flex flex-col items-center gap-8">
+<div bind:this={viewport} onscroll={queuePageReport} class="relative h-full min-h-0 w-full overflow-auto bg-transparent py-8 px-4 flex flex-col items-center gap-8">
 	<div class="flex flex-col items-center gap-8 transition-transform duration-200" style="transform: scale({$documentZoomStore / 100}); transform-origin: top center; {columnWidth}">
 		{#if pages.length > 0}
 			{#each pages as page, i (page.key)}

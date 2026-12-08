@@ -13,7 +13,7 @@
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
 	import { withShortcut } from '#lib/ts/editor/keybinds/keybinds-store';
 	import ToolbarButton from './ToolbarButton.svelte';
-	import ZoomControl from './ZoomControl.svelte';
+	import EditorBar from './EditorBar.svelte';
 
 	let { readOnly, canComment = false }: { readOnly: boolean; canComment?: boolean } = $props();
 
@@ -39,7 +39,7 @@
 
 <svelte:window onkeyup={syncHeading} onmouseup={syncHeading} />
 
-<div class="flex items-center px-4 py-1.5 bg-[var(--color-surface-muted)] border-t border-[var(--color-line)] gap-4 overflow-x-auto no-scrollbar">
+<EditorBar>
 	{#if !readOnly}
 		<select
 			value={headingLevel}
@@ -80,8 +80,4 @@
 			<ToolbarButton icon="mdi:find-replace" title={withShortcut('Search and replace', 'replace')} onclick={() => run(openReplace)} />
 		{/if}
 	</div>
-
-	<div class="w-px h-4 bg-[var(--color-line)]"></div>
-
-	<ZoomControl />
-</div>
+</EditorBar>
