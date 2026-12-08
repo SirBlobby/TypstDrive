@@ -20,6 +20,8 @@ RUN sed -i '/^\[package\]/,/^$/ s/^version = .*/version = "0.0.0"/' Cargo.toml \
 FROM rust:alpine AS backend-builder
 WORKDIR /app
 RUN apk add --no-cache musl-dev openssl-dev openssl-libs-static pkgconfig git lld
+RUN apk add --no-cache mimalloc2 && test -f /usr/lib/libmimalloc.so.2
+ENV LD_PRELOAD=/usr/lib/libmimalloc.so.2
 RUN git clone https://github.com/typst/typst.git typst \
     && git -C typst checkout bd5ebec285505889e8ff1d4f68804ab147a699f3
 COPY --from=manifests /m/ server/
