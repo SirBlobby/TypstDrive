@@ -10,6 +10,7 @@
     import AppearanceSection from '#lib/components/settings/sections/AppearanceSection.svelte';
     import EditorSection from '#lib/components/settings/sections/EditorSection.svelte';
     import FontsSection from '#lib/components/settings/sections/FontsSection.svelte';
+    import SnippetsSection from '#lib/components/settings/sections/SnippetsSection.svelte';
     import StorageSection from '#lib/components/settings/sections/StorageSection.svelte';
     import ApiKeysSection from '#lib/components/settings/sections/ApiKeysSection.svelte';
     import DevicesSection from '#lib/components/settings/sections/DevicesSection.svelte';
@@ -23,6 +24,7 @@
         { id: 'security', label: 'Security', icon: 'mdi:shield-lock-outline' },
         { id: 'appearance', label: 'Appearance', icon: 'mdi:palette-outline' },
         { id: 'editor', label: 'Editor', icon: 'mdi:code-braces' },
+        { id: 'snippets', label: 'Snippets', icon: 'mdi:text-box-plus-outline' },
         { id: 'fonts', label: 'Fonts', icon: 'mdi:format-font' },
         { id: 'storage', label: 'Storage', icon: 'mdi:harddisk' },
         { id: 'public-links', label: 'Public Links', icon: 'mdi:earth' },
@@ -75,6 +77,8 @@
                     <AppearanceSection />
                 {:else if activeSection === 'editor'}
                     <EditorSection />
+                {:else if activeSection === 'snippets'}
+                    <SnippetsSection />
                 {:else if activeSection === 'fonts'}
                     <FontsSection />
                 {:else if activeSection === 'storage'}

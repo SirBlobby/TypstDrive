@@ -15,5 +15,6 @@ pub mod organize;
 pub mod people;
 pub mod projects;
 pub mod review_target;
+pub mod snippets;
 pub mod stars;
 pub mod suggestions;

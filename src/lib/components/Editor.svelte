@@ -5,6 +5,7 @@
 	import { tooltipsInWorkArea } from '#lib/ts/editor/tooltip-space';
 	import { defaultKeymap, indentWithTab } from '@codemirror/commands';
 	import { autocompletion, snippetCompletion, type CompletionContext } from '@codemirror/autocomplete';
+	import { loadSnippets, snippetCompletions } from '#lib/ts/editor/snippets';
 	import { typst_lezer, typstTags } from 'codemirror-lang-typst/lezer';
 	import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 	import { text, provider } from '#lib/ts/collab/yjs-setup';
@@ -199,7 +200,9 @@
 		let languageExtension: Extension = dataFileLanguage(fileKind);
 		if (isTypst) languageExtension = [typstLanguage, typstBracketSettings(typstLanguage)];
 		if (isLatex) languageExtension = [latexEditorExtensions(), latexPackageLoader()];
-		const completionExtensions = isTypst ? [autocompletion({ override: [typstCompletions, lspCompletions] })] : [];
+		loadSnippets();
+		const completionSources = isTypst ? [snippetCompletions(fileKind), typstCompletions, lspCompletions] : [snippetCompletions(fileKind)];
+		const completionExtensions = [autocompletion({ override: completionSources })];
 		const slashExtensions = slash ? slashCommands({ fileKind, context: { ...slash, commentMarker } }) : [];
 
 		state = EditorState.create({

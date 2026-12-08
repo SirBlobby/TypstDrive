@@ -10,6 +10,7 @@ import { slashGroupOrder, type SlashCommand, type SlashContext } from './slash-c
 import { typstSlashCommands } from './typst-slash-commands';
 import { mathTemplateCommands, sizedDefaultCommands, sizedQueryCommands } from '../quick-add/quick-add-commands';
 import type { QuickAddLanguage } from '../quick-add/math-templates';
+import { insertSnippet, snippetsFor } from '../snippets';
 
 export interface RankedCommand {
     command: SlashCommand;
@@ -54,8 +55,20 @@ function quickAddLanguage(fileKind: EditorFileKind): QuickAddLanguage | null {
     return fileKind === 'typst' || fileKind === 'latex' ? fileKind : null;
 }
 
+function snippetCommands(fileKind: EditorFileKind): SlashCommand[] {
+    return snippetsFor(fileKind).map((entry) => ({
+        id: `snippet-${entry.id}`,
+        label: entry.name,
+        description: entry.owner_name ? `${entry.shortcut} from ${entry.owner_name}` : entry.shortcut,
+        icon: 'mdi:text-box-plus-outline',
+        group: 'Snippets',
+        keywords: [entry.shortcut],
+        run: (view) => insertSnippet(view, entry.body)
+    }));
+}
+
 function commandsFor(fileKind: EditorFileKind) {
-    const general = [...sharedCommands, ...get(pageActionsStore)];
+    const general = [...snippetCommands(fileKind), ...sharedCommands, ...get(pageActionsStore)];
     const language = quickAddLanguage(fileKind);
     if (!language) return general;
     const ownCommands = language === 'typst' ? typstSlashCommands : latexSlashCommands;

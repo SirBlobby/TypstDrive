@@ -58,6 +58,16 @@ Change the editor's keyboard shortcuts. Applies separately from the keybind mode
 
 Two actions sharing the same shortcut are marked in red. The restore button next to a shortcut puts back its default, and **Reset keybinds** restores them all. New shortcuts apply the next time you open a document.
 
+## Snippets
+
+Snippets are pieces of text you type often, such as a theorem box, a letter heading or a table you reuse.
+
+1. Choose **New snippet** and give it a name and a short **shortcut** such as `thm`.
+2. Write the text. Put `$1`, `$2` and so on where the cursor should stop: after inserting, press ++tab++ to move to the next one.
+3. Pick whether it is for Typst, LaTeX or all files, and whether it is only yours or belongs to one of your teams. Team snippets are shared with everyone in the team; members who are not viewers can change them.
+
+In the editor, type `/` and find the snippet under **Snippets**, or type its shortcut and pick it from the suggestions.
+
 ## Fonts
 
 Your own fonts. Add them by uploading font files or a ZIP, or from Google Fonts, and use them in all your documents and projects. See [Fonts and images](fonts-and-images.md#fonts).

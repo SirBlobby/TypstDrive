@@ -1,9 +1,9 @@
 import type { EditorView } from '@codemirror/view';
 import type { KeybindActionId } from '../keybinds/keybind-actions';
 
-export type SlashGroup = 'Text' | 'Lists' | 'Insert' | 'Math' | 'Layout' | 'Review' | 'View' | 'File' | 'Tools';
+export type SlashGroup = 'Snippets' | 'Text' | 'Lists' | 'Insert' | 'Math' | 'Layout' | 'Review' | 'View' | 'File' | 'Tools';
 
-export const slashGroupOrder: SlashGroup[] = ['Text', 'Lists', 'Insert', 'Math', 'Layout', 'Review', 'View', 'File', 'Tools'];
+export const slashGroupOrder: SlashGroup[] = ['Text', 'Lists', 'Insert', 'Snippets', 'Math', 'Layout', 'Review', 'View', 'File', 'Tools'];
 
 export interface SlashContext {
     insertDialogs: boolean;
