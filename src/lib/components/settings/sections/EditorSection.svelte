@@ -9,6 +9,7 @@
     import {
         defaultEditorSettings,
         editorSettingsStore,
+        keybindModeOptions,
         errorBarOptions,
         indentSizeOptions,
         MAX_FONT_SIZE,
@@ -16,6 +17,7 @@
         MIN_FONT_SIZE,
         spellCheckLanguages,
         updateEditorSettings,
+        type KeybindMode,
         type ErrorBarMode
     } from '#lib/ts/editor/settings';
     import { minimapSizeOptions, type MinimapSize } from '#lib/ts/editor/minimap/minimap-sizes';
@@ -101,6 +103,18 @@
         </SettingsRow>
         <SettingsRow label="Close brackets and quotes" description="Type the closing bracket or quote for you, and wrap selected text when you type one.">
             <ToggleSwitch label="Close brackets and quotes" checked={$editorSettingsStore.autoCloseBrackets} onchange={(checked) => updateEditorSettings({ autoCloseBrackets: checked })} />
+        </SettingsRow>
+        <SettingsRow label="Keybind mode" description="Special keybinding modes for advanced users.">
+            <select
+                id="keybind-mode"
+                value={$editorSettingsStore.keybindMode}
+                onchange={(event) => updateEditorSettings({ keybindMode: event.currentTarget.value as KeybindMode })}
+                class={inputClass}
+            >
+                {#each keybindModeOptions as option (option.value)}
+                    <option value={option.value}>{option.label}</option>
+                {/each}
+            </select>
         </SettingsRow>
     </SettingsCard>
 

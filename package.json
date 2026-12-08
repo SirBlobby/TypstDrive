@@ -54,6 +54,8 @@
 		"@excalidraw/excalidraw": "^0.18.0",
 		"@iconify/svelte": "^5.2.4",
 		"@lezer/highlight": "^1.2.5",
+		"@replit/codemirror-emacs": "^6.1.0",
+		"@replit/codemirror-vim": "^6.4.0",
 		"chart.js": "^4.6.2",
 		"codemirror": "^6.0.2",
 		"codemirror-lang-latex": "^0.6.2",
