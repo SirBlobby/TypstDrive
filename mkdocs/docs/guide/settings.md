@@ -82,6 +82,15 @@ How much space your documents and files use, and your limit if there is one.
 
 The **Trash** card shows how many items are in your trash and how long they are kept. **Open trash** goes to the [trash](drive.md#trash), and **Empty trash** deletes everything in it for good.
 
+## Backups
+
+- **Download ZIP** saves your whole drive at once: documents as `.typ` and `.tex` files, projects as folders, drawings as `.excalidraw` files and uploads as they are. In a team space it downloads the team's drive.
+- **New backup** sends a ZIP of your drive or a team's drive to another place every day or week, and keeps the last few, deleting older ones it made:
+    - **WebDAV**, such as a Nextcloud or ownCloud folder or a NAS. Use the folder's WebDAV address and an app password.
+    - **S3-compatible** storage, such as Amazon S3, Backblaze B2, Cloudflare R2 or MinIO, with an access key.
+- **Back up now** runs one straight away; the list shows when each backup last ran and whether it worked. Passwords and keys are stored encrypted.
+- Addresses on private networks are refused unless your administrator allows them with `REMOTE_URLS_ALLOW_PRIVATE`.
+
 ## Public links
 
 Every [public link](sharing.md#public-links) you own, with the document or project it serves, its formats and how often each was opened. Open, rename or remove links here. Create new ones and change formats from the **Share** dialog.

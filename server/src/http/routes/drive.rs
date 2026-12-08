@@ -24,6 +24,7 @@ pub fn routes() -> Router<AppState> {
         .route("/folders/{id}", delete(drive::folders::delete_folder).patch(drive::folders::update_folder))
         .route("/folders/{id}/color", patch(drive::folders::colors::set_folder_color))
         .route("/folders/{id}/download", get(drive::downloads::download_folder))
+        .route("/drive/download", get(drive::downloads::download_drive))
         .route("/fonts", get(drive::files::list_fonts))
         .route("/files", get(drive::files::list_files).post(drive::files::upload_file_global).layer(upload_limits::file_uploads()))
         .route("/files/{id}", delete(drive::files::delete_file).patch(drive::files::update_file))

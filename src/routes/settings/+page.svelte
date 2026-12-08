@@ -13,6 +13,7 @@
     import SnippetsSection from '#lib/components/settings/sections/SnippetsSection.svelte';
     import NotificationsSection from '#lib/components/settings/sections/NotificationsSection.svelte';
     import WebhooksSection from '#lib/components/settings/sections/WebhooksSection.svelte';
+    import BackupsSection from '#lib/components/settings/sections/BackupsSection.svelte';
     import StorageSection from '#lib/components/settings/sections/StorageSection.svelte';
     import ApiKeysSection from '#lib/components/settings/sections/ApiKeysSection.svelte';
     import DevicesSection from '#lib/components/settings/sections/DevicesSection.svelte';
@@ -30,6 +31,7 @@
         { id: 'snippets', label: 'Snippets', icon: 'mdi:text-box-plus-outline' },
         { id: 'fonts', label: 'Fonts', icon: 'mdi:format-font' },
         { id: 'storage', label: 'Storage', icon: 'mdi:harddisk' },
+        { id: 'backups', label: 'Backups', icon: 'mdi:cloud-upload-outline' },
         { id: 'public-links', label: 'Public Links', icon: 'mdi:earth' },
         { id: 'citations', label: 'Citations', icon: 'ph:quotes' },
         { id: 'git', label: 'Git', icon: 'mdi:git' },
@@ -81,6 +83,8 @@
                     <AppearanceSection />
                 {:else if activeSection === 'editor'}
                     <EditorSection />
+                {:else if activeSection === 'backups'}
+                    <BackupsSection />
                 {:else if activeSection === 'webhooks'}
                     <WebhooksSection />
                 {:else if activeSection === 'notifications'}

@@ -1,4 +1,5 @@
 mod accounts;
+mod backups;
 mod api;
 mod appearance;
 mod citations;
@@ -54,7 +55,7 @@ pub(super) const fn optional_reference(name: &'static str, parent: &'static str,
     Column { name, definition, copy: CopyRule::OptionalReference(parent) }
 }
 
-const TABLE_GROUPS: &[&[Table]] = &[accounts::TABLES, content::TABLES, project_versions::TABLES, sharing::TABLES, api::TABLES, citations::TABLES, appearance::TABLES, trash::TABLES, git::TABLES, fonts::TABLES, organize::TABLES, writing::TABLES, notifications::TABLES, webhooks::TABLES];
+const TABLE_GROUPS: &[&[Table]] = &[accounts::TABLES, content::TABLES, project_versions::TABLES, sharing::TABLES, api::TABLES, citations::TABLES, appearance::TABLES, trash::TABLES, git::TABLES, fonts::TABLES, organize::TABLES, writing::TABLES, notifications::TABLES, webhooks::TABLES, backups::TABLES];
 
 pub fn tables() -> impl Iterator<Item = &'static Table> {
     TABLE_GROUPS.iter().flat_map(|group| group.iter())

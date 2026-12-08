@@ -142,7 +142,7 @@ async fn folder_entries(state: &AppState, root_id: &str, root_name: &str, owner_
         let mut names = NameAllocator::default();
 
         let subfolders = sqlx::query_as::<_, (String, String)>(
-            sql("SELECT id, name FROM folders WHERE parent_id = $1 AND owner_id = $2 AND deleted_at IS NULL ORDER BY name ASC")
+            sql("SELECT id, name FROM folders WHERE COALESCE(parent_id, '') = $1 AND owner_id = $2 AND deleted_at IS NULL ORDER BY name ASC")
         )
         .bind(&folder_id)
         .bind(owner_id)
@@ -155,7 +155,7 @@ async fn folder_entries(state: &AppState, root_id: &str, root_name: &str, owner_
         }
 
         let documents = sqlx::query_as::<_, (String, Option<Vec<u8>>, Option<String>)>(
-            sql("SELECT title, content, language FROM documents WHERE folder_id = $1 AND owner_id = $2 AND deleted_at IS NULL ORDER BY title ASC")
+            sql("SELECT title, content, language FROM documents WHERE COALESCE(folder_id, '') = $1 AND owner_id = $2 AND deleted_at IS NULL ORDER BY title ASC")
         )
         .bind(&folder_id)
         .bind(owner_id)
@@ -174,7 +174,7 @@ async fn folder_entries(state: &AppState, root_id: &str, root_name: &str, owner_
         }
 
         let files = sqlx::query_as::<_, (String, Vec<u8>, Option<String>)>(
-            sql("SELECT name, data, storage_key FROM files WHERE folder_id = $1 AND owner_id = $2 AND deleted_at IS NULL ORDER BY name ASC")
+            sql("SELECT name, data, storage_key FROM files WHERE COALESCE(folder_id, '') = $1 AND owner_id = $2 AND deleted_at IS NULL ORDER BY name ASC")
         )
         .bind(&folder_id)
         .bind(owner_id)
@@ -187,7 +187,7 @@ async fn folder_entries(state: &AppState, root_id: &str, root_name: &str, owner_
         }
 
         let projects = sqlx::query_as::<_, Project>(
-            sql("SELECT id, owner_id, folder_id, name, entrypoint, thumbnail_svg, public_role, created_at, updated_at FROM projects WHERE folder_id = $1 AND owner_id = $2 AND deleted_at IS NULL ORDER BY name ASC")
+            sql("SELECT id, owner_id, folder_id, name, entrypoint, thumbnail_svg, public_role, created_at, updated_at FROM projects WHERE COALESCE(folder_id, '') = $1 AND owner_id = $2 AND deleted_at IS NULL ORDER BY name ASC")
         )
         .bind(&folder_id)
         .bind(owner_id)
@@ -272,6 +272,17 @@ pub async fn download_folder(
     let reader = if owner_id == user_id { ProjectReader::Owner } else { ProjectReader::Collaborator(Some(user_id.as_str())) };
     let entries = folder_entries(&state, &id, &folder_name, &owner_id, reader).await?;
     zip_response(entries, &safe_segment(&folder_name, "folder")).await
+}
+
+pub async fn drive_archive(state: &AppState, owner_id: &str) -> Result<Vec<u8>, ApiError> {
+    let entries = folder_entries(state, "", "Drive", owner_id, ProjectReader::Owner).await?;
+    tokio::task::spawn_blocking(move || build_zip(entries)).await.map_err(internal_error)?.map_err(internal_error)
+}
+
+pub async fn download_drive(State(state): State<AppState>, crate::accounts::signed_in::ActingAccount(account_id): crate::accounts::signed_in::ActingAccount) -> Result<Response, ApiError> {
+    let entries = folder_entries(&state, "", "Drive", &account_id, ProjectReader::Owner).await?;
+    let date = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    zip_response(entries, &format!("Typserif drive {date}")).await
 }
 
 pub async fn download_project(

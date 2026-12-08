@@ -127,6 +127,7 @@ async fn main() {
     file_storage::maintenance::spawn(state.clone());
     trash::purge::spawn(state.clone());
     notifications::spawn_digests(state.clone());
+    integrations::backups::spawn_schedule(state.clone());
     sharing::live_sessions::spawn_rechecks(state.clone());
     metrics::start();
     api::usage_buffer::spawn(state.clone());
