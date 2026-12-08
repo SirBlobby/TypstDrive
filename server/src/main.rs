@@ -64,6 +64,11 @@ impl axum::extract::FromRef<AppState> for Key {
     }
 }
 
+#[allow(deprecated)]
+fn install_crypto_provider() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 #[tokio::main]
 async fn main() {
     tracing_subscriber::registry()
@@ -75,7 +80,7 @@ async fn main() {
         .init();
 
     tracing::info!("Starting Typserif Server");
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    install_crypto_provider();
 
     let db = db::init_db().await;
     git::forget_ssh_sessions();
