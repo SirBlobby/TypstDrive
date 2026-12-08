@@ -167,7 +167,7 @@ fn changes(library: &Value, incoming: &Value) -> Vec<FieldChange> {
         .filter_map(|(field, label)| {
             let new_text = field_text(incoming, field);
             let old_text = field_text(library, field);
-            (!new_text.is_empty() && new_text != old_text).then(|| FieldChange { field, label, library: old_text, incoming: new_text })
+            (!new_text.is_empty() && new_text != old_text).then_some(FieldChange { field, label, library: old_text, incoming: new_text })
         })
         .collect()
 }

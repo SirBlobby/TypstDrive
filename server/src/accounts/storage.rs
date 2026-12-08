@@ -186,7 +186,7 @@ pub async fn ensure_room(state: &AppState, owner_id: &str, additional_bytes: i64
 }
 
 fn validate_quota(quota: i64) -> Result<(), ApiError> {
-    if quota < 0 || quota > MAX_QUOTA_BYTES {
+    if !(0..=MAX_QUOTA_BYTES).contains(&quota) {
         return Err((StatusCode::BAD_REQUEST, "Quota must be between 0 and 1 PB".to_string()));
     }
     Ok(())

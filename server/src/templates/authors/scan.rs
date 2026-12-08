@@ -122,7 +122,7 @@ pub fn find_field(text: &str) -> Option<Field> {
             _ if index == 0 || !is_identifier_byte(bytes[index - 1]) => {
                 for name in FIELD_NAMES {
                     let name_end = index + name.len();
-                    let matches_name = bytes[index..].starts_with(name.as_bytes()) && bytes.get(name_end).map_or(true, |next| !is_identifier_byte(*next));
+                    let matches_name = bytes[index..].starts_with(name.as_bytes()) && bytes.get(name_end).is_none_or(|next| !is_identifier_byte(*next));
                     if !matches_name {
                         continue;
                     }

@@ -124,8 +124,10 @@ pub async fn load_defaults(state: &AppState) -> ApiLimits {
     defaults
 }
 
+type OverrideRow = (Option<i64>, Option<i64>, Option<i64>, Option<i64>);
+
 async fn load_overrides(state: &AppState, user_id: &str) -> ApiLimitOverrides {
-    let row: Option<(Option<i64>, Option<i64>, Option<i64>, Option<i64>)> = sqlx::query_as(
+    let row: Option<OverrideRow> = sqlx::query_as(
         sql("SELECT api_enabled, rate_limit, max_keys, daily_quota FROM user_api_limits WHERE user_id = $1")
     )
     .bind(user_id)

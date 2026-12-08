@@ -84,7 +84,7 @@ pub(crate) fn export_svg_pages(pages: &[&typst_layout::Page], options: &SvgOptio
                 scope.spawn(move || {
                     (worker..pages.len())
                         .step_by(threads)
-                        .map(|index| (index, typst_svg::svg(&pages[index], options)))
+                        .map(|index| (index, typst_svg::svg(pages[index], options)))
                         .collect::<Vec<_>>()
                 })
             })
@@ -326,7 +326,7 @@ impl TypstCompiler {
     pub fn export_pdf(
         &self,
         input: ProjectInput,
-    ) -> Result<Vec<u8>, Vec<(SourceDiagnostic, Option<std::ops::Range<usize>>)>> {
+    ) -> Result<Vec<u8>, CompileFailure> {
         let world = input.into_world(false);
         match typst::compile::<PagedDocument>(&world) {
             Warned {
@@ -361,7 +361,7 @@ impl TypstCompiler {
     pub fn export_png(
         &self,
         input: ProjectInput,
-    ) -> Result<Vec<u8>, Vec<(SourceDiagnostic, Option<std::ops::Range<usize>>)>> {
+    ) -> Result<Vec<u8>, CompileFailure> {
         let world = input.into_world(false);
         match typst::compile::<PagedDocument>(&world) {
             Warned {
@@ -396,7 +396,7 @@ impl TypstCompiler {
     pub fn export_html(
         &self,
         input: ProjectInput,
-    ) -> Result<String, Vec<(SourceDiagnostic, Option<std::ops::Range<usize>>)>> {
+    ) -> Result<String, CompileFailure> {
         let world = input.into_world(true);
         let document = match typst::compile::<HtmlDocument>(&world) {
             Warned {

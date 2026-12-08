@@ -27,7 +27,7 @@ impl AccountPolicy {
             return Ok(());
         }
         let domain = email.rsplit_once('@').map(|(_, domain)| domain.trim().to_lowercase()).unwrap_or_default();
-        if self.allowed_email_domains.iter().any(|allowed| *allowed == domain) {
+        if self.allowed_email_domains.contains(&domain) {
             Ok(())
         } else {
             Err((

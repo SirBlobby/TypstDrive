@@ -224,7 +224,7 @@ pub async fn items_for_render(state: &AppState, account_id: &str, collection_id:
     Ok(list(state, account_id)
         .await?
         .iter()
-        .filter(|item| collection_id.map_or(true, |collection| item.collections.iter().any(|id| id == collection)))
+        .filter(|item| collection_id.is_none_or(|collection| item.collections.iter().any(|id| id == collection)))
         .map(with_key)
         .collect())
 }

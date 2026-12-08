@@ -100,7 +100,7 @@ pub fn boxes_in_ranges(world: &MemoryWorld, document: &PagedDocument, path: &str
                 let Some(first_glyph) = selected.next() else {
                     continue;
                 };
-                let right = selected.last().unwrap_or(first_glyph).right;
+                let right = selected.next_back().unwrap_or(first_glyph).right;
                 let first = Point::new(first_glyph.left, position.y - text.size * BOX_ASCENT).transform(transform);
                 let second = Point::new(right, position.y + text.size * BOX_DESCENT).transform(transform);
                 box_count += 1;

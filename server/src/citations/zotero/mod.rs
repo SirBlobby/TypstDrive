@@ -168,7 +168,7 @@ pub async fn collections(library_id: &str, api_key: &str) -> Result<Vec<Collecti
             Some(Collection { key, name, parent_key })
         })
         .collect();
-    collections.sort_by(|first, second| first.name.to_lowercase().cmp(&second.name.to_lowercase()));
+    collections.sort_by_key(|collection| collection.name.to_lowercase());
     Ok(collections)
 }
 

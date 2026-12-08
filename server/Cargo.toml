@@ -55,3 +55,6 @@ object_store = { version = "0.12", features = ["aws"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 cookie = { version = "0.18.3", features = ["signed"] }
 lettre = { version = "0.11.24", default-features = false, features = ["builder", "hostname", "smtp-transport", "pool", "tokio1", "tokio1-rustls-tls"] }
+
+[lints.clippy]
+result_large_err = "allow"
