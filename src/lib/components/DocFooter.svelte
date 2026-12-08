@@ -2,6 +2,7 @@
     import { documentStatsStore } from '../ts/store';
     import { connectionStatus, hasUnsavedEdits, signedOutStore } from '../ts/collab/sync-status';
     import { keybindsStore } from '../ts/editor/keybinds/keybinds-store';
+    import { editorSettingsStore } from '../ts/editor/settings';
     import { shortcutText, editShortcuts } from '../ts/editor/keybinds/key-format';
     import { keybindActions } from '../ts/editor/keybinds/keybind-actions';
 
@@ -27,7 +28,7 @@
     ];
 
     let editorShortcuts = $derived([
-        { label: 'Slash commands', key: '/' },
+        ...($editorSettingsStore.slashCommands ? [{ label: 'Slash commands', key: '/' }] : []),
         { label: 'Undo', key: shortcutText(editShortcuts.undo) },
         { label: 'Redo', key: shortcutText(editShortcuts.redo) },
         ...keybindActions.map((action) => ({ label: action.label, key: shortcutText($keybindsStore[action.id]) }))
