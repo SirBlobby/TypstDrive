@@ -7,6 +7,8 @@
     import { latexImageFormat, type ImageCodeFormat, type ImageLibrary } from '#lib/ts/editor/image-library';
     import { buildTableCode, emptyGrid, findTableAt, type FoundTable, type TableGrid } from '#lib/ts/editor/table-grid';
     import TableEditorModal from './TableEditorModal.svelte';
+    import PromptModal from '#lib/components/PromptModal.svelte';
+    import { imageFileName } from '#lib/ts/drawing/image-copies';
     import { attachImagePaste } from '#lib/ts/editor/image-paste';
     import InsertImageModal from './InsertImageModal.svelte';
     import InsertTableModal from './InsertTableModal.svelte';
@@ -62,6 +64,24 @@
         tableGrid = foundTable?.grid ?? emptyGrid(tableSyntax);
     });
 
+    async function createDrawing(title: string) {
+        const name = title.trim();
+        if (!name) return;
+        const response = await fetch('/api/docs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: name, language: 'drawing' })
+        });
+        if (!response.ok) {
+            alert((await response.text()) || 'The drawing could not be made');
+            return;
+        }
+        const drawing = await response.json();
+        window.open(`/drawing/${drawing.id}`, '_blank', 'noopener');
+        const fileName = imageFileName(name, tableSyntax === 'latex' ? 'png' : 'svg');
+        insertAsBlock(imageFormat.build(fileName, imageFormat.defaultWidth));
+    }
+
     function saveTable(grid: TableGrid) {
         const view = $editorViewStore;
         const code = buildTableCode(grid, foundTable);
@@ -81,6 +101,16 @@
     <InsertTableModal onInsert={insertAsBlock} onClose={close} />
 {:else if $insertDialogStore === 'table-editor' && tableGrid}
     <TableEditorModal grid={tableGrid} editing={foundTable !== null} onSave={saveTable} onClose={close} />
+{:else if $insertDialogStore === 'new-drawing'}
+    <PromptModal
+        title="New drawing"
+        label="Drawing title"
+        icon="mdi:draw"
+        value="Figure"
+        confirmLabel="Create and insert"
+        onsubmit={createDrawing}
+        onclose={close}
+    />
 {:else if $insertDialogStore === 'document' && docId}
     <InsertDocumentModal currentDocId={docId} onInsert={insertAsBlock} onClose={close} />
 {:else if $insertDialogStore === 'symbol'}

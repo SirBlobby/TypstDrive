@@ -6,6 +6,14 @@ Sketch diagrams, figures and whiteboards with [Excalidraw](https://excalidraw.co
 
 In the drive, choose **New** and then **Drawing**. Drawings live in your drive like documents: put them in folders, star, share, move to the trash and restore them the same way. Click the title at the top to rename a drawing.
 
+### Templates
+
+**Create drawing** offers a few starting points: **Blank**, **Flowchart**, **Mind map** and **Timeline**. To reuse one of your own drawings, choose **Use as template for new drawings** in its menu. It is then listed under **Your templates** for everyone who can open it, and new drawings start as a copy of it.
+
+### Library
+
+Excalidraw's library panel keeps shapes you reuse. Your library is saved with your account, so it is the same on every device. Drawings in a team space use the team's library instead, shared with everyone in the team; members who are not viewers can add to it.
+
 ## Drawing together
 
 Everyone you share a drawing with as an editor can draw at the same moment. You see their changes as they happen, their pointers with their names, and what they have selected. Their pictures appear at the top, and hovering over one shows who it is. Viewers watch the drawing live but cannot change it.
@@ -22,7 +30,7 @@ Choose **Version history** in the drawing's menu. A version is saved when people
 
 Every drawing can be used as a picture, named after the drawing: the drawing **Math** is `Math.svg`. Spaces and characters such as `/` become `-`. Nothing extra appears in your drive; the picture is made from the latest version of the drawing each time the document compiles.
 
-The easiest way is **Insert → Image** in the editor, or `/image`: drawings are listed under **Drawings**. Or write it yourself:
+The easiest way is **Insert → Image** in the editor, or `/image`: drawings are listed under **Drawings**. To start a new figure while writing, choose **Insert → New drawing** or `/new drawing`: the drawing opens in a new tab and its picture is already in your document. Or write it yourself:
 
 ```typst
 #image("Math.svg", width: 80%)

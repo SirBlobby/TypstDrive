@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { builtInTemplates, parseTemplateParameter } from '#lib/ts/drawing/templates';
 	import { recordOpened } from '#lib/ts/drive/recent';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -58,7 +59,42 @@
 		showRename = false;
 	}
 
+	let templateApplied = false;
+	let isTemplate = $state(false);
+	const TEMPLATE_DELAY_MS = 300;
+
+	function applyRequestedTemplate() {
+		const choice = parseTemplateParameter(page.url.searchParams.get('template'));
+		if (templateApplied || !choice || !exporter || !session || !canEdit) return;
+		templateApplied = true;
+		const target = exporter;
+		session.onSynced(() =>
+			setTimeout(async () => {
+				if (target.isEmpty()) {
+					if (choice.kind === 'built-in') {
+						target.importShapes(builtInTemplates.find((template) => template.id === choice.id)?.shapes ?? []);
+					} else {
+						const response = await fetch(`/api/drawings/${encodeURIComponent(choice.id)}/scene`);
+						if (response.ok) target.importScene(await response.text());
+					}
+				}
+				goto(`/drawing/${documentId}`, { replaceState: true, noScroll: true, keepFocus: true });
+			}, TEMPLATE_DELAY_MS)
+		);
+	}
+
+	async function loadTemplateState() {
+		const response = await fetch(`/api/drawings/${documentId}/template`).catch(() => null);
+		if (response?.ok) isTemplate = await response.json();
+	}
+
+	async function toggleTemplate() {
+		const response = await fetch(`/api/drawings/${documentId}/template`, { method: isTemplate ? 'DELETE' : 'PUT' });
+		if (response.ok) isTemplate = !isTemplate;
+	}
+
 	function saveOnceWhenReady() {
+		applyRequestedTemplate();
 		if (savedOnOpen || !exporter || !session || !canEdit) return;
 		savedOnOpen = true;
 		session.onSynced(() => setTimeout(saveCopies, FIRST_SAVE_DELAY_MS));
@@ -104,6 +140,7 @@
 				role = doc.effective_role ?? 'viewer';
 				useItemWorkspace(`/drawing/${documentId}`, doc, $userStore?.id);
 				if (canEdit) drawing.onSynced(() => removeOldDriveCopies(drawing.meta));
+				if (canEdit) loadTemplateState();
 				saveOnceWhenReady();
 			})
 			.catch(() => {});
@@ -146,6 +183,7 @@
 						<button role="menuitem" onclick={() => { showMenu = false; showHistory = true; }} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon="mdi:history" /> Version history</button>
 						<button role="menuitem" onclick={(event) => { event.stopPropagation(); importInput?.click(); }} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon="mdi:file-import-outline" /> Add from .excalidraw file</button>
 						<button role="menuitem" onclick={(event) => { event.stopPropagation(); togglePng(); }} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon={pngEnabled ? 'mdi:checkbox-marked' : 'mdi:checkbox-blank-outline'} /> Also keep a PNG version (for LaTeX)</button>
+						<button role="menuitem" onclick={(event) => { event.stopPropagation(); toggleTemplate(); }} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon={isTemplate ? 'mdi:checkbox-marked' : 'mdi:checkbox-blank-outline'} /> Use as template for new drawings</button>
 					{/if}
 					<p class="border-t border-[var(--color-line)] px-3 py-2 text-xs text-[var(--color-ink-muted)]">Use it in a document: <code class="font-mono">#image("{imageFileName(title, 'svg')}")</code></p>
 				</div>
@@ -155,7 +193,7 @@
 	</header>
 	<main class="min-h-0 flex-1">
 		{#if session}
-			<ExcalidrawCanvas {session} {canEdit} dark={$darkModeStore} onReady={(ready) => { exporter = ready; saveOnceWhenReady(); }} />
+			<ExcalidrawCanvas {session} {documentId} {canEdit} dark={$darkModeStore} onReady={(ready) => { exporter = ready; saveOnceWhenReady(); }} />
 		{/if}
 	</main>
 	<DocFooter />

@@ -32,6 +32,8 @@
     import { loadTags, tagPickerStore, tagsByItem } from '#lib/ts/drive/tags';
     import TagPickerModal from '#lib/components/drive/tags/TagPickerModal.svelte';
     import RecentItems from '#lib/components/drive/RecentItems.svelte';
+    import NewDrawingModal from '#lib/components/drive/NewDrawingModal.svelte';
+    import { templateParameter, type TemplateChoice } from '#lib/ts/drawing/templates';
     import { saveFolderColor } from '#lib/ts/drive/folder-colors';
     import { activeTeamStore, refreshTeams } from '#lib/ts/account/workspace';
     import { teamIcon } from '#lib/ts/account/team-icons';
@@ -241,7 +243,7 @@
         }
     }
 
-    async function createDrawing(title: string) {
+    async function createDrawing(title: string, template: TemplateChoice | null = null) {
         if (!title.trim()) return;
         const res = await fetch('/api/docs', {
             method: 'POST',
@@ -254,7 +256,7 @@
         }
         const drawing = await res.json();
         showCreateDrawingModal = false;
-        goto(`/drawing/${drawing.id}`);
+        goto(template ? `/drawing/${drawing.id}?template=${encodeURIComponent(templateParameter(template))}` : `/drawing/${drawing.id}`);
     }
 
     function openCreateProjectModal() {
@@ -819,15 +821,7 @@
 {/if}
 
 {#if showCreateDrawingModal}
-    <PromptModal
-        title="Create drawing"
-        label="Drawing title"
-        icon="mdi:draw"
-        value="Untitled Drawing"
-        confirmLabel="Create"
-        onsubmit={createDrawing}
-        onclose={() => (showCreateDrawingModal = false)}
-    />
+    <NewDrawingModal onCreate={createDrawing} onClose={() => (showCreateDrawingModal = false)} />
 {/if}
 
 {#if showCreateProjectModal}

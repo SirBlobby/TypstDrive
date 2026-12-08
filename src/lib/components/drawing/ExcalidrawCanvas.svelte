@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import type { DrawingSession, DrawingFile } from '#lib/ts/drawing/session';
 	import type { SceneElement } from '#lib/ts/drawing/elements';
+	import type { ShapeSkeleton } from '#lib/ts/drawing/templates';
+	import { librarySaver, loadDrawingLibrary } from '#lib/ts/drawing/library';
 
 	export interface DrawingExporter {
 		svg(): Promise<string>;
@@ -9,10 +11,13 @@
 		sceneJson(): string;
 		importScene(text: string): void;
 		svgOfScene(text: string): Promise<string>;
+		importShapes(shapes: ShapeSkeleton[]): void;
+		isEmpty(): boolean;
 	}
 
-	let { session, canEdit, dark, onReady }: {
+	let { session, documentId, canEdit, dark, onReady }: {
 		session: DrawingSession;
+		documentId: string;
 		canEdit: boolean;
 		dark: boolean;
 		onReady: (exporter: DrawingExporter) => void;
@@ -65,12 +70,24 @@
 					const svg = await excalidraw.exportToSvg({ elements, appState: { exportBackground: true, viewBackgroundColor: '#ffffff' }, files: scene.files ?? {} } as any);
 					return svg.outerHTML;
 				},
+				importShapes(shapes: ShapeSkeleton[]) {
+					const elements = excalidraw.convertToExcalidrawElements(shapes as any, { regenerateIds: true });
+					api.updateScene({ elements: [...api.getSceneElementsIncludingDeleted(), ...elements], captureUpdate: excalidraw.CaptureUpdateAction?.IMMEDIATELY });
+					api.scrollToContent(undefined, { fitToContent: true });
+				},
+				isEmpty() {
+					return visible().length === 0;
+				},
 				importScene(text: string) {
 					const scene = JSON.parse(text) as { elements?: SceneElement[]; files?: Record<string, DrawingFile> };
 					api.addFiles(Object.values(scene.files ?? {}));
 					api.updateScene({ elements: [...api.getSceneElementsIncludingDeleted(), ...(scene.elements ?? [])], captureUpdate: excalidraw.CaptureUpdateAction?.IMMEDIATELY });
 				}
 			};
+
+			const library = await loadDrawingLibrary(documentId);
+			const saveLibrary = library ? librarySaver(library) : () => {};
+			if (disposed) return;
 
 			root = reactDom.createRoot(host);
 			render = () =>
@@ -95,7 +112,8 @@
 						onPointerUpdate: ({ pointer, button }: { pointer: { x: number; y: number }; button: 'up' | 'down' }) => {
 							session.pointerMoved(pointer, button, api?.getAppState().selectedElementIds ?? {});
 						},
-						initialData: initialScene,
+						initialData: initialScene.then((scene) => ({ ...scene, libraryItems: library?.items ?? [] })),
+						onLibraryChange: (items: readonly unknown[]) => saveLibrary(items),
 						isCollaborating: true,
 						viewModeEnabled: !canEdit,
 						theme: dark ? 'dark' : 'light',
