@@ -23,6 +23,10 @@
 - Write a quick note from anywhere with `Ctrl+Alt+N` (`Cmd+Option+N` on a Mac) or **Quick note** in the tray menu. Notes are saved in a **Quick notes** folder in your workspace and, when you are signed in, can be added to your cloud drive too. Turn the shortcut off in **Settings → System**.
 - Move between pages and zoom the preview with **Fit width**, **Fit page** or a set size from the zoom menu above it.
 - Use Vim or Emacs keys, and turn off the `/` command list, in **Settings → Editor**.
+- Paste an image into a Typst or LaTeX file: it is saved next to the file and inserted for you.
+- **Edit table** (in the insert menu or `/edit table`) opens the table at the cursor in a grid, as in the web editor.
+- Turn on **Word goals and focus mode**, **Format on save** and, when your server has a grammar checker, **Check grammar and style** in **Settings → Editor**.
+- When you are signed in: your snippets and your teams' snippets show in `/` and autocomplete, the bell in the top bar shows your notifications, and comments support `@` mentions, **Assign** and a **Mine** tab.
 - Keep working offline: downloaded cloud documents and projects are saved on your computer and sync when you are back online, merging changes made elsewhere.
 - Use the custom themes you made in Typserif, in **Settings → Appearance**.
 - Folder colors you choose in Typserif show in the app, and the other way around.
