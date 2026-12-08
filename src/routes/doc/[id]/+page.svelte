@@ -215,6 +215,8 @@
 		const docId = page.params.id;
 		if (!docId) return;
 		recordOpened('document', docId);
+		const linkedComment = page.url.searchParams.get('comment');
+		if (linkedComment) openThread(linkedComment);
 
 		startReviewSession({
 			scope: 'document',

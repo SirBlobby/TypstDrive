@@ -58,6 +58,10 @@ Change the editor's keyboard shortcuts. Applies separately from the keybind mode
 
 Two actions sharing the same shortcut are marked in red. The restore button next to a shortcut puts back its default, and **Reset keybinds** restores them all. New shortcuts apply the next time you open a document.
 
+## Notifications
+
+Choose which notifications also reach you by email: mentions, assigned comments, replies, comments on your items and items shared with you. Each can be sent right away, gathered in a daily summary, or not sent. The bell in the top bar always shows them. See [Notifications](collaboration.md#notifications).
+
 ## Snippets
 
 Snippets are pieces of text you type often, such as a theorem box, a letter heading or a table you reuse.

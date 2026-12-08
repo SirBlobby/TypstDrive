@@ -44,11 +44,15 @@ fn dark_style(brand: &EmailBrand) -> String {
     }
 }
 
-fn build(brand: &EmailBrand, email: Email) -> OutgoingMessage {
-    let colors = match brand.mode {
+fn colors_for(brand: &EmailBrand) -> Vec<(&'static str, String)> {
+    match brand.mode {
         EmailMode::Dark => brand.palettes.dark.values(),
         EmailMode::Auto | EmailMode::Light => brand.palettes.light.values(),
-    };
+    }
+}
+
+fn build(brand: &EmailBrand, email: Email) -> OutgoingMessage {
+    let colors = colors_for(brand);
     let mut values = email.values;
     values.push(("site_name", brand.site_name.clone()));
     if let Some((label, link)) = email.button {
@@ -192,6 +196,62 @@ pub fn ownership_offered(brand: &EmailBrand, username: &str, owner_name: &str, i
             ("kind", item.kind.to_string()),
             ("item", item.name.to_string()),
         ],
+    })
+}
+
+pub struct NotificationEmail {
+    pub subject: String,
+    pub summary: String,
+    pub preview: Option<String>,
+    pub link: Option<String>,
+}
+
+pub fn notification(brand: &EmailBrand, username: &str, email: &NotificationEmail) -> OutgoingMessage {
+    let colors = colors_for(brand);
+    let preview = email.preview.clone().unwrap_or_default();
+    let quote = if preview.is_empty() { String::new() } else { rendered(templates::QUOTE, &colors, &[("text", preview.clone())]) };
+    build(brand, Email {
+        template: &templates::NOTIFICATION,
+        subject: email.subject.clone(),
+        heading: "Notification",
+        preheader: email.summary.clone(),
+        button: email.link.as_deref().map(|link| ("Open", link)),
+        code: None,
+        values: vec![
+            ("username", username.to_string()),
+            ("summary", email.summary.clone()),
+            ("quote", quote),
+            ("quote_text", preview),
+        ],
+    })
+}
+
+pub fn digest(brand: &EmailBrand, username: &str, entries: &[NotificationEmail], link: Option<&str>) -> OutgoingMessage {
+    let colors = colors_for(brand);
+    let html_entries: String = entries
+        .iter()
+        .map(|entry| {
+            rendered(templates::DIGEST_ENTRY, &colors, &[
+                ("summary", entry.summary.clone()),
+                ("preview", entry.preview.clone().unwrap_or_default()),
+                ("entry_link", entry.link.clone().unwrap_or_default()),
+            ])
+        })
+        .collect();
+    let text_entries = entries
+        .iter()
+        .map(|entry| format!("- {}{}", entry.summary, entry.preview.as_deref().map(|preview| format!("\n  {preview}")).unwrap_or_default()))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let count = entries.len();
+    build(brand, Email {
+        template: &templates::DIGEST,
+        subject: format!("{count} new {} on {}", if count == 1 { "notification" } else { "notifications" }, brand.site_name),
+        heading: "Your summary",
+        preheader: entries.first().map(|entry| entry.summary.clone()).unwrap_or_default(),
+        button: link.map(|link| ("Open the drive", link)),
+        code: None,
+        values: vec![("username", username.to_string()), ("entries", html_entries), ("entries_text", text_entries)],
     })
 }
 

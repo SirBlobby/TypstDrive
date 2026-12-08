@@ -1,5 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
+    import NotificationsBell from '#lib/components/notifications/NotificationsBell.svelte';
     import { userStore, signOut } from '#lib/ts/account/auth';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import UserAvatar from '#lib/components/UserAvatar.svelte';
@@ -60,6 +61,7 @@
         <a href="https://typst.app/docs/" target="_blank" rel="noopener noreferrer" class="text-sm font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] transition-colors bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface-sunken)] px-2 py-1.5 rounded-md flex items-center gap-2" title="Typst Docs">
             <Icon icon="mdi:book-open-page-variant-outline" class="text-lg" />
         </a>
+        <NotificationsBell />
         <div class="h-5 w-px bg-[var(--color-line)]"></div>
 
         <div class="relative user-menu-container">

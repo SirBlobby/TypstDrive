@@ -16,7 +16,7 @@ type ApiError = (StatusCode, String);
 const MAX_COMMENT_LENGTH: usize = 10_000;
 const MAX_QUOTE_LENGTH: usize = 500;
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct CommentView {
     pub id: String,
     #[serde(flatten)]
@@ -31,6 +31,8 @@ pub struct CommentView {
     pub quoted_text: Option<String>,
     pub created_at: String,
     pub updated_at: Option<String>,
+    pub assigned_to: Option<String>,
+    pub assignee: Option<PersonSummary>,
 }
 
 #[derive(Deserialize)]
@@ -46,13 +48,14 @@ pub struct CreateCommentRequest {
 pub struct UpdateCommentRequest {
     pub content: Option<String>,
     pub resolved: Option<bool>,
+    pub assigned_to: Option<String>,
 }
 
-type CommentRow = (String, String, Option<String>, String, String, i64, Option<String>, Option<String>, Option<String>, String, Option<String>);
+type CommentRow = (String, String, Option<String>, String, String, i64, Option<String>, Option<String>, Option<String>, String, Option<String>, Option<String>);
 
 fn select_comments(kind: ReviewKind) -> String {
     format!(
-        "SELECT id, {}, parent_id, user_id, content, resolved, anchor_start, anchor_end, quoted_text, created_at, updated_at FROM {}",
+        "SELECT id, {}, parent_id, user_id, content, resolved, anchor_start, anchor_end, quoted_text, created_at, updated_at, assigned_to FROM {}",
         kind.target_column(),
         kind.comments_table()
     )
@@ -78,11 +81,13 @@ fn clean_content(content: &str) -> Result<String, ApiError> {
 }
 
 async fn to_views(state: &AppState, kind: ReviewKind, rows: Vec<CommentRow>) -> Vec<CommentView> {
-    let author_ids: Vec<String> = rows.iter().map(|row| row.3.clone()).collect();
+    let author_ids: Vec<String> = rows.iter().flat_map(|row| std::iter::once(row.3.clone()).chain(row.11.clone())).collect();
     let directory = load_people(state, &author_ids).await;
     rows.into_iter()
-        .map(|(id, target_id, parent_id, user_id, content, resolved, anchor_start, anchor_end, quoted_text, created_at, updated_at)| CommentView {
+        .map(|(id, target_id, parent_id, user_id, content, resolved, anchor_start, anchor_end, quoted_text, created_at, updated_at, assigned_to)| CommentView {
             author: directory.get(&user_id).cloned(),
+            assignee: assigned_to.as_ref().and_then(|assignee_id| directory.get(assignee_id).cloned()),
+            assigned_to,
             target: ReviewTarget::new(kind, target_id),
             id,
             parent_id,
@@ -196,7 +201,9 @@ pub async fn create_comment(state: &AppState, target: ReviewTarget, user_id: &st
         set_resolved(state, kind, root_id, false).await?;
     }
 
-    load_comment(state, kind, &comment_id).await
+    let created = load_comment(state, kind, &comment_id).await?;
+    crate::notifications::comments::comment_created(state, &created, user_id);
+    Ok(created)
 }
 
 pub async fn change_comment(state: &AppState, kind: ReviewKind, comment_id: &str, user_id: &str, payload: UpdateCommentRequest) -> Result<CommentView, ApiError> {
@@ -227,7 +234,35 @@ pub async fn change_comment(state: &AppState, kind: ReviewKind, comment_id: &str
         set_resolved(state, kind, comment_id, resolved).await?;
     }
 
+    if let Some(assignee) = payload.assigned_to {
+        assign(state, &comment, role, &assignee, user_id).await?;
+    }
+
     load_comment(state, kind, comment_id).await
+}
+
+async fn assign(state: &AppState, comment: &CommentView, role: AccessRole, assignee: &str, user_id: &str) -> Result<(), ApiError> {
+    if !role.can_comment() {
+        return Err(access::forbidden());
+    }
+    if comment.parent_id.is_some() {
+        return Err((StatusCode::BAD_REQUEST, "Assign the whole thread instead of a reply".to_string()));
+    }
+    let assignee = assignee.trim();
+    if !assignee.is_empty() && review_access(state, &comment.target, assignee).await.is_err() {
+        return Err((StatusCode::BAD_REQUEST, "That person cannot open this item".to_string()));
+    }
+    let kind = comment.target.kind();
+    sqlx::query(sql_owned(format!("UPDATE {} SET assigned_to = $1 WHERE id = $2", kind.comments_table())))
+        .bind(if assignee.is_empty() { None } else { Some(assignee) })
+        .bind(&comment.id)
+        .execute(&state.db)
+        .await
+        .map_err(internal_error)?;
+    if !assignee.is_empty() && comment.assigned_to.as_deref() != Some(assignee) {
+        crate::notifications::comments::comment_assigned(state, comment, assignee, user_id);
+    }
+    Ok(())
 }
 
 pub async fn remove_comment(state: &AppState, kind: ReviewKind, comment_id: &str, user_id: &str) -> Result<StatusCode, ApiError> {

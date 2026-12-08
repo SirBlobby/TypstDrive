@@ -1,0 +1,9 @@
+Hi {{username}},
+
+Here is what happened on {{site_name}} since your last summary.
+
+{{entries_text}}
+
+{{link}}
+
+Choose which emails you get in Settings, Notifications on {{site_name}}.

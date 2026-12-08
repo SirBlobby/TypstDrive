@@ -1,0 +1,9 @@
+Hi {{username}},
+
+{{summary}}
+
+{{quote_text}}
+
+{{link}}
+
+Choose which emails you get in Settings, Notifications on {{site_name}}.

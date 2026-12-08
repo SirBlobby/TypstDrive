@@ -5,6 +5,7 @@
     import { userStore } from '#lib/ts/account/auth';
     import { formatTimestamp } from '#lib/ts/drive/item-info';
     import type { CommentView } from '#lib/ts/review/comments';
+    import { messageParts } from '#lib/ts/review/mentions';
 
     interface ResolveAction {
         resolved: boolean;
@@ -77,7 +78,7 @@
                 <CommentComposer placeholder="Edit comment" submitLabel="Save" initialValue={comment.content} onSubmit={saveEdit} onCancel={() => (editing = false)} />
             </div>
         {:else}
-            <p class="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--color-ink)] {clampLines ? 'line-clamp-3' : ''}">{comment.content}</p>
+            <p class="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--color-ink)] {clampLines ? 'line-clamp-3' : ''}">{#each messageParts(comment.content) as part, index (index)}{#if part.kind === 'mention'}<span class="rounded px-1 font-medium {part.userId === $userStore?.id ? 'bg-[var(--color-accent)] text-white' : 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]'}">@{part.name}</span>{:else}{part.text}{/if}{/each}</p>
         {/if}
     </div>
 </div>

@@ -6,6 +6,8 @@
     import CommentThreadCard from './CommentThreadCard.svelte';
     import CommentComposer from './CommentComposer.svelte';
     import SuggestionsList from '#lib/components/suggestions/SuggestionsList.svelte';
+    import { userStore } from '#lib/ts/account/auth';
+    import { loadMentionablePeople } from '#lib/ts/review/mentions';
     import { activeSuggestionStore, suggestionsStore } from '#lib/ts/review/suggestions';
     import { refreshReview, reviewLoadStore } from '#lib/ts/review/session';
     import { editorViewStore } from '#lib/ts/store';
@@ -24,7 +26,7 @@
         type CommentView
     } from '#lib/ts/review/comments';
 
-    type PanelTab = 'open' | 'resolved' | 'suggestions';
+    type PanelTab = 'open' | 'mine' | 'resolved' | 'suggestions';
 
     let { canComment, canReview, isOwner, onClose }: {
         canComment: boolean;
@@ -58,10 +60,22 @@
     let pendingSuggestionCount = $derived($suggestionsStore.filter((suggestion) => suggestion.status === 'pending' && inScope(suggestion)).length);
     let tabs = $derived<{ value: PanelTab; label: string; count: number }[]>([
         { value: 'open', label: 'Open', count: openCount },
+        { value: 'mine', label: 'Assigned to me', count: assignedCount },
         { value: 'resolved', label: 'Resolved', count: 0 },
         { value: 'suggestions', label: 'Suggestions', count: pendingSuggestionCount }
     ]);
-    let visibleThreads = $derived(threads.filter((thread) => (filter === 'open' ? !thread.root.resolved : thread.root.resolved)));
+    let assignedCount = $derived(threads.filter((thread) => !thread.root.resolved && thread.root.assigned_to === $userStore?.id).length);
+    let visibleThreads = $derived(
+        threads.filter((thread) => {
+            if (filter === 'mine') return !thread.root.resolved && thread.root.assigned_to === $userStore?.id;
+            return filter === 'open' ? !thread.root.resolved : thread.root.resolved;
+        })
+    );
+
+    $effect(() => {
+        void target?.fileId;
+        loadMentionablePeople(target);
+    });
 
 
     async function revealInEditor(item: ReviewItem & { anchor_start: string | null; anchor_end: string | null }) {
@@ -113,7 +127,7 @@
         if (!activeId) return;
         untrack(() => {
             const activeThread = threads.find((thread) => thread.root.id === activeId);
-            if (activeThread) filter = activeThread.root.resolved ? 'resolved' : 'open';
+            if (activeThread && filter !== 'mine') filter = activeThread.root.resolved ? 'resolved' : 'open';
             activeSuggestionStore.set(null);
         });
     });
@@ -181,7 +195,7 @@
         {:else if visibleThreads.length === 0}
             <div class="flex h-full flex-col items-center justify-center gap-2 text-center text-[var(--color-ink-muted)]">
                 <Icon icon={filter === 'open' ? 'mdi:comment-outline' : 'mdi:check-all'} class="text-4xl opacity-50" />
-                <p class="text-sm">{filter === 'open' ? 'No open comments' : 'No resolved comments'}</p>
+                <p class="text-sm">{filter === 'open' ? 'No open comments' : filter === 'mine' ? 'Nothing is assigned to you' : 'No resolved comments'}</p>
                 {#if filter === 'open' && canComment}
                     <p class="max-w-[16rem] text-xs">Select text in the editor and press {shortcutText(currentKeybind('addComment')) || 'the comment shortcut'}, or right-click it, to comment on it.</p>
                 {/if}

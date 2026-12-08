@@ -11,6 +11,7 @@
     import EditorSection from '#lib/components/settings/sections/EditorSection.svelte';
     import FontsSection from '#lib/components/settings/sections/FontsSection.svelte';
     import SnippetsSection from '#lib/components/settings/sections/SnippetsSection.svelte';
+    import NotificationsSection from '#lib/components/settings/sections/NotificationsSection.svelte';
     import StorageSection from '#lib/components/settings/sections/StorageSection.svelte';
     import ApiKeysSection from '#lib/components/settings/sections/ApiKeysSection.svelte';
     import DevicesSection from '#lib/components/settings/sections/DevicesSection.svelte';
@@ -22,6 +23,7 @@
     const navItems = [
         { id: 'account', label: 'Account', icon: 'mdi:account-outline' },
         { id: 'security', label: 'Security', icon: 'mdi:shield-lock-outline' },
+        { id: 'notifications', label: 'Notifications', icon: 'mdi:bell-outline' },
         { id: 'appearance', label: 'Appearance', icon: 'mdi:palette-outline' },
         { id: 'editor', label: 'Editor', icon: 'mdi:code-braces' },
         { id: 'snippets', label: 'Snippets', icon: 'mdi:text-box-plus-outline' },
@@ -77,6 +79,8 @@
                     <AppearanceSection />
                 {:else if activeSection === 'editor'}
                     <EditorSection />
+                {:else if activeSection === 'notifications'}
+                    <NotificationsSection />
                 {:else if activeSection === 'snippets'}
                     <SnippetsSection />
                 {:else if activeSection === 'fonts'}

@@ -19,6 +19,8 @@ export interface CommentView {
     quoted_text: string | null;
     created_at: string;
     updated_at: string | null;
+    assigned_to: string | null;
+    assignee: PersonSummary | null;
 }
 
 export interface CommentThread {
@@ -67,7 +69,7 @@ export async function createComment(
     return created;
 }
 
-export async function updateComment(target: ReviewTarget, commentId: string, changes: { content?: string; resolved?: boolean }) {
+export async function updateComment(target: ReviewTarget, commentId: string, changes: { content?: string; resolved?: boolean; assigned_to?: string }) {
     const res = await fetch(itemUrl(target, 'comments', commentId), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },

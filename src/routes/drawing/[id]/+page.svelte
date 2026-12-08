@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import NotificationsBell from '#lib/components/notifications/NotificationsBell.svelte';
 	import { builtInTemplates, parseTemplateParameter } from '#lib/ts/drawing/templates';
 	import { recordOpened } from '#lib/ts/drive/recent';
 	import { beforeNavigate, goto } from '$app/navigation';
@@ -171,6 +172,7 @@
 			{#if renameError}<p class="text-xs text-[var(--color-danger)]">{renameError}</p>{/if}
 		</div>
 		<CollaboratorAvatars />
+		<NotificationsBell />
 		{#if canEdit}
 			<button onclick={() => (showShare = true)} class="rounded-md p-1.5 text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)]" title="Share" aria-label="Share"><Icon icon="mdi:share-variant-outline" class="text-lg" /></button>
 		{/if}

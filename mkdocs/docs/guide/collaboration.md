@@ -23,10 +23,18 @@ Select some text, then choose **Add comment** from the right-click menu, type `/
 - Commented text is highlighted. Hover over it to peek at the comment, or click it to open the conversation in the comments panel.
 - Reply to keep the conversation going, and **Resolve** it when you are done. Resolved comments move to the **Resolved** tab and can be reopened. Replying to a resolved comment reopens it too.
 - You can edit and delete your own comments. The owner can delete any comment.
+- Type `@` in a comment to mention someone who can open the item. They get a notification, and their name shows highlighted in the comment.
+- Open a thread and choose **Assign** to give it to someone who can open the item. They get a notification, and the thread shows who it is assigned to. **Assigned to me** in the panel lists the open threads assigned to you. Resolving the thread marks it done.
 
 Everyone who can open the document can read comments. Owners, editors and suggesters can write them.
 
 In a project, comments and suggestions belong to the file they were made on. The panel shows the open file by default. Choose **All files** to see every file's comments and suggestions, and click one to jump to its file.
+
+## Notifications
+
+The bell in the top bar shows when someone mentions you, assigns you a comment, replies in a thread you wrote in, comments on your document or project, or shares something with you. Click one to go straight to it. Unread notifications are highlighted; **Mark all as read** clears them.
+
+In **Settings, Notifications**, choose for each kind whether you also get an email right away, in a daily summary, or not at all. To stop all notifications from one document or project, choose **File, Mute notifications** in it.
 
 ## Suggesting changes
 

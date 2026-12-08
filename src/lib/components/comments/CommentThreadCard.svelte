@@ -4,6 +4,8 @@
     import CommentComposer from './CommentComposer.svelte';
     import { createComment, updateComment, type CommentThread, type CommentView } from '#lib/ts/review/comments';
     import { itemFileId, type ReviewTarget } from '#lib/ts/review/target';
+    import PersonAvatar from '#lib/components/people/PersonAvatar.svelte';
+    import { mentionablePeopleStore } from '#lib/ts/review/mentions';
 
     let { thread, target, fileLabel = '', expanded, canComment, isOwner, onToggle, onRequestDelete }: {
         thread: CommentThread;
@@ -18,6 +20,16 @@
 
     let cardElement = $state<HTMLElement | null>(null);
     let busy = $state(false);
+    let choosingAssignee = $state(false);
+
+    async function assign(userId: string) {
+        choosingAssignee = false;
+        try {
+            await updateComment(target, thread.root.id, { assigned_to: userId });
+        } catch (err) {
+            alert((err as Error).message);
+        }
+    }
 
     $effect(() => {
         if (expanded) cardElement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -78,6 +90,39 @@
             onEdit={(content) => edit(thread.root, content)}
             onDelete={() => onRequestDelete(thread.root)}
         />
+        {#if thread.root.assignee || (expanded && canComment)}
+            <div class="relative mt-2.5 flex flex-wrap items-center gap-1.5 pl-[2.625rem]" role="presentation" onclick={(event) => event.stopPropagation()} onkeydown={(event) => event.stopPropagation()}>
+                {#if thread.root.assignee}
+                    <span class="inline-flex items-center gap-1 rounded-full border border-[var(--color-line)] px-1.5 py-0.5 text-[11px] text-[var(--color-ink)]">
+                        <PersonAvatar person={thread.root.assignee} sizeClass="h-4 w-4" textClass="text-[8px]" />
+                        Assigned to {thread.root.assignee.name}
+                        {#if canComment}
+                            <button type="button" onclick={() => assign('')} title="Remove the assignment" aria-label="Remove the assignment" class="text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"><Icon icon="mdi:close" class="text-xs" /></button>
+                        {/if}
+                    </span>
+                {/if}
+                {#if expanded && canComment}
+                    <button type="button" onclick={() => (choosingAssignee = !choosingAssignee)} class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]">
+                        <Icon icon="mdi:account-arrow-right-outline" class="text-xs" />
+                        {thread.root.assignee ? 'Reassign' : 'Assign'}
+                    </button>
+                {/if}
+                {#if choosingAssignee}
+                    <ul class="absolute left-[2.625rem] top-full z-20 mt-1 max-h-56 w-56 overflow-y-auto rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] py-1 shadow-xl">
+                        {#each $mentionablePeopleStore as person (person.id)}
+                            <li>
+                                <button type="button" onclick={() => assign(person.id)} class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-[var(--color-surface-sunken)]">
+                                    <PersonAvatar {person} sizeClass="h-5 w-5" textClass="text-[9px]" />
+                                    <span class="truncate">{person.name}</span>
+                                </button>
+                            </li>
+                        {:else}
+                            <li class="px-3 py-1.5 text-xs text-[var(--color-ink-muted)]">Nobody else can open this yet.</li>
+                        {/each}
+                    </ul>
+                {/if}
+            </div>
+        {/if}
         {#if !expanded && thread.replies.length > 0}
             <div class="mt-2.5 pl-[2.625rem]">
                 <span class="inline-flex items-center gap-1 rounded-full bg-[var(--color-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-accent)]">

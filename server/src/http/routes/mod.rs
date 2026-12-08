@@ -10,6 +10,7 @@ mod drive;
 mod fonts;
 mod git;
 mod integrations;
+mod notifications;
 mod organize;
 mod live;
 mod packages;
@@ -36,6 +37,7 @@ fn api_routes() -> Router<AppState> {
         .merge(fonts::routes())
         .merge(git::routes())
         .merge(integrations::routes())
+        .merge(notifications::routes())
         .merge(organize::routes())
         .merge(packages::routes())
         .merge(sharing::routes())

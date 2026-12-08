@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { downloadProject } from '#lib/ts/drive/downloads';
+	import { isMuted, setMuted } from '#lib/ts/account/notifications';
+	import NotificationsBell from '#lib/components/notifications/NotificationsBell.svelte';
 	import { saveProjectVersion } from '#lib/ts/review/project-versions';
 	import { SAVE_STATUS_VISIBLE_MS, saveStatusIcons, saveStatusLabels, type SaveStatus } from '#lib/ts/review/save-status';
 	import { duplicateItem, duplicatePath } from '#lib/ts/drive/duplicates';
@@ -225,6 +227,25 @@
 
 	function handleUndo() { activeMenu = null; if ($editorViewStore) undoEdit($editorViewStore); }
 	function handleRedo() { activeMenu = null; if ($editorViewStore) redoEdit($editorViewStore); }
+
+	let muted = $state(false);
+
+	$effect(() => {
+		const itemId = projectId;
+		if (itemId) isMuted('project', itemId).then((value) => (muted = value));
+	});
+
+	async function toggleMuted() {
+		activeMenu = null;
+		const itemId = projectId;
+		if (!itemId) return;
+		try {
+			await setMuted('project', itemId, !muted);
+			muted = !muted;
+		} catch (error) {
+			alert((error as Error).message);
+		}
+	}
 </script>
 
 <svelte:window onclick={handleWindowClick} onkeydown={handleShortcut} />
@@ -275,6 +296,7 @@
 									<div class="h-px bg-[var(--theme-border)] my-1"></div>
 									<button onclick={() => { activeMenu = null; handleSaveVersion(); }} disabled={saveStatus === 'saving'} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between">Save Version <span class="text-xs opacity-60">{shortcutText(currentKeybind('saveVersion'))}</span></button>
 									<button onclick={() => { activeMenu = null; openHistory(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="mdi:history" class="text-base" /> Version History</button>
+									<button onclick={toggleMuted} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between gap-4 whitespace-nowrap">Mute notifications<Icon icon="mdi:check" class="text-sm {muted ? '' : 'invisible'}" /></button>
 									<div class="h-px bg-[var(--theme-border)] my-1"></div>
 									{#if isOwner}
 										<button onclick={() => { activeMenu = null; renameName = projectName; showRenameModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Rename</button>
@@ -342,6 +364,7 @@
 
 		<div class="flex items-center gap-1.5">
 			<CollaboratorAvatars />
+			<NotificationsBell />
 			<div class="mx-1 w-px h-5 bg-[var(--color-line)]"></div>
 			<HeaderTypstLinks />
 			<div class="mx-1 w-px h-5 bg-[var(--color-line)]"></div>

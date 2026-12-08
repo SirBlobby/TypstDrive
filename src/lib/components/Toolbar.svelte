@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { exportTypst, type ExportFormat } from '#lib/ts/preview/typst-api';
+	import { isMuted, setMuted } from '#lib/ts/account/notifications';
+	import NotificationsBell from '#lib/components/notifications/NotificationsBell.svelte';
 	import { downloadBlob, exportWithPandoc, printPdf } from '#lib/ts/preview/file-exports';
 	import { applyPageSettings, readPageSettings } from '#lib/ts/editor/page-settings';
 	import { text } from '#lib/ts/collab/yjs-setup';
@@ -252,6 +254,25 @@
 		activeMenu = null;
 		if ($editorViewStore) redoEdit($editorViewStore);
 	}
+
+	let muted = $state(false);
+
+	$effect(() => {
+		const itemId = docId;
+		if (itemId) isMuted('document', itemId).then((value) => (muted = value));
+	});
+
+	async function toggleMuted() {
+		activeMenu = null;
+		const itemId = docId;
+		if (!itemId) return;
+		try {
+			await setMuted('document', itemId, !muted);
+			muted = !muted;
+		} catch (error) {
+			alert((error as Error).message);
+		}
+	}
 </script>
 
 <svelte:window onclick={handleWindowClick} onkeydown={handleShortcut} />
@@ -300,6 +321,7 @@
 								{#if !readOnly}
 								<div class="h-px bg-[var(--theme-border)] my-1"></div>
 								<button onclick={() => { activeMenu = null; handleSaveVersion(); }} disabled={saveStatus === 'saving'} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between">Save Version <span class="text-xs opacity-60">{shortcutText(currentKeybind('saveVersion'))}</span></button>
+								<button onclick={toggleMuted} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between gap-4 whitespace-nowrap">Mute notifications<Icon icon="mdi:check" class="text-sm {muted ? '' : 'invisible'}" /></button>
 								<div class="h-px bg-[var(--theme-border)] my-1"></div>
 								{#if isOwner}
 								<button onclick={() => { activeMenu = null; openRename(); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)]">Rename</button>
@@ -418,6 +440,7 @@
 		<div class="flex items-center gap-1.5">
 			<CollaboratorAvatars />
 			<div class="mx-1 w-px h-5 bg-[var(--color-line)]"></div>
+			<NotificationsBell />
 			<HeaderTypstLinks />
 			<div class="mx-1 w-px h-5 bg-[var(--color-line)]"></div>
 			{#if !readOnly}

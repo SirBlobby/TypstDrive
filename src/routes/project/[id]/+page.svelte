@@ -317,6 +317,14 @@
 		}
 	});
 
+	function openLinkedComment() {
+		const fileId = page.url.searchParams.get('file');
+		const commentId = page.url.searchParams.get('comment');
+		const linkedFile = fileId ? files.find((file) => file.id === fileId) : null;
+		if (linkedFile) selectFile(linkedFile);
+		if (commentId) openThread(commentId);
+	}
+
 	function selectFile(file: ProjectFile) {
 		noteFileOpened(projectId, file.id);
 		if (file.kind === 'text') {
@@ -559,6 +567,7 @@
 			.then(loadFiles)
 			.then(() => {
 				ready = true;
+				openLinkedComment();
 			})
 			.catch((e) => console.error('Failed to load project', e));
 
