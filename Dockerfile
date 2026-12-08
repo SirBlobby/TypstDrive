@@ -10,15 +10,23 @@ RUN bun run build
 
 # Build Backend
 # Built for the target platform (under QEMU emulation for non-native arches).
+FROM alpine:3.22 AS manifests
+WORKDIR /m
+COPY server/Cargo.toml server/Cargo.lock ./
+RUN sed -i '/^\[package\]/,/^$/ s/^version = .*/version = "0.0.0"/' Cargo.toml \
+    && sed -i '/^name = "server"$/{n;s/^version = .*/version = "0.0.0"/}' Cargo.lock \
+    && sed -i '/^\[lints/,/^$/d' Cargo.toml
+
 FROM rust:alpine AS backend-builder
 WORKDIR /app
 RUN apk add --no-cache musl-dev openssl-dev openssl-libs-static pkgconfig git lld
 RUN git clone https://github.com/typst/typst.git typst \
     && git -C typst checkout bd5ebec285505889e8ff1d4f68804ab147a699f3
-COPY server/Cargo.* server/
+COPY --from=manifests /m/ server/
 COPY server/.cargo server/.cargo
 WORKDIR /app/server
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && cargo build --release && rm -rf src
+COPY server/Cargo.toml server/Cargo.lock ./
 COPY server/src src
 RUN touch src/main.rs && cargo build --release && cp target/release/server /app/server-binary
 
