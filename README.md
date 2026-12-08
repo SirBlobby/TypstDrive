@@ -37,12 +37,13 @@ Full documentation, including a user guide, self-hosting, administration and the
 - **Editor**: Syntax highlighting for Typst, LaTeX, BibTeX, YAML and TOML, autocompletion, inline errors, auto-closing brackets, a Format document shortcut for Typst and smart features from the tinymist language server.
 - **Formatting Toolbar**: Headings, bold, italic, code, quotes, math, lists, a font picker and page settings.
 - **LaTeX Documents**: Write LaTeX documents and projects with a LaTeX editor and toolbar, compiled on the server by [Tectonic](https://tectonic-typesetting.github.io/), which downloads the packages a document uses. Compiles run in a locked-down sandbox, packages a command needs are added to the preamble for you, and administrators can turn LaTeX off.
-- **Quick Insert**: Images, tables, other documents, symbols and emoji, with an image picker that searches your drive and uploads by button, drop or paste.
+- **Quick Insert**: Images, tables, other documents, symbols and emoji, with an image picker that searches your drive and uploads by button, drop or paste. Drawings can be made from the editor, from built-in or your own templates, with a library shared in your team.
 - **Slash Commands**: Type `/` for a searchable list of formatting, insert, export, view and review actions, or select text and press `/` to apply one to it.
 - **Learn Typst and LaTeX**: Step-by-step guides for both languages in the documentation, with the rendered result under every example.
 - **Find and Replace**, line comments and a spell checker that skips code and math.
 - **Customizable Keybinds**: Change the editor shortcuts and spot conflicts at a glance.
 - **Editor Settings**: Font, font size, line numbers, a minimap, word wrap, indent size, auto-closing brackets, Vim and Emacs keybinding support, editor tabs (on or off, reopened on return, with a limit), preview sync, typing in the preview and the error bar.
+- **Writing Helpers**: A table editor with a grid, personal and team snippets, pasting and dropping images straight into the editor, grammar checking with your own LanguageTool server, optional word goals and a focus mode, format on save, and a `?` shortcut list.
 
 ### Working Together
 
@@ -50,11 +51,16 @@ Full documentation, including a user guide, self-hosting, administration and the
 - **Comments**: Comment on text in documents and project files, reply, and resolve or reopen threads.
 - **Suggestions**: Type in suggesting mode to propose edits inline, shown live to others and in the preview, for owners and editors to accept or reject.
 - **Version History**: Automatic and manual versions of documents and of whole projects, a timeline of who edited, side-by-side changes for each file and one-click restore.
+- **Mentions and Notifications**: Type `@` to mention someone in a comment, assign comment threads, and get notified in the app and by email, right away or in a daily summary.
+- **Webhooks**: Send comments, mentions, shares and new items to Discord, Slack or any service.
 
 ### Organizing and Sharing
 
 - **Drive**: Folders with custom colors, sorting, grid and list views, stars, file previews, duplicating documents and projects, selecting several items to move, star or delete them together, and a trash that keeps deleted items for 30 days.
 - **Search**: A search bar with filters for type, extension, state, role, date and size, and `doc:` to search the text inside documents.
+- **Tags and Recent Items**: Personal colored tags on any item with a `tag:` search filter, and a row of the items you opened last.
+- **WebDAV and Backups**: Open your drive as a network drive with app passwords, download it all as a ZIP, or back it up every day or week to Nextcloud, WebDAV or S3-compatible storage.
+- **Imports**: Bring in Word and Google Docs files with their pictures, Notion exports and Overleaf projects.
 - **Projects**: Multi-file workspaces for books, theses and templates, with editor tabs you can drag, a file switcher, Find in Files, a document outline, live Markdown previews, image and PDF previews in the file list, drag and drop in the file tree, and import from and download as a ZIP.
 - **Git Sync**: Link a project to a folder in a GitHub, GitLab, Gitea, Forgejo or Codeberg repository, pull changes and push your own as commits, with GitHub and GitLab tokens saved once in your settings and stored encrypted. Only the document files are copied, so large repositories are fine.
 - **Templates**: Start a document or project from a template published on your server or any Typst Universe template, with search, type filters and previews, and fill in author names and affiliations from ORCID. Only the templates people use are downloaded.
@@ -77,11 +83,12 @@ Full documentation, including a user guide, self-hosting, administration and the
 
 ### Accounts and Administration
 
-- **Sign-In Options**: Passwords, one-time email codes, Google, GitHub and any OpenID Connect provider such as Keycloak, Authentik or Authelia.
+- **Sign-In Options**: Passwords, one-time email codes, LDAP and Active Directory, Google, GitHub and any OpenID Connect provider such as Keycloak, Authentik or Authelia, which also bridge SAML.
 - **Email**: Branded emails in a theme you choose, with a preview, for sign-in codes, password resets, team invitations, sharing and ownership offers.
 - **Account Security**: Email verification, password reset, active sessions, connected accounts and sign-in lockout.
 - **Themes**: Cerberus, Catppuccin, Arch Linux and Sandstone themes in light and dark mode, site themes added by admins, and personal themes made with color pickers or uploaded as YAML, plus text size and high contrast options.
-- **Branding**: Your own site name, logo, accent color, tagline and sign-in message.
+- **Branding**: Your own site name, light and dark logos, accent color, tagline and sign-in message.
+- **Virus Scanning**: Every upload can be checked by a ClamAV server before it is saved.
 - **Custom Homepage**: Replace the front page with your own HTML and CSS, filled in with `{{data.site.name}}` style templates, starting from a ready-made page with a live preview.
 - **Admin Tools**: Users, registration rules, sign-in methods, email testing, team limits, storage quotas, document and project version history, editor suggestion limits, live preview limits, ZIP import limits, email themes, package rules, public link rules, citation services, LaTeX support, Git sync, site themes, trash retention, API limits and an audit log.
 - **Performance Page**: Uptime, CPU, memory, disk and live-editing activity, with charts of page load, server response, Typst compile, LaTeX compile and live preview times.
