@@ -1,9 +1,15 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import SiteLogo from '#lib/components/SiteLogo.svelte';
-    import { brandingStore } from '#lib/ts/themes/branding';
+    import { brandingStore, uploadedLogoAt, type LogoVariant } from '#lib/ts/themes/branding';
     import { secondaryButtonClass } from '#lib/ts/ui/settings';
     const imageCropDialog = () => import('#lib/components/ImageCropDialog.svelte');
+
+    let { variant }: { variant: LogoVariant } = $props();
+
+    let logoEndpoint = $derived(variant === 'dark' ? '/api/admin/branding/logo?variant=dark' : '/api/admin/branding/logo');
+    let isUploaded = $derived(uploadedLogoAt($brandingStore, variant) !== null);
+    let resetLabel = $derived(variant === 'dark' ? 'Use light mode logo' : 'Use default logo');
 
     const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
     const LOGO_OUTPUT_SIZE = 256;
@@ -37,7 +43,7 @@
         try {
             const formData = new FormData();
             formData.append('logo', image, 'logo.png');
-            const res = await fetch('/api/admin/branding/logo', { method: 'PUT', body: formData });
+            const res = await fetch(logoEndpoint, { method: 'PUT', body: formData });
             if (!res.ok) throw new Error((await res.text()) || 'Failed to upload logo.');
             brandingStore.set(await res.json());
             closeCropper();
@@ -50,7 +56,7 @@
         busy = true;
         errorMsg = '';
         try {
-            const res = await fetch('/api/admin/branding/logo', { method: 'DELETE' });
+            const res = await fetch(logoEndpoint, { method: 'DELETE' });
             if (res.ok) brandingStore.set(await res.json());
             else errorMsg = (await res.text()) || 'Failed to remove logo.';
         } catch {
@@ -61,16 +67,18 @@
 </script>
 
 <div class="flex flex-wrap items-center justify-end gap-3">
-    <SiteLogo boxClass="h-12 w-12 rounded-lg" imageClass="h-8 w-8" />
+    <span class="rounded-xl p-1.5 {variant === 'dark' ? 'bg-neutral-900' : 'bg-white'}">
+        <SiteLogo {variant} boxClass="h-12 w-12 rounded-lg" imageClass="h-8 w-8" />
+    </span>
     <div class="flex flex-wrap items-center gap-2">
         <button type="button" onclick={() => fileInput.click()} disabled={busy} class={secondaryButtonClass}>
             <Icon icon="mdi:upload" class="text-base" />
             Upload logo
         </button>
-        {#if $brandingStore.logo_updated_at}
+        {#if isUploaded}
             <button type="button" onclick={removeLogo} disabled={busy} class={secondaryButtonClass}>
                 <Icon icon="mdi:restore" class="text-base" />
-                Use default logo
+                {resetLabel}
             </button>
         {/if}
     </div>

@@ -157,7 +157,8 @@ export const STARTER_HOMEPAGE = `<style>
 <nav class="ts-nav">
   <div class="ts-page">
     <a class="ts-brand" href="/">
-      <img src="{{data.site.logo_url}}" alt="">
+      <img class="ts-logo-light" src="{{data.site.logo_url}}" alt="">
+      <img class="ts-logo-dark" src="{{data.site.dark_logo_url}}" alt="">
       <span>{{data.site.name}}</span>
     </a>
     <a class="ts-button ts-button-ghost" href="https://sirblobby.github.io/Typserif/" target="_blank" rel="noopener" title="Documentation" aria-label="Documentation"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="ts-hide-small">Docs</span></a>
@@ -172,7 +173,8 @@ export const STARTER_HOMEPAGE = `<style>
     <div class="ts-page ts-split">
       <div>
         <div class="hero-brand">
-          <img src="{{data.site.logo_url}}" alt="">
+          <img class="ts-logo-light" src="{{data.site.logo_url}}" alt="">
+          <img class="ts-logo-dark" src="{{data.site.dark_logo_url}}" alt="">
           <strong>{{data.site.name}}</strong>
         </div>
         <h1>Write beautiful documents, <em>together</em></h1>

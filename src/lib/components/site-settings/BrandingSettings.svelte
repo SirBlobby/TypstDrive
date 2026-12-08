@@ -6,6 +6,7 @@
     import SettingsHeader from '#lib/components/settings/SettingsHeader.svelte';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
     import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
+    import ToggleSwitch from '#lib/components/settings/ToggleSwitch.svelte';
     import LogoUploader from './branding/LogoUploader.svelte';
 
     const FALLBACK_COLOR_PICKER_VALUE = '#1e66f5';
@@ -16,6 +17,8 @@
     let loadError = $state('');
     let saving = $state(false);
     let message = $state<{ kind: 'success' | 'error'; text: string } | null>(null);
+    let savingBackground = $state(false);
+    let backgroundError = $state('');
 
     let hasChanges = $derived(form !== null && saved !== null && JSON.stringify(form) !== JSON.stringify(saved));
     let matchesDefaults = $derived(form !== null && JSON.stringify(form) === JSON.stringify(toSettings(defaultBranding)));
@@ -61,6 +64,30 @@
         saving = false;
     }
 
+    async function changeLogoBackground(enabled: boolean) {
+        if (!saved) return;
+        savingBackground = true;
+        backgroundError = '';
+        try {
+            const res = await fetch('/api/admin/branding', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...saved, logo_background: enabled })
+            });
+            if (res.ok) {
+                const branding: Branding = await res.json();
+                brandingStore.set(branding);
+                saved = toSettings(branding);
+                if (form) form.logo_background = branding.logo_background;
+            } else {
+                backgroundError = (await res.text()) || 'Failed to save the logo background.';
+            }
+        } catch {
+            backgroundError = 'Network error.';
+        }
+        savingBackground = false;
+    }
+
     function discard() {
         if (saved) form = { ...saved };
         message = null;
@@ -93,9 +120,20 @@
             </p>
         {/if}
 
-        <SettingsCard title="Logo" description="Shown in the top bar, on sign-in pages and as the browser tab icon.">
-            <SettingsRow label="Logo image" description="PNG, JPEG, GIF or WebP. You can crop it to a square after choosing it.">
-                <LogoUploader />
+        <SettingsCard title="Logo" description="Shown in the top bar, on sign-in pages and as the browser tab icon. PNG, JPEG, GIF or WebP, cropped to a square after choosing it.">
+            <SettingsRow label="Light mode logo" description="Used in light mode, in emails and as the browser tab icon.">
+                <LogoUploader variant="light" />
+            </SettingsRow>
+            <SettingsRow label="Dark mode logo" description="Used in dark mode. Without one, the light mode logo is used.">
+                <LogoUploader variant="dark" />
+            </SettingsRow>
+            <SettingsRow label="Colored background" description="Show your logos on a square in the accent color. Turn off for logos with their own background or a transparent shape.">
+                <div class="flex flex-col items-end gap-1">
+                    <ToggleSwitch label="Colored background" checked={$brandingStore.logo_background} disabled={savingBackground} onchange={changeLogoBackground} />
+                    {#if backgroundError}
+                        <p class="text-xs text-[var(--color-danger)]">{backgroundError}</p>
+                    {/if}
+                </div>
             </SettingsRow>
         </SettingsCard>
 

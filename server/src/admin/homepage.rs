@@ -21,7 +21,8 @@ const SIGNED_IN_KEY: &str = "homepage.signed_in";
 const MAX_HTML_BYTES: usize = 200 * 1024;
 const RECENT_PACKAGES: i64 = 12;
 const STATS_LIFETIME: Duration = Duration::from_secs(60);
-const DEFAULT_LOGO_URL: &str = "/favicon.png";
+const DEFAULT_LOGO_URL: &str = "/logo-mark-dark.svg";
+const DEFAULT_DARK_LOGO_URL: &str = "/logo-mark-light.svg";
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct HomepageSettings {
@@ -36,6 +37,7 @@ pub struct SiteData {
     pub tagline: String,
     pub login_message: String,
     pub logo_url: String,
+    pub dark_logo_url: String,
     pub custom_logo: bool,
     pub registration_open: bool,
     pub version: &'static str,
@@ -138,12 +140,16 @@ async fn stats(state: &AppState) -> StatsData {
 async fn site(state: &AppState) -> SiteData {
     let branding = crate::admin::branding::load(state).await;
     let logo = crate::admin::branding::logo_updated_at(state).await;
+    let dark_logo = crate::admin::branding::dark_logo_updated_at(state).await;
+    let light_url = logo.as_ref().map(|updated| format!("/api/branding/logo?v={updated}"));
+    let dark_url = dark_logo.map(|updated| format!("/api/branding/logo?variant=dark&v={updated}"));
     SiteData {
         name: branding.site_name,
         tagline: branding.tagline,
         login_message: branding.login_message,
         custom_logo: logo.is_some(),
-        logo_url: logo.map_or_else(|| DEFAULT_LOGO_URL.to_string(), |updated| format!("/api/branding/logo?v={updated}")),
+        dark_logo_url: dark_url.or_else(|| light_url.clone()).unwrap_or_else(|| DEFAULT_DARK_LOGO_URL.to_string()),
+        logo_url: light_url.unwrap_or_else(|| DEFAULT_LOGO_URL.to_string()),
         registration_open: crate::accounts::policy::load_policy(state).await.registration_enabled,
         version: env!("CARGO_PKG_VERSION"),
         sign_in_url: "/login",

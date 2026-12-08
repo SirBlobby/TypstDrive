@@ -2,7 +2,8 @@
 	import { page } from '$app/state';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import { userStore } from '#lib/ts/account/auth';
-	import { brandingStore, logoUrl } from '#lib/ts/themes/branding';
+	import { brandingStore } from '#lib/ts/themes/branding';
+	import SiteLogo from '#lib/components/SiteLogo.svelte';
 	import { errorCopy } from '#lib/ts/ui/error-pages';
 
 	let copy = $derived(errorCopy(page.status));
@@ -26,7 +27,7 @@
 
 <main class="flex min-h-screen flex-col items-center justify-center px-4 py-16">
 	<a href="/" class="mb-10 flex items-center gap-2.5 text-[var(--color-ink)]">
-		<img src={logoUrl($brandingStore)} alt="" class="h-8 w-8 rounded-lg" />
+		<SiteLogo boxClass="h-8 w-8 rounded-lg" imageClass="h-5 w-5" />
 		<span class="text-lg font-semibold tracking-tight">{$brandingStore.site_name}</span>
 	</a>
 

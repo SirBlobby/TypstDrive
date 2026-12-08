@@ -22,6 +22,7 @@ The page starts with Typserif's own look: its font, and colors that follow the s
 | `ts-page` | A centered column, as wide as the drive |
 | `ts-section` | Space above and below a part of the page |
 | `ts-nav`, `ts-brand` | A top bar like Typserif's, and the logo and name in it |
+| `ts-logo-light`, `ts-logo-dark` | Shown only in light mode or only in dark mode, for example two `img` tags with `data.site.logo_url` and `data.site.dark_logo_url` |
 | `ts-button` with `ts-button-primary`, `ts-button-secondary` or `ts-button-ghost` | Buttons like Typserif's |
 | `ts-actions` | A row of buttons |
 | `ts-card` | A bordered box like a drive card |
@@ -82,7 +83,8 @@ The editor lists every value with what it holds right now.
 | Value | What it holds |
 |---|---|
 | `data.site.name`, `data.site.tagline`, `data.site.login_message` | From **Branding** |
-| `data.site.logo_url` | The address of your logo from **Branding**, or of Typserif's logo when you have not uploaded one |
+| `data.site.logo_url` | The address of your light mode logo from **Branding**, or of Typserif's dark logo when you have not uploaded one |
+| `data.site.dark_logo_url` | The address of your dark mode logo, or your light mode logo, or Typserif's white logo |
 | `data.site.custom_logo` | Whether you uploaded your own logo |
 | `data.site.registration_open` | Whether people can create accounts |
 | `data.site.version` | The server's version |

@@ -11,12 +11,13 @@ use crate::admin::site_settings::{load_settings, save_settings};
 use crate::admin::users::require_admin;
 use crate::AppState;
 
-pub use logo::{get_logo, logo_updated_at, remove_logo, upload_logo};
+pub use logo::{dark_logo_updated_at, get_logo, logo_updated_at, remove_logo, upload_logo};
 
 const SITE_NAME_KEY: &str = "branding.site_name";
 const TAGLINE_KEY: &str = "branding.tagline";
 const ACCENT_COLOR_KEY: &str = "branding.accent_color";
 const LOGIN_MESSAGE_KEY: &str = "branding.login_message";
+const LOGO_BACKGROUND_KEY: &str = "branding.logo_background";
 
 const DEFAULT_SITE_NAME: &str = "Typserif";
 const OLD_DEFAULT_SITE_NAME: &str = "TypstDrive";
@@ -34,6 +35,12 @@ pub struct BrandingSettings {
     pub tagline: String,
     pub accent_color: String,
     pub login_message: String,
+    #[serde(default = "logo_background_default")]
+    pub logo_background: bool,
+}
+
+fn logo_background_default() -> bool {
+    false
 }
 
 impl Default for BrandingSettings {
@@ -43,6 +50,7 @@ impl Default for BrandingSettings {
             tagline: DEFAULT_TAGLINE.to_string(),
             accent_color: String::new(),
             login_message: String::new(),
+            logo_background: logo_background_default(),
         }
     }
 }
@@ -52,6 +60,7 @@ pub struct Branding {
     #[serde(flatten)]
     pub settings: BrandingSettings,
     pub logo_updated_at: Option<String>,
+    pub dark_logo_updated_at: Option<String>,
     pub customized: bool,
 }
 
@@ -74,6 +83,7 @@ impl BrandingSettings {
             tagline: self.tagline.trim().to_string(),
             accent_color: self.accent_color.trim().to_lowercase(),
             login_message: self.login_message.trim().to_string(),
+            logo_background: self.logo_background,
         };
 
         if settings.site_name.is_empty() {
@@ -99,14 +109,16 @@ pub async fn load(state: &AppState) -> BrandingSettings {
         tagline: text(TAGLINE_KEY, defaults.tagline),
         accent_color: text(ACCENT_COLOR_KEY, defaults.accent_color),
         login_message: text(LOGIN_MESSAGE_KEY, defaults.login_message),
+        logo_background: settings.get(LOGO_BACKGROUND_KEY).map_or(defaults.logo_background, |value| value != "false"),
     }
 }
 
 async fn current_branding(state: &AppState) -> Branding {
     let settings = load(state).await;
     let logo_updated_at = logo::logo_updated_at(state).await;
-    let customized = settings != BrandingSettings::default() || logo_updated_at.is_some();
-    Branding { settings, logo_updated_at, customized }
+    let dark_logo_updated_at = logo::dark_logo_updated_at(state).await;
+    let customized = settings != BrandingSettings::default() || logo_updated_at.is_some() || dark_logo_updated_at.is_some();
+    Branding { settings, logo_updated_at, dark_logo_updated_at, customized }
 }
 
 pub async fn public_branding(State(state): State<AppState>) -> Json<Branding> {
@@ -127,6 +139,7 @@ pub async fn update_branding(
         (TAGLINE_KEY, settings.tagline.clone()),
         (ACCENT_COLOR_KEY, settings.accent_color.clone()),
         (LOGIN_MESSAGE_KEY, settings.login_message.clone()),
+        (LOGO_BACKGROUND_KEY, settings.logo_background.to_string()),
     ];
     save_settings(&state, &entries)
         .await

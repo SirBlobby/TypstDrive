@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 	import { darkModeStore } from '#lib/ts/store';
-	import { DEVICE_WIDTHS, previewDocument, themeVariables, type PreviewDevice, type PreviewMode } from '#lib/ts/site/homepage-preview';
+	import { DEVICE_WIDTHS, previewDocument, type PreviewDevice, type PreviewMode } from '#lib/ts/site/homepage-preview';
 
 	let { html }: { html: string } = $props();
 
@@ -19,7 +19,7 @@
 
 	let pageWidth = $derived(DEVICE_WIDTHS[device]);
 	let scale = $derived(frameWidth > 0 ? Math.min(1, frameWidth / pageWidth) : 1);
-	let source = $derived(previewDocument(html, themeVariables(mode)));
+	let source = $derived(previewDocument(html, mode));
 
 	function closeOnEscape(event: KeyboardEvent) {
 		if (fullScreen && event.key === 'Escape') fullScreen = false;

@@ -4,7 +4,9 @@ Make Typserif look like your own in **Site Settings → Appearance → Branding*
 
 | Setting | Default | What it does |
 |---|---|---|
-| Logo | Typserif logo | Shown in the top bar, on sign-in pages and in the browser tab. It is cropped to a square. **Use default logo** removes yours. |
+| Light mode logo | Typserif logo, dark | Shown in the top bar and on sign-in pages in light mode, in emails and in the browser tab. It is cropped to a square. **Use default logo** removes yours. |
+| Dark mode logo | Typserif logo, white, or your light mode logo | Shown instead in dark mode. **Use light mode logo** removes it. |
+| Colored background | Off | Shows the logo on a square in the accent color, with the white Typserif logo when you have not uploaded one. Leave it off for a logo with its own background or a transparent shape. The browser tab icon always uses the Typserif icon or your light mode logo. Saved as soon as you change it. |
 | Site name | Typserif | Replaces the name everywhere. Up to 40 characters. |
 | Tagline | A collaborative Typst editor and document manager. | Shown when the address is shared in chats and social media. Up to 120 characters. |
 | Accent color | Theme color | One color for buttons and highlights for everyone. Leave it on the theme color to follow each person's chosen theme. |

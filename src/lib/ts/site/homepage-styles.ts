@@ -63,4 +63,13 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 
 .ts-footer { border-top: 1px solid var(--color-line); padding: 1.5rem 0; font-size: 0.85rem; color: var(--color-ink-muted); }
 .ts-footer .ts-page { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+
+.ts-theme { display: contents; }
+.ts-logo-dark { display: none; }
+.ts-dark .ts-logo-light { display: none; }
+.ts-dark .ts-logo-dark { display: block; }
 `;
+
+export function homepageBody(html: string, dark: boolean): string {
+  return `<div class="ts-theme${dark ? ' ts-dark' : ''}">${html}</div>`;
+}
