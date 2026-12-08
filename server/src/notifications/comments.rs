@@ -84,6 +84,9 @@ fn base(context: &ItemContext, comment: &CommentView, actor_id: &str, recipient_
 
 async fn send_comment_notifications(state: AppState, comment: CommentView, actor_id: String) {
     let Some(context) = context_of(&state, &comment.target).await else { return };
+    if let Some(owner_id) = item_owner(&state, &context).await {
+        emit_webhook(&state, &owner_id, "comment", &context, &comment, &actor_id);
+    }
     let mut notified: HashSet<String> = HashSet::from([actor_id.clone()]);
 
     for mention in mentions::parse(&comment.content) {
@@ -92,6 +95,7 @@ async fn send_comment_notifications(state: AppState, comment: CommentView, actor
             continue;
         }
         notified.insert(user_id.clone());
+        emit_webhook(&state, &user_id, "mention", &context, &comment, &actor_id);
         notify(&state, base(&context, &comment, &actor_id, user_id, NotificationKind::Mention)).await;
     }
 
@@ -106,6 +110,15 @@ async fn send_comment_notifications(state: AppState, comment: CommentView, actor
             notify(&state, base(&context, &comment, &actor_id, owner_id, NotificationKind::Comment)).await;
         }
     }
+}
+
+fn emit_webhook(state: &AppState, account_id: &str, event: &'static str, context: &ItemContext, comment: &CommentView, actor_id: &str) {
+    crate::integrations::webhooks::emit(state, account_id, event, crate::integrations::webhooks::EventDetails {
+        item_kind: context.item_kind,
+        item_id: context.item_id.clone(),
+        actor_id: actor_id.to_string(),
+        text: Some(comment.content.clone()),
+    });
 }
 
 pub fn comment_created(state: &AppState, comment: &CommentView, actor_id: &str) {

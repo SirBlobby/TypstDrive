@@ -100,6 +100,15 @@ The **SSH key** card creates the SSH key Typserif uses for repositories linked o
 
 Keys let your own programs and scripts turn Typst and LaTeX into PDFs and images through Typserif. Create, renew and delete keys here, and watch how much they are used. A new key is only shown once, so copy it straight away. See the [API overview](../api/index.md).
 
+## Webhooks
+
+A webhook sends a message to another service when something happens: a comment or reply on your items, a mention of you, something shared with you, or a new document, drawing or project. Paste a Discord or Slack webhook address to get a chat message, or any other address to get JSON.
+
+- Choose **New webhook**, give it a name and address, and pick the events. Team owners and members can add webhooks for a team's items.
+- **Send test** sends a test message. **Deliveries** shows the last 25 attempts and their results. Failed deliveries are tried again twice.
+- Other services can check that a request came from your server: the `X-Typserif-Signature` header is `sha256=` followed by the HMAC-SHA256 of the request body, keyed with the webhook's **Secret**.
+- Addresses on private networks are refused unless your administrator allows them with `REMOTE_URLS_ALLOW_PRIVATE`.
+
 ## Devices
 
 The [Typserif Desktop](desktop.md) apps signed in to your account, and whether they are online right now. **Revoke** signs a device out immediately.

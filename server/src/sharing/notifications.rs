@@ -52,6 +52,12 @@ async fn record_share(state: &AppState, kind: ShareKind, item_id: &str, inviter_
         ShareKind::Project => "project",
         ShareKind::Folder => return Some((String::new(), EmailTiming::Instant)),
     };
+    crate::integrations::webhooks::emit(state, invited_user_id, "share", crate::integrations::webhooks::EventDetails {
+        item_kind,
+        item_id: item_id.to_string(),
+        actor_id: inviter_id.to_string(),
+        text: None,
+    });
     crate::notifications::notify(state, NewNotification {
         recipient_id: invited_user_id.to_string(),
         kind: NotificationKind::Shared,

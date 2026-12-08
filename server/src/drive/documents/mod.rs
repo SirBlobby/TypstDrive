@@ -130,6 +130,12 @@ pub async fn create_document(
     .await
     .map_err(crate::http::server_errors::hidden)?;
 
+    crate::integrations::webhooks::emit(&state, &doc.owner_id, "created", crate::integrations::webhooks::EventDetails {
+        item_kind: "document",
+        item_id: doc.id.clone(),
+        actor_id: user_id.clone(),
+        text: None,
+    });
     Ok(Json(doc))
 }
 

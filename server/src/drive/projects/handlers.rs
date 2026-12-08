@@ -142,6 +142,12 @@ pub async fn create_project(
         .await;
     }
 
+    crate::integrations::webhooks::emit(&state, &project.owner_id, "created", crate::integrations::webhooks::EventDetails {
+        item_kind: "project",
+        item_id: project.id.clone(),
+        actor_id: user_id.clone(),
+        text: None,
+    });
     Ok(Json(project))
 }
 

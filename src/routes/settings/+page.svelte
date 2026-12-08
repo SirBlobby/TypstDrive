@@ -12,6 +12,7 @@
     import FontsSection from '#lib/components/settings/sections/FontsSection.svelte';
     import SnippetsSection from '#lib/components/settings/sections/SnippetsSection.svelte';
     import NotificationsSection from '#lib/components/settings/sections/NotificationsSection.svelte';
+    import WebhooksSection from '#lib/components/settings/sections/WebhooksSection.svelte';
     import StorageSection from '#lib/components/settings/sections/StorageSection.svelte';
     import ApiKeysSection from '#lib/components/settings/sections/ApiKeysSection.svelte';
     import DevicesSection from '#lib/components/settings/sections/DevicesSection.svelte';
@@ -33,6 +34,7 @@
         { id: 'citations', label: 'Citations', icon: 'ph:quotes' },
         { id: 'git', label: 'Git', icon: 'mdi:git' },
         { id: 'api-keys', label: 'API Keys', icon: 'mdi:key-outline' },
+        { id: 'webhooks', label: 'Webhooks', icon: 'mdi:webhook' },
         { id: 'devices', label: 'Devices', icon: 'mdi:devices' }
     ];
 
@@ -79,6 +81,8 @@
                     <AppearanceSection />
                 {:else if activeSection === 'editor'}
                     <EditorSection />
+                {:else if activeSection === 'webhooks'}
+                    <WebhooksSection />
                 {:else if activeSection === 'notifications'}
                     <NotificationsSection />
                 {:else if activeSection === 'snippets'}
