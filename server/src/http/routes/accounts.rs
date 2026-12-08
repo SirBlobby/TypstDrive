@@ -1,0 +1,53 @@
+use axum::{extract::DefaultBodyLimit, routing::{delete, get, post, put}, Router};
+
+use crate::{accounts, AppState};
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/setup", get(accounts::setup::setup_status).post(accounts::setup::run_setup))
+        .route("/admin/account-policy", get(accounts::policy::get_policy).put(accounts::policy::update_policy))
+        .route("/admin/storage", get(accounts::storage::overview))
+        .route("/admin/storage/default-quota", put(accounts::storage::update_default_quota))
+        .route("/admin/storage/users/{id}", put(accounts::storage::update_user_quota))
+        .route("/auth/register", post(accounts::auth::register))
+        .route("/auth/login", post(accounts::auth::login))
+        .route("/auth/logout", post(accounts::auth::logout))
+        .route("/auth/me", get(accounts::auth::me).put(accounts::auth::update_profile))
+        .route(
+            "/auth/avatar",
+            get(accounts::avatars::get_avatar)
+                .put(accounts::avatars::upload_avatar)
+                .delete(accounts::avatars::delete_avatar)
+                .layer(DefaultBodyLimit::max(accounts::avatars::MAX_UPLOAD_BYTES)),
+        )
+        .route("/auth/storage", get(accounts::storage::own_storage))
+        .route("/users/{id}/avatar", get(accounts::avatars::get_user_avatar))
+        .route("/auth/policy", get(accounts::policy::public_policy))
+        .route("/auth/change-password", put(accounts::auth::change_password))
+        .route("/auth/options", get(accounts::auth_settings::auth_options))
+        .route("/auth/sessions", get(accounts::sessions::list_sessions))
+        .route("/auth/sessions/revoke-others", post(accounts::sessions::revoke_other_sessions))
+        .route("/auth/sessions/{id}", delete(accounts::sessions::revoke_session))
+        .route("/auth/verify-email", post(accounts::verification::verify_email))
+        .route("/auth/verify-email/code", post(accounts::verification::verify_with_code))
+        .route("/auth/verify-email/resend", post(accounts::verification::resend_verification))
+        .route("/auth/email-code/request", post(accounts::email_code::request_code))
+        .route("/auth/email-code/sign-in", post(accounts::email_code::sign_in_with_code))
+        .route("/auth/password-reset/request", post(accounts::passwords::reset::request_reset))
+        .route("/auth/sign-in/pending", get(accounts::sign_in::pending_status))
+        .route("/auth/sign-in/password", post(accounts::sign_in::change_password))
+        .route("/auth/sign-in/two-factor", post(accounts::sign_in::verify_code))
+        .route("/auth/sign-in/two-factor/email", post(accounts::sign_in::resend_email_code))
+        .route("/auth/two-factor", get(accounts::two_factor::account::status))
+        .route("/auth/two-factor/authenticator", post(accounts::two_factor::account::start_authenticator))
+        .route("/auth/two-factor/authenticator/confirm", post(accounts::two_factor::account::confirm_authenticator))
+        .route("/auth/two-factor/email", post(accounts::two_factor::account::send_email_code))
+        .route("/auth/two-factor/email/confirm", post(accounts::two_factor::account::confirm_email))
+        .route("/auth/two-factor/backup-codes", post(accounts::two_factor::account::regenerate_backup_codes))
+        .route("/auth/two-factor/disable", post(accounts::two_factor::account::turn_off))
+        .route("/auth/password-reset/confirm", post(accounts::passwords::reset::confirm_reset))
+        .route("/auth/sso/{provider}/start", get(accounts::sso::handlers::start))
+        .route("/auth/sso/{provider}/callback", get(accounts::sso::handlers::callback))
+        .route("/auth/identities", get(accounts::sso::list_identities))
+        .route("/auth/identities/{id}", delete(accounts::sso::unlink_identity))
+}

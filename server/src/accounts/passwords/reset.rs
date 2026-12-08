@@ -45,8 +45,8 @@ pub async fn request_reset(
 
     let token = email_tokens::issue(&state, &user.id, &user.email, TokenPurpose::ResetPassword)
         .await
-        .map_err(crate::server_errors::hidden)?;
-    let link = crate::site_url::link(&format!("/reset-password?token={token}")).unwrap_or_default();
+        .map_err(crate::http::server_errors::hidden)?;
+    let link = crate::http::site_url::link(&format!("/reset-password?token={token}")).unwrap_or_default();
 
     if let Err(error) = state.mailer.send(&user.email, crate::email::messages::password_reset(&crate::email::brand::load(&state).await, &user.username, &link)).await {
         tracing::warn!("Password reset email to {} failed: {error}", user.email);
@@ -72,11 +72,11 @@ pub async fn confirm_reset(
     .bind(&consumed.user_id)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     sessions::end_all_sessions(&state, &consumed.user_id, None).await?;
     crate::sharing::access::revoke_user_sessions(&state, &consumed.user_id).await;
-    crate::desktop::tokens::revoke_all_devices(&state, &consumed.user_id).await.map_err(crate::server_errors::hidden)?;
+    crate::desktop::tokens::revoke_all_devices(&state, &consumed.user_id).await.map_err(crate::http::server_errors::hidden)?;
     state.login_guard.record_success("login", &consumed.email);
     state.login_guard.record_success(RESET_SCOPE, &consumed.email);
 

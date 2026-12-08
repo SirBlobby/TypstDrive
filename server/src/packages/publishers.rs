@@ -22,7 +22,7 @@ pub async fn available(state: &AppState, user_id: &str) -> Result<Vec<Publisher>
         .bind(user_id)
         .fetch_one(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     let mut publishers = vec![Publisher {
         account_id: user_id.to_string(),
         handle: handles::handle_for(state, user_id).await?,
@@ -30,7 +30,7 @@ pub async fn available(state: &AppState, user_id: &str) -> Result<Vec<Publisher>
         is_team: false,
     }];
 
-    let teams = user_teams(state, user_id).await.map_err(crate::server_errors::hidden)?;
+    let teams = user_teams(state, user_id).await.map_err(crate::http::server_errors::hidden)?;
     for team in teams {
         if !TeamRole::parse(&team.role).is_some_and(TeamRole::can_change_content) {
             continue;

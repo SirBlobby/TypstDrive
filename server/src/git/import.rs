@@ -9,7 +9,7 @@ use super::pull::{pull_into_project, PullInput, Resolution};
 use super::remote::{self, host_key_fingerprint, RemoteEntry};
 use super::ApiError;
 use crate::accounts::storage::{quota_for, usage_for};
-use crate::models::Project;
+use crate::drive::models::Project;
 use crate::AppState;
 
 #[derive(Serialize)]

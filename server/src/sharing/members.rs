@@ -9,7 +9,7 @@ use crate::{
     accounts::signed_in::ActingAccount,
     sharing::access::{self, Resource},
     sharing::team_access::can_manage_sharing,
-    models::{CollaboratorView, InviteRequest},
+    sharing::models::{CollaboratorView, InviteRequest},
     AppState,
 };
 use crate::db::sql_owned;
@@ -67,7 +67,7 @@ impl ShareKind {
 }
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 pub async fn owner_of(state: &AppState, kind: ShareKind, item_id: &str) -> Result<String, ApiError> {

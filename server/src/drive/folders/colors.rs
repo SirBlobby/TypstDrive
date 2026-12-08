@@ -24,7 +24,7 @@ pub struct FolderColorResponse {
 }
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 pub fn normalized_color(color: Option<String>) -> Result<Option<String>, ApiError> {

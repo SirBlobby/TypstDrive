@@ -10,7 +10,7 @@ use axum_extra::extract::cookie::SignedCookieJar;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
-use crate::models::Project;
+use crate::drive::models::Project;
 use crate::drive::projects::{assemble_project, decode_text_blob, ProjectReader};
 use crate::AppState;
 use crate::db::sql;
@@ -48,7 +48,7 @@ impl NameAllocator {
 }
 
 fn internal_error(error: impl std::fmt::Display) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 fn safe_segment(name: &str, fallback: &str) -> String {

@@ -146,7 +146,7 @@ pub struct Author {
 async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T, ApiError> + Send + 'static) -> Result<T, ApiError> {
     tokio::task::spawn_blocking(work)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
 }
 
 fn is_object_id(value: &str) -> bool {

@@ -18,7 +18,7 @@ use crate::AppState;
 use crate::db::sql;
 
 fn hash_token(token: &str) -> String {
-    crate::hashing::sha256_hex(token.as_bytes())
+    crate::security::hashing::sha256_hex(token.as_bytes())
 }
 
 fn bearer_token(headers: &HeaderMap) -> Option<String> {
@@ -43,7 +43,7 @@ async fn authenticate_device(
     ))?;
     let device = super::tokens::find_device_token(state, &hash_token(&token))
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
         .ok_or((StatusCode::UNAUTHORIZED, "Invalid device token".to_string()))?;
     Ok((device.user_id, device.id))
 }
@@ -232,7 +232,7 @@ pub async fn list_devices(
     .bind(&user_id)
     .fetch_all(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let presence = state.device_presence.lock().await;
 
@@ -266,7 +266,7 @@ pub async fn revoke_device(
         .bind(&user_id)
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     if result.rows_affected() == 0 {
         return Err((StatusCode::NOT_FOUND, "Device not found".to_string()));

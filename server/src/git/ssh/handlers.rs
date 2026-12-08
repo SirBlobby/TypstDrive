@@ -8,7 +8,7 @@ use crate::db::sql;
 use crate::git::policy::load_policy;
 use crate::git::rate_limit::check_rate;
 use crate::git::{internal_error, ApiError};
-use crate::sealed_secrets;
+use crate::security::sealed_secrets;
 use crate::AppState;
 
 pub async fn get_key(State(state): State<AppState>, SignedInUser(user_id): SignedInUser) -> Result<Json<Option<SshKeyView>>, ApiError> {

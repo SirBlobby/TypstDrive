@@ -30,7 +30,7 @@ pub async fn load_with(state: &AppState, appearance: &EmailAppearance) -> EmailB
         theme_palettes
     };
     let logo_url = match crate::admin::branding::logo_updated_at(state).await {
-        Some(updated_at) => crate::site_url::link(&format!("/api/branding/logo?v={}", updated_at.replace(' ', "T"))),
+        Some(updated_at) => crate::http::site_url::link(&format!("/api/branding/logo?v={}", updated_at.replace(' ', "T"))),
         None => None,
     };
     EmailBrand { site_name: settings.site_name, logo_url, palettes, mode: appearance.mode }

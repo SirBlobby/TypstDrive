@@ -12,7 +12,7 @@ use uuid::Uuid;
 use crate::{
     compile::latex,
     drive::projects::{decode_text_blob, encode_text_blob},
-    models::{Document, CreateDocumentRequest},
+    drive::models::{Document, CreateDocumentRequest},
     AppState,
 };
 use crate::db::sql;
@@ -56,7 +56,7 @@ pub async fn list_shared_documents(
     .bind(&user_id)
     .fetch_all(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     Ok(Json(docs))
 }
@@ -78,7 +78,7 @@ pub async fn list_documents(
         .bind(&folder_id)
         .fetch_all(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
     } else {
         sqlx::query_as::<_, Document>(
             sql("SELECT id, owner_id, folder_id, title, thumbnail_svg, public_role, created_at, updated_at, language, CAST(COALESCE(LENGTH(content), 0) AS BIGINT) AS size_bytes FROM documents WHERE owner_id = $1 AND folder_id IS NULL AND deleted_at IS NULL ORDER BY updated_at DESC")
@@ -86,7 +86,7 @@ pub async fn list_documents(
         .bind(&user_id)
         .fetch_all(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
     };
 
     Ok(Json(docs))
@@ -122,13 +122,13 @@ pub async fn create_document(
     .bind(language)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let doc = sqlx::query_as::<_, Document>(sql(DOCUMENT_BY_ID))
     .bind(&doc_id)
     .fetch_one(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     Ok(Json(doc))
 }
@@ -152,7 +152,7 @@ pub async fn update_document(
     State(state): State<AppState>,
     Path(id): Path<String>,
     jar: SignedCookieJar,
-    Json(payload): Json<crate::models::UpdateDocumentRequest>,
+    Json(payload): Json<crate::drive::models::UpdateDocumentRequest>,
 ) -> Result<Json<Document>, (StatusCode, String)> {
     let user_id = jar.get("session_user_id").map(|c| c.value().to_string())
         .ok_or((StatusCode::UNAUTHORIZED, "Not logged in".to_string()))?;
@@ -164,7 +164,7 @@ pub async fn update_document(
     .bind(&user_id)
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
     .ok_or((StatusCode::NOT_FOUND, "Document not found".to_string()))?;
 
     if let Some(new_title) = payload.title {
@@ -191,14 +191,14 @@ pub async fn update_document(
     .bind(&user_id)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let doc = sqlx::query_as::<_, Document>(sql(OWNED_DOCUMENT))
     .bind(&id)
     .bind(&user_id)
     .fetch_one(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     crate::sharing::access::revalidate_resource(&state, crate::sharing::access::Resource::Document(id.clone())).await;
 

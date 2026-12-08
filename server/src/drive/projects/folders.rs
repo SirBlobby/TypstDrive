@@ -12,14 +12,14 @@ use crate::{
         projects::paths::clean_project_path,
         projects::{editable_project, project_entrypoint_after_removal},
     },
-    models::{ProjectEntrypoint, ProjectFolderQuery, RenameProjectFolderRequest},
+    drive::models::{ProjectEntrypoint, ProjectFolderQuery, RenameProjectFolderRequest},
     AppState,
 };
 
 type ApiError = (StatusCode, String);
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 async fn project_file_paths(state: &AppState, project_id: &str) -> Result<Vec<(String, String)>, ApiError> {

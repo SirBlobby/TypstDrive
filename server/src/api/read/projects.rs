@@ -100,7 +100,7 @@ pub async fn get_project_file(
     let (kind, mime_type, content) = row;
     let content = content.unwrap_or_default();
     if kind == "binary" {
-        return Ok(crate::user_content::response(&mime_type, content));
+        return Ok(crate::security::user_content::response(&mime_type, content));
     }
-    Ok(crate::user_content::text_response(decode_text_blob(&content)))
+    Ok(crate::security::user_content::text_response(decode_text_blob(&content)))
 }

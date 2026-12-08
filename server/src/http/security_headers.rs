@@ -9,7 +9,7 @@ const STRICT_TRANSPORT: &str = "max-age=31536000";
 
 fn serves_https() -> bool {
     static SERVES_HTTPS: OnceLock<bool> = OnceLock::new();
-    *SERVES_HTTPS.get_or_init(crate::site_url::uses_https)
+    *SERVES_HTTPS.get_or_init(crate::http::site_url::uses_https)
 }
 
 pub async fn add_security_headers(request: Request, next: Next) -> Response {

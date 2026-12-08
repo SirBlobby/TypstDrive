@@ -46,7 +46,7 @@ pub const TIMED_OUT_MESSAGE: &str = "Compiling took too long and was stopped. Ch
 pub(crate) const MAX_KNOWN_PAGES: usize = 20_000;
 
 pub(crate) fn page_hash(svg: &str) -> String {
-    let mut hash = crate::hashing::sha256_hex(svg.as_bytes());
+    let mut hash = crate::security::hashing::sha256_hex(svg.as_bytes());
     hash.truncate(32);
     hash
 }

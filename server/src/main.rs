@@ -20,30 +20,17 @@ mod email;
 mod file_storage;
 mod fonts;
 mod git;
-mod grammar;
-mod hashing;
+mod http;
+mod integrations;
 mod metrics;
-mod models;
-mod origin_guard;
 mod packages;
 mod realtime;
-mod remote_hosts;
-mod request_context;
-mod request_trace;
-mod routes;
-mod sealed_secrets;
-mod security_headers;
-mod server_errors;
+mod security;
 mod sharing;
-mod site_url;
-mod static_files;
 mod teams;
 mod templates;
 mod themes;
 mod trash;
-mod upload_limits;
-mod user_content;
-mod virus_scan;
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -149,7 +136,7 @@ async fn main() {
         compile::tectonic::warm_up();
     }
 
-    let app = routes::build_router(state);
+    let app = http::routes::build_router(state);
 
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".to_string());
     let (listener, addr) = bind_listener(&port).await;

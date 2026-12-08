@@ -6,7 +6,7 @@ use crate::db::{sql, timestamp_now};
 use crate::desktop::devices::{notify_devices, DeviceEvent};
 use crate::drive::projects::paths::clean_project_path;
 use crate::drive::projects::{decode_text_blob, encode_text_blob};
-use crate::models::{Document, Project};
+use crate::drive::models::{Document, Project};
 use crate::realtime::live_documents;
 use crate::sharing::access;
 use crate::AppState;

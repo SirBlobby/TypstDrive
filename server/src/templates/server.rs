@@ -131,5 +131,5 @@ pub async fn thumbnail(
         .await
         .map_err(internal_error)?
         .ok_or_else(not_found)?;
-    Ok(([(header::CACHE_CONTROL, "private, max-age=3600")], crate::user_content::response(mime_type, data)).into_response())
+    Ok(([(header::CACHE_CONTROL, "private, max-age=3600")], crate::security::user_content::response(mime_type, data)).into_response())
 }

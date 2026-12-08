@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::{
     drive::projects::paths::clean_project_path,
     desktop::devices::{notify_devices, DeviceEvent},
-    models::{CreateProjectFileRequest, Project, ProjectEntrypoint, ProjectFile, UpdateProjectFileRequest},
+    drive::models::{CreateProjectFileRequest, Project, ProjectEntrypoint, ProjectFile, UpdateProjectFileRequest},
     AppState,
 };
 use crate::db::sql;
@@ -38,7 +38,7 @@ pub async fn list_project_files(
     .bind(&id)
     .fetch_all(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     Ok(Json(files))
 }
@@ -69,13 +69,13 @@ pub async fn create_project_file(
     .bind(encode_text_blob(&content))
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let file = sqlx::query_as::<_, ProjectFile>(sql("SELECT id, project_id, path, kind, mime_type, created_at, updated_at FROM project_files WHERE id = $1"))
     .bind(&file_id)
     .fetch_one(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     notify_devices(&state, &project.owner_id, DeviceEvent::project(&id)).await;
 
@@ -94,7 +94,7 @@ async fn stored_text(state: &AppState, project_id: &str, path: &str) -> Result<O
         .bind(path)
         .fetch_optional(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     Ok(row.map(|(file_id, content)| StoredText { file_id, content }))
 }
 
@@ -119,7 +119,7 @@ async fn update_open_document(state: &AppState, project_id: &str, path: &str, te
         .bind(&stored.file_id)
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     Ok(())
 }
 
@@ -148,7 +148,7 @@ async fn stored_sizes(state: &AppState, project_id: &str) -> Result<HashMap<Stri
         .bind(project_id)
         .fetch_all(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     Ok(rows.into_iter().collect())
 }
 
@@ -181,7 +181,7 @@ async fn store_uploads(state: &AppState, project: &Project, uploads: Vec<Project
         rows.push((upload.path, kind, content, upload.mime_type));
     }
 
-    let mut transaction = state.db.begin().await.map_err(crate::server_errors::hidden)?;
+    let mut transaction = state.db.begin().await.map_err(crate::http::server_errors::hidden)?;
     let mut stored = Vec::with_capacity(rows.len());
     for (path, kind, content, mime_type) in rows {
         sqlx::query(
@@ -197,10 +197,10 @@ async fn store_uploads(state: &AppState, project: &Project, uploads: Vec<Project
         .bind(crate::db::timestamp_now())
         .execute(&mut *transaction)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
         stored.push(path);
     }
-    transaction.commit().await.map_err(crate::server_errors::hidden)?;
+    transaction.commit().await.map_err(crate::http::server_errors::hidden)?;
 
     for (path, text) in replaced_texts {
         update_open_document(state, &project.id, &path, &text).await?;
@@ -241,7 +241,7 @@ pub async fn upload_project_file(
         let name = field.file_name().unwrap_or("unnamed").to_string();
         let mime_type = field.content_type().unwrap_or("application/octet-stream").to_string();
         let data = field.bytes().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?.to_vec();
-        crate::virus_scan::check(&data, &name).await?;
+        crate::integrations::virus_scan::check(&data, &name).await?;
 
         if is_zip_name(&name) {
             if zip_policy.is_none() {
@@ -251,7 +251,7 @@ pub async fn upload_project_file(
             if policy.enabled {
                 let files = tokio::task::spawn_blocking(move || archive::unpack_keeping_folders(data, &policy))
                     .await
-                    .map_err(crate::server_errors::hidden)??;
+                    .map_err(crate::http::server_errors::hidden)??;
                 for file in files {
                     uploads.push(ProjectUpload::from_archive(&folder, file)?);
                 }
@@ -286,16 +286,16 @@ pub async fn get_project_file(
     .bind(&id)
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
     .ok_or((StatusCode::NOT_FOUND, "File not found".to_string()))?;
 
     let (kind, mime_type, content) = file;
     let bytes = content.unwrap_or_default();
 
     if kind == "binary" {
-        Ok(crate::user_content::response(&mime_type, bytes))
+        Ok(crate::security::user_content::response(&mime_type, bytes))
     } else {
-        Ok(crate::user_content::text_response(decode_text_blob(&bytes)))
+        Ok(crate::security::user_content::text_response(decode_text_blob(&bytes)))
     }
 }
 
@@ -310,14 +310,14 @@ pub async fn update_project_file(
     let path = clean_project_path(&payload.path)?;
     let old_path = project_file_path(&state, &id, &file_id).await?;
 
-    let mut transaction = state.db.begin().await.map_err(crate::server_errors::hidden)?;
+    let mut transaction = state.db.begin().await.map_err(crate::http::server_errors::hidden)?;
     sqlx::query(sql("UPDATE project_files SET path = $1 WHERE id = $2 AND project_id = $3"))
         .bind(&path)
         .bind(&file_id)
         .bind(&id)
         .execute(&mut *transaction)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     let entrypoint = if old_path == project.entrypoint { path } else { project.entrypoint.clone() };
     if entrypoint != project.entrypoint {
@@ -326,9 +326,9 @@ pub async fn update_project_file(
             .bind(&id)
             .execute(&mut *transaction)
             .await
-            .map_err(crate::server_errors::hidden)?;
+            .map_err(crate::http::server_errors::hidden)?;
     }
-    transaction.commit().await.map_err(crate::server_errors::hidden)?;
+    transaction.commit().await.map_err(crate::http::server_errors::hidden)?;
 
     notify_devices(&state, &project.owner_id, DeviceEvent::project(&id)).await;
 
@@ -342,7 +342,7 @@ async fn project_file_path(state: &AppState, project_id: &str, file_id: &str) ->
         .bind(project_id)
         .fetch_optional(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
         .map(|(path,)| path)
         .ok_or((StatusCode::NOT_FOUND, "File not found".to_string()))
 }
@@ -356,20 +356,20 @@ pub async fn delete_project_file(
     let project = editable_project(&state, &id, &user_id_opt).await?;
     let old_path = project_file_path(&state, &id, &file_id).await?;
 
-    let mut transaction = state.db.begin().await.map_err(crate::server_errors::hidden)?;
+    let mut transaction = state.db.begin().await.map_err(crate::http::server_errors::hidden)?;
     sqlx::query(sql("DELETE FROM project_files WHERE id = $1 AND project_id = $2"))
         .bind(&file_id)
         .bind(&id)
         .execute(&mut *transaction)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     let entrypoint = if old_path == project.entrypoint {
         let remaining_paths: Vec<String> = sqlx::query_as::<_, (String,)>(sql("SELECT path FROM project_files WHERE project_id = $1"))
             .bind(&id)
             .fetch_all(&mut *transaction)
             .await
-            .map_err(crate::server_errors::hidden)?
+            .map_err(crate::http::server_errors::hidden)?
             .into_iter()
             .map(|(path,)| path)
             .collect();
@@ -383,9 +383,9 @@ pub async fn delete_project_file(
             .bind(&id)
             .execute(&mut *transaction)
             .await
-            .map_err(crate::server_errors::hidden)?;
+            .map_err(crate::http::server_errors::hidden)?;
     }
-    transaction.commit().await.map_err(crate::server_errors::hidden)?;
+    transaction.commit().await.map_err(crate::http::server_errors::hidden)?;
 
     notify_devices(&state, &project.owner_id, DeviceEvent::project(&id)).await;
 

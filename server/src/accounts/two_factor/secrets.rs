@@ -1,5 +1,5 @@
 use crate::db::sql;
-use crate::sealed_secrets;
+use crate::security::sealed_secrets;
 use crate::AppState;
 
 const LEGACY_SEALED_NAME: &str = "totp_secret";

@@ -1,6 +1,7 @@
 pub mod handles;
 pub mod imports;
 pub mod manifest;
+pub mod models;
 pub mod policy;
 pub mod publish;
 pub mod publishers;

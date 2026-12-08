@@ -1,6 +1,6 @@
 use axum_extra::extract::cookie::Key;
 
-use crate::sealed_secrets;
+use crate::security::sealed_secrets;
 
 const SEALED_NAME: &str = "zotero_key";
 

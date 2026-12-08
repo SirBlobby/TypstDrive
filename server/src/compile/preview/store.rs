@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use crate::compile::compiler::{env_usize, DocumentStats, ProjectInput};
 use crate::compile::speaker_notes::Note;
 use crate::compile::world::TodayAnswer;
-use crate::hashing::to_hex;
+use crate::security::hashing::to_hex;
 
 const FORMAT: u32 = 1;
 const PREVIEWS_PER_TARGET: usize = 2;

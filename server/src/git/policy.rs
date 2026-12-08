@@ -82,7 +82,7 @@ pub async fn update_policy(
     ];
     save_settings(&state, &entries)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     crate::admin::audit::record(
         &state,

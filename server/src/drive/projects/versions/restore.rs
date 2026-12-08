@@ -7,7 +7,7 @@ use crate::db::sql;
 use crate::desktop::devices::{notify_devices, DeviceEvent};
 use crate::drive::projects::{encode_text_blob, project_entrypoint_after_removal};
 use crate::drive::documents::versions::{KIND_AUTO, KIND_RESTORE};
-use crate::models::Project;
+use crate::drive::models::Project;
 use crate::realtime::live_documents;
 use crate::AppState;
 
@@ -29,7 +29,7 @@ struct FileWrite<'a> {
 }
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 async fn existing_files(state: &AppState, project_id: &str) -> Result<HashMap<String, ExistingFile>, sqlx::Error> {

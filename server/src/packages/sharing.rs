@@ -8,7 +8,7 @@ use sqlx::FromRow;
 use crate::accounts::lookup::shareable_user_id;
 use crate::accounts::sessions::CurrentSession;
 use crate::db::sql;
-use crate::models::Package;
+use crate::packages::models::Package;
 use crate::packages::policy::{is_admin, load_policy, parse_visibility};
 use crate::packages::visibility::find_by_id;
 use crate::AppState;
@@ -57,7 +57,7 @@ struct ManagedPackage {
 }
 
 fn internal_error(error: impl ToString) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 async fn managed_package(

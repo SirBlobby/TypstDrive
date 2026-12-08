@@ -5,7 +5,7 @@ use crate::accounts::passwords::{self, NO_PASSWORD};
 use crate::accounts::random_text::{grouped, random_text};
 use crate::accounts::sessions::format_time;
 use crate::db::sql;
-use crate::models::User;
+use crate::accounts::models::User;
 use crate::AppState;
 
 type ApiError = (StatusCode, String);
@@ -33,7 +33,7 @@ pub async fn assign(state: &AppState, user_id: &str) -> Result<TemporaryPassword
     .bind(user_id)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
     Ok(TemporaryPassword { password, expires_at })
 }
 
@@ -42,7 +42,7 @@ pub async fn redeem(state: &AppState, user: &User) -> Result<(), ApiError> {
         .bind(&user.id)
         .fetch_one(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     if expires_at.is_some_and(|expires_at| expires_at < format_time(Utc::now())) {
         return Err((
             StatusCode::UNAUTHORIZED,
@@ -58,7 +58,7 @@ pub async fn redeem(state: &AppState, user: &User) -> Result<(), ApiError> {
     .bind(&user.password_hash)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
     if used.rows_affected() == 0 {
         return Err((StatusCode::UNAUTHORIZED, "Invalid email or password".to_string()));
     }

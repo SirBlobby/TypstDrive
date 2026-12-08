@@ -75,14 +75,14 @@ impl SshSession {
         if !is_host_key_line(&access.host_key) || !is_safe_alias(alias) {
             return Err((StatusCode::CONFLICT, "Check the Git server's key before linking.".to_string()));
         }
-        let dir = tempfile::Builder::new().prefix(SESSION_PREFIX).tempdir_in(root).map_err(crate::server_errors::hidden)?;
+        let dir = tempfile::Builder::new().prefix(SESSION_PREFIX).tempdir_in(root).map_err(crate::http::server_errors::hidden)?;
         if !is_plain_path(dir.path()) {
             return Err((StatusCode::INTERNAL_SERVER_ERROR, "The Git cache folder needs a path without spaces or special characters to use SSH".to_string()));
         }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).map_err(crate::server_errors::hidden)?;
+            std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).map_err(crate::http::server_errors::hidden)?;
         }
         let session = SshSession { dir };
         let mut private_key = access.private_key.clone();
@@ -111,8 +111,8 @@ fn write_private(path: &Path, contents: &[u8]) -> Result<(), ApiError> {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let mut file = options.open(path).map_err(crate::server_errors::hidden)?;
-    file.write_all(contents).map_err(crate::server_errors::hidden)
+    let mut file = options.open(path).map_err(crate::http::server_errors::hidden)?;
+    file.write_all(contents).map_err(crate::http::server_errors::hidden)
 }
 
 fn is_plain_path(path: &Path) -> bool {
@@ -209,7 +209,7 @@ pub fn keyscan(address: SocketAddr) -> Result<String, ApiError> {
         .output()
         .map_err(|error| match error.kind() {
             ErrorKind::NotFound => not_installed(),
-            _ => crate::server_errors::hidden(error),
+            _ => crate::http::server_errors::hidden(error),
         })?;
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }

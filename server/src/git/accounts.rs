@@ -12,7 +12,7 @@ use super::repo_settings::{clean_token, RepoUrl};
 use super::{internal_error, ApiError};
 use crate::accounts::signed_in::SignedInUser;
 use crate::db::sql;
-use crate::sealed_secrets;
+use crate::security::sealed_secrets;
 use crate::AppState;
 
 const MAX_ACCOUNTS: i64 = 20;

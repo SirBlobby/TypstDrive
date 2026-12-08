@@ -11,7 +11,7 @@ use crate::accounts::email_code::CODE_ATTEMPT_RULES;
 use crate::accounts::two_factor::{self, Method};
 use crate::accounts::{auth, cookies, lookup, passwords, sessions};
 use crate::db::sql;
-use crate::models::{User, UserProfile};
+use crate::accounts::models::{User, UserProfile};
 use crate::AppState;
 
 type ApiError = (StatusCode, String);
@@ -82,7 +82,7 @@ pub struct CodeInput {
 }
 
 fn hash_token(token: &str) -> String {
-    crate::hashing::sha256_hex(token.as_bytes())
+    crate::security::hashing::sha256_hex(token.as_bytes())
 }
 
 fn pending_cookie(token: String) -> Cookie<'static> {
@@ -90,7 +90,7 @@ fn pending_cookie(token: String) -> Cookie<'static> {
     cookie.set_http_only(true);
     cookie.set_same_site(SameSite::Lax);
     cookie.set_path(PENDING_COOKIE_PATH);
-    cookie.set_secure(crate::site_url::uses_https());
+    cookie.set_secure(crate::http::site_url::uses_https());
     cookie.set_max_age(cookie::time::Duration::minutes(PENDING_MINUTES));
     cookie
 }
@@ -123,7 +123,7 @@ pub async fn begin(state: &AppState, user: &User, first_step: FirstStep, change_
         .bind(sessions::format_time(now))
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     sqlx::query(sql(
         "INSERT INTO pending_sign_ins (id, user_id, token_hash, change_password, second_factor, expires_at) VALUES ($1, $2, $3, $4, $5, $6)",
     ))
@@ -135,7 +135,7 @@ pub async fn begin(state: &AppState, user: &User, first_step: FirstStep, change_
     .bind(sessions::format_time(now + TimeDelta::minutes(PENDING_MINUTES)))
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     if !change_password && second_factor == Some(Method::Email) {
         send_code_quietly(state, &user.id).await;
@@ -175,7 +175,7 @@ async fn load_pending(state: &AppState, headers: &HeaderMap) -> Result<PendingSi
     .bind(sessions::format_time(Utc::now()))
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
     .ok_or(expired())?;
     Ok(PendingSignIn {
         id,
@@ -190,7 +190,7 @@ async fn finish(state: &AppState, jar: CookieJar, pending: &PendingSignIn, clien
         .bind(&pending.id)
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     if removed.rows_affected() == 0 {
         return Err(expired());
     }
@@ -224,7 +224,7 @@ pub async fn change_password(
     .bind(&pending.user_id)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     if pending.second_factor.is_none() {
         return finish(&state, jar, &pending, &client).await;
@@ -233,7 +233,7 @@ pub async fn change_password(
         .bind(&pending.id)
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     if pending.second_factor == Some(Method::Email) {
         send_code_quietly(&state, &pending.user_id).await;
     }

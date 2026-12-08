@@ -23,7 +23,7 @@ fn http_agent() -> ureq::Agent {
 }
 
 fn internal_error(error: impl std::fmt::Display) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 fn unreachable_registry() -> ApiError {

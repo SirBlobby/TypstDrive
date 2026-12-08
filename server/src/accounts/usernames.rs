@@ -42,12 +42,12 @@ impl TakenUsernames {
             .bind(except_account_id)
             .fetch_all(&state.db)
             .await
-            .map_err(crate::server_errors::hidden)?;
+            .map_err(crate::http::server_errors::hidden)?;
         let claimed = sqlx::query_as::<_, (String,)>(sql("SELECT handle FROM package_handles WHERE account_id <> $1"))
             .bind(except_account_id)
             .fetch_all(&state.db)
             .await
-            .map_err(crate::server_errors::hidden)?;
+            .map_err(crate::http::server_errors::hidden)?;
 
         let mut taken = Self { usernames: HashSet::new(), handles: claimed.into_iter().map(|(handle,)| handle).collect() };
         for (username,) in usernames {

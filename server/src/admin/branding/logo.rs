@@ -46,7 +46,7 @@ pub struct LogoQuery {
 }
 
 fn server_error(error: impl ToString) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 pub async fn variant_updated_at(state: &AppState, variant: LogoVariant) -> Option<String> {

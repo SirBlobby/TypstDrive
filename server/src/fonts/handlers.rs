@@ -66,7 +66,7 @@ pub async fn upload_fonts(
     while let Some(field) = multipart.next_field().await.map_err(|error| (StatusCode::BAD_REQUEST, error.to_string()))? {
         let name = field.file_name().unwrap_or("unnamed").to_string();
         let data = field.bytes().await.map_err(|error| (StatusCode::BAD_REQUEST, error.to_string()))?.to_vec();
-        crate::virus_scan::check(&data, &name).await?;
+        crate::integrations::virus_scan::check(&data, &name).await?;
         if name.to_lowercase().ends_with(".zip") && !zip_policy.enabled {
             return Err((StatusCode::FORBIDDEN, "ZIP uploads are turned off on this server. Upload the font files instead.".to_string()));
         }

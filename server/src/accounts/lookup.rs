@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 
 use crate::db::sql;
-use crate::models::User;
+use crate::accounts::models::User;
 use crate::AppState;
 
 pub async fn user_by_email(state: &AppState, email: &str) -> Result<Option<User>, (StatusCode, String)> {
@@ -12,7 +12,7 @@ pub async fn user_by_email(state: &AppState, email: &str) -> Result<Option<User>
     .bind(email.trim())
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)
+    .map_err(crate::http::server_errors::hidden)
 }
 
 pub async fn user_by_id(state: &AppState, user_id: &str) -> Result<Option<User>, (StatusCode, String)> {
@@ -23,7 +23,7 @@ pub async fn user_by_id(state: &AppState, user_id: &str) -> Result<Option<User>,
     .bind(user_id)
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)
+    .map_err(crate::http::server_errors::hidden)
 }
 
 pub async fn shareable_user_id(state: &AppState, email: &str) -> Result<String, (StatusCode, String)> {

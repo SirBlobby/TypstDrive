@@ -1,3 +1,4 @@
+pub mod bool_flag;
 mod dialect;
 mod migrate;
 mod mysql;

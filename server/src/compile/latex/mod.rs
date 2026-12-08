@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use axum::http::StatusCode;
 
 use crate::compile::compiler::ProjectInput;
-use crate::models::Document;
+use crate::drive::models::Document;
 
 pub const TYPST_LANGUAGE: &str = "typst";
 pub const LATEX_LANGUAGE: &str = "latex";

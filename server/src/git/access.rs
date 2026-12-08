@@ -6,7 +6,7 @@ use super::ApiError;
 use crate::accounts::sessions::ActiveSession;
 use crate::accounts::signed_in::SignedInUser;
 use crate::drive::projects::project_role;
-use crate::models::Project;
+use crate::drive::models::Project;
 use crate::AppState;
 
 pub struct Person(pub String);

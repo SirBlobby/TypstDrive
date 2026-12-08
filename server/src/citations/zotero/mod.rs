@@ -105,7 +105,7 @@ async fn get(path: String, api_key: String) -> Result<Page, ApiError> {
         Ok(Page { body, total })
     })
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
 }
 
 pub async fn key_info(api_key: &str) -> Result<KeyInfo, ApiError> {

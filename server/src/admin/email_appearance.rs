@@ -45,7 +45,7 @@ pub async fn update_appearance(
 ) -> Result<Json<EmailAppearance>, ApiError> {
     let admin_id = require_admin(&state, &jar).await?;
     check_theme(&state, &payload.theme).await?;
-    appearance::save(&state, &payload).await.map_err(crate::server_errors::hidden)?;
+    appearance::save(&state, &payload).await.map_err(crate::http::server_errors::hidden)?;
 
     let details = format!("theme {}, mode {}", payload.theme, payload.mode.as_str());
     audit::record(&state, &admin_id, &client, "settings.email", "", &details).await;

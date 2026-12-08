@@ -102,7 +102,7 @@ pub fn parse_public_role(value: &str) -> Result<Option<String>, ApiError> {
 }
 
 fn grant_token(item_id: &str, password_hash: &str) -> String {
-    let fingerprint = crate::hashing::sha256_hex(password_hash.as_bytes());
+    let fingerprint = crate::security::hashing::sha256_hex(password_hash.as_bytes());
     format!("{item_id}.{}", &fingerprint[..16])
 }
 
@@ -151,7 +151,7 @@ async fn load_link(state: &AppState, kind: LinkKind, item_id: &str) -> Result<Li
         .bind(item_id)
         .fetch_optional(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
         .ok_or((StatusCode::NOT_FOUND, "This link does not exist".to_string()))?;
 
     let (name, owner_id, public_role, password_hash, expires_at) = row;
@@ -216,7 +216,7 @@ pub async fn unlock_link(
     cookie.set_http_only(true);
     cookie.set_same_site(SameSite::Lax);
     cookie.set_path("/");
-    cookie.set_secure(crate::site_url::uses_https());
+    cookie.set_secure(crate::http::site_url::uses_https());
     Ok((jar.add(cookie), StatusCode::NO_CONTENT))
 }
 
@@ -275,7 +275,7 @@ pub async fn update_link(
         .bind(&item_id)
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     access::revalidate_resource(&state, kind.resource(&item_id)).await;
 

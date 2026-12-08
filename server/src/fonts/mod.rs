@@ -40,7 +40,7 @@ impl FontScope {
 }
 
 pub fn internal_error(error: impl std::fmt::Display) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 pub fn is_font_name(name: &str) -> bool {

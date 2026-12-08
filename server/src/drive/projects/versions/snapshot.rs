@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::db::sql;
 use crate::drive::projects::decode_text_blob;
-use crate::hashing::sha256_hex;
+use crate::security::hashing::sha256_hex;
 use crate::realtime::live_documents;
 use crate::AppState;
 

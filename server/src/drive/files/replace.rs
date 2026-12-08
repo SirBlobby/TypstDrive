@@ -5,7 +5,7 @@ use axum_extra::extract::cookie::SignedCookieJar;
 
 use crate::db::{sql, timestamp_now};
 use crate::file_storage::cleanup::{remove_unused, stored_keys, FileHolder};
-use crate::models::File;
+use crate::drive::models::File;
 use crate::sharing::access::{document_role, inherited_role};
 use crate::AppState;
 
@@ -19,7 +19,7 @@ struct ExistingFile {
 }
 
 fn internal_error(error: impl ToString) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 fn not_found() -> ApiError {
@@ -85,7 +85,7 @@ pub async fn replace_file_data(
     if data.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "The replacement file is empty".to_string()));
     }
-    crate::virus_scan::check(&data, "The replacement file").await?;
+    crate::integrations::virus_scan::check(&data, "The replacement file").await?;
 
     crate::accounts::storage::ensure_room(&state, &file.owner_id, data.len() as i64 - file.size_bytes).await?;
     let stored = state.file_storage.store(data).await?;

@@ -92,7 +92,7 @@ pub async fn send_email_code(state: &AppState, user_id: &str, username: &str, em
     }
     let code = email_tokens::issue_code(state, user_id, email, TokenPurpose::TwoFactorCode)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     let brand = crate::email::brand::load(state).await;
     let message = crate::email::messages::sign_in_code(&brand, username, &code, SIGN_IN_CODE_MINUTES);
     state.mailer.send(email, message).await.map_err(|error| {
@@ -115,7 +115,7 @@ pub async fn turn_off(state: &AppState, user_id: &str) -> Result<(), ApiError> {
     .bind(user_id)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
     backup_codes::remove_all(state, user_id).await
 }
 

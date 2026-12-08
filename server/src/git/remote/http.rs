@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use crate::git::file_rules::MAX_FILE_BYTES;
 use crate::git::ApiError;
-use crate::remote_hosts::resolve_remote_host;
+use crate::security::remote_hosts::resolve_remote_host;
 
 const REQUEST_TIMEOUT_SECONDS: u64 = 120;
 const MAX_ERROR_BODY_BYTES: u64 = 64 * 1024;

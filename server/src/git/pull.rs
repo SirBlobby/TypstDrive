@@ -19,7 +19,7 @@ use super::ApiError;
 use crate::accounts::signed_in::SignedInUser;
 use crate::db::timestamp_now;
 use crate::desktop::devices::{notify_devices, DeviceEvent};
-use crate::models::Project;
+use crate::drive::models::Project;
 use crate::AppState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]

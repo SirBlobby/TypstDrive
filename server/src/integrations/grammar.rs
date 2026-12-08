@@ -121,7 +121,7 @@ pub async fn check(State(_state): State<AppState>, _user: SignedInUser, Json(req
     let url = url.to_string();
     let matches = tokio::task::spawn_blocking(move || ask_languagetool(url, data, language))
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
         .map_err(|error| {
             tracing::warn!("LanguageTool check failed: {error}");
             (StatusCode::BAD_GATEWAY, "The grammar checker is not reachable right now".to_string())

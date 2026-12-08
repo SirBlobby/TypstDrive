@@ -22,7 +22,7 @@ pub enum SampleMessage {
 }
 
 pub fn sample(brand: &EmailBrand, kind: SampleMessage) -> OutgoingMessage {
-    let link = crate::site_url::link("/example").unwrap_or_else(|| "https://example.com/example".to_string());
+    let link = crate::http::site_url::link("/example").unwrap_or_else(|| "https://example.com/example".to_string());
     let item = SharedItem { kind: "document", name: "Project report", link: Some(&link) };
     match kind {
         SampleMessage::EmailVerification => messages::email_verification(brand, SAMPLE_USER, &link, SAMPLE_CODE, SAMPLE_MINUTES),

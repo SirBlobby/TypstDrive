@@ -9,7 +9,7 @@ use super::session::{ensure_supported_client, issue_device_token, DeviceLoginRes
 use super::hash_token;
 use crate::accounts::client_info::ClientInfo;
 use crate::db::sql;
-use crate::models::User;
+use crate::accounts::models::User;
 use crate::AppState;
 
 const CODE_ALPHABET: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -34,7 +34,7 @@ pub struct ExchangeRequest {
 }
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 fn timestamp(time: chrono::DateTime<chrono::Utc>) -> String {

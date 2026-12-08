@@ -6,7 +6,7 @@ use axum::{
 
 use crate::{
     accounts::signed_in::ActingAccount,
-    models::{Package, PackageVersion},
+    packages::models::{Package, PackageVersion},
     packages::policy::{is_admin, load_policy},
     packages::visibility,
     AppState,
@@ -44,7 +44,7 @@ pub async fn list_versions(
     .bind(&package.id)
     .fetch_all(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     Ok(Json(versions))
 }
@@ -71,7 +71,7 @@ pub async fn delete_package(
             .execute(&state.db)
             .await
     }
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     if result.rows_affected() == 0 {
         return Err((StatusCode::NOT_FOUND, "Package not found or unauthorized".to_string()));

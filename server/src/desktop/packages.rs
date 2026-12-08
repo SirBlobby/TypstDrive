@@ -1,6 +1,6 @@
 use super::*;
 use crate::accounts::signed_in::{ActingAccount, SignedInUser};
-use crate::models::{Package, PublishPackageRequest};
+use crate::packages::models::{Package, PublishPackageRequest};
 use crate::packages::imports::{load_version, PackageImport};
 use crate::packages::publish::publish_project;
 

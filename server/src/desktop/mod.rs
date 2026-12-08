@@ -13,7 +13,7 @@ use uuid::Uuid;
 use crate::sharing::access::AccessRole;
 use crate::{
     desktop::devices::{notify_devices, DeviceEvent},
-    models::{Project, User},
+    drive::models::Project, accounts::models::User,
     drive::projects::{decode_text_blob, encode_text_blob},
     AppState,
 };
@@ -70,11 +70,11 @@ fn is_text_path(path: &str) -> bool {
 }
 
 fn content_hash(bytes: &[u8]) -> String {
-    crate::hashing::sha256_hex(bytes)
+    crate::security::hashing::sha256_hex(bytes)
 }
 
 pub(crate) fn hash_token(token: &str) -> String {
-    crate::hashing::sha256_hex(token.as_bytes())
+    crate::security::hashing::sha256_hex(token.as_bytes())
 }
 
 fn generate_token() -> String {
@@ -103,7 +103,7 @@ pub async fn authenticate(
     ))?;
     let device = tokens::find_device_token(state, &hash_token(&token))
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
         .ok_or((StatusCode::UNAUTHORIZED, "Invalid device token".to_string()))?;
     Ok(device.user_id)
 }
@@ -172,7 +172,7 @@ async fn owned_folder(
     .bind(user_id)
     .fetch_one(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     if row.0 == 0 {
         return Err((StatusCode::NOT_FOUND, "Folder not found".to_string()));

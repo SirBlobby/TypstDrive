@@ -45,7 +45,7 @@ pub struct ProviderConfig {
 
 impl ProviderConfig {
     pub fn callback_url(&self) -> Option<String> {
-        crate::site_url::link(&format!("/api/auth/sso/{}/callback", self.id))
+        crate::http::site_url::link(&format!("/api/auth/sso/{}/callback", self.id))
     }
 }
 
@@ -145,7 +145,7 @@ impl SsoRegistry {
         providers.extend(google_provider());
         providers.extend(github_provider());
 
-        if !providers.is_empty() && crate::site_url::public_url().is_none() {
+        if !providers.is_empty() && crate::http::site_url::public_url().is_none() {
             problems.push("PUBLIC_URL must be set before single sign-on can be used".to_string());
         }
         for problem in &problems {
@@ -160,7 +160,7 @@ impl SsoRegistry {
     }
 
     pub fn usable_providers(&self) -> impl Iterator<Item = &ProviderConfig> {
-        let usable = crate::site_url::public_url().is_some();
+        let usable = crate::http::site_url::public_url().is_some();
         self.providers.iter().filter(move |_| usable)
     }
 

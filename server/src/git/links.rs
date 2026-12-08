@@ -17,7 +17,7 @@ use super::ssh::links::{attach_ssh_key, clean_host_key, drop_key_without_owner_a
 use super::{internal_error, snapshot, ssh, ApiError};
 use crate::accounts::signed_in::SignedInUser;
 use crate::db::sql;
-use crate::sealed_secrets;
+use crate::security::sealed_secrets;
 use crate::AppState;
 
 #[derive(sqlx::FromRow)]

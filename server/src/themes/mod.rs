@@ -12,7 +12,7 @@ use palette::Theme;
 pub type ApiError = (StatusCode, String);
 
 pub fn internal_error(error: impl std::fmt::Display) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 fn ensure_exists(themes: &[Theme], id: &str) -> Result<(), ApiError> {

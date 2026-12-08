@@ -51,7 +51,7 @@ fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
         .timeout(REQUEST_TIMEOUT)
         .redirects(3)
-        .resolver(crate::remote_hosts::resolve_remote_host)
+        .resolver(crate::security::remote_hosts::resolve_remote_host)
         .build()
 }
 
@@ -99,7 +99,7 @@ async fn catalog() -> Result<Arc<Vec<GoogleFamily>>, ApiError> {
         parse_catalog(&String::from_utf8_lossy(&bytes))
     })
     .await
-    .map_err(crate::server_errors::hidden)??;
+    .map_err(crate::http::server_errors::hidden)??;
     let families = Arc::new(families);
     if let Ok(mut cached) = catalog_cache().lock() {
         *cached = Some(CachedCatalog { loaded_at: Instant::now(), families: families.clone() });
@@ -176,7 +176,7 @@ pub async fn download(family_name: &str) -> Result<Vec<NewFont>, ApiError> {
         .find(|family| family.family.eq_ignore_ascii_case(family_name.trim()))
         .cloned()
         .ok_or((StatusCode::NOT_FOUND, format!("Google Fonts has no family named {family_name}")))?;
-    tokio::task::spawn_blocking(move || download_family(&family)).await.map_err(crate::server_errors::hidden)?
+    tokio::task::spawn_blocking(move || download_family(&family)).await.map_err(crate::http::server_errors::hidden)?
 }
 
 #[cfg(test)]

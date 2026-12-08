@@ -139,7 +139,7 @@ pub async fn save_export(
         .bind(&document.id)
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     sqlx::query(sql("INSERT INTO drawing_exports (document_id, svg, png, updated_at) VALUES ($1, $2, $3, $4)"))
         .bind(&document.id)
         .bind(&svg)
@@ -147,19 +147,19 @@ pub async fn save_export(
         .bind(timestamp_now())
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     let thumbnail = (svg.len() <= MAX_THUMBNAIL_BYTES).then_some(svg);
     sqlx::query(sql("UPDATE documents SET thumbnail_svg = $1 WHERE id = $2"))
         .bind(thumbnail)
         .bind(&document.id)
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     Ok(StatusCode::NO_CONTENT)
 }
 
 fn image_response(format: ImageFormat, bytes: Vec<u8>) -> Response {
-    let mut response = crate::user_content::response(format.mime_type(), bytes);
+    let mut response = crate::security::user_content::response(format.mime_type(), bytes);
     response.headers_mut().insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-cache"));
     response
 }

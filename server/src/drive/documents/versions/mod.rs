@@ -36,7 +36,7 @@ pub struct SaveVersionResponse {
 }
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 pub fn clean_label(label: Option<String>) -> Option<String> {

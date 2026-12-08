@@ -6,7 +6,7 @@ use serde::Serialize;
 use crate::accounts::signed_in::SignedInUser;
 use crate::db::sql_owned;
 use crate::drive::projects::project_role;
-use crate::models::{Document, Project};
+use crate::drive::models::{Document, Project};
 use crate::sharing::access::document_role;
 use crate::AppState;
 
@@ -49,7 +49,7 @@ pub struct StarredItems {
 }
 
 fn internal_error(error: impl ToString) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 async fn starred_ids(state: &AppState, kind: StarKind, user_id: &str) -> Result<Vec<String>, ApiError> {

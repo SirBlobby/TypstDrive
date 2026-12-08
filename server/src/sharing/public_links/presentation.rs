@@ -116,7 +116,7 @@ fn unlock_cookie_name(link: &LinkTarget) -> String {
 
 fn unlock_proof(link: &LinkTarget) -> String {
     let password_hash = link.speaker_password_hash.as_deref().unwrap_or_default();
-    crate::hashing::sha256_hex(format!("{}:{password_hash}", link.id).as_bytes())
+    crate::security::hashing::sha256_hex(format!("{}:{password_hash}", link.id).as_bytes())
 }
 
 fn is_unlocked(jar: &SignedCookieJar, link: &LinkTarget) -> bool {
@@ -128,7 +128,7 @@ fn unlock_cookie(link: &LinkTarget) -> Cookie<'static> {
     cookie.set_http_only(true);
     cookie.set_same_site(SameSite::Lax);
     cookie.set_path(UNLOCK_COOKIE_PATH);
-    cookie.set_secure(crate::site_url::uses_https());
+    cookie.set_secure(crate::http::site_url::uses_https());
     cookie.set_max_age(cookie::time::Duration::hours(UNLOCK_HOURS));
     cookie
 }

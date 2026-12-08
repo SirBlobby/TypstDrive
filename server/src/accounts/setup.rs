@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 
 use crate::{
-    models::{SetupRequest, SetupStatus, User},
+    accounts::models::{SetupRequest, SetupStatus, User},
     AppState,
 };
 use crate::db::sql;
@@ -13,7 +13,7 @@ async fn has_users(state: &AppState) -> Result<bool, (StatusCode, String)> {
     let (user_count,): (i64,) = sqlx::query_as(sql("SELECT COUNT(*) FROM users"))
         .fetch_one(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     Ok(user_count > 0)
 }
 
@@ -56,13 +56,13 @@ pub async fn run_setup(
     .bind(1i64)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let user = sqlx::query_as::<_, User>(sql("SELECT id, username, email, password_hash, is_admin, email_verified FROM users WHERE id = $1"))
     .bind(&user_id)
     .fetch_one(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let cookie = crate::accounts::sessions::start_session(&state, &user.id, &client).await?;
 

@@ -30,7 +30,7 @@ pub fn cache_key(account_id: &str, parts: &[&str], files: &Option<Vec<InlineFile
             hasher.update(data.as_bytes());
         }
     }
-    crate::hashing::to_hex(hasher.finalize().as_slice())
+    crate::security::hashing::to_hex(hasher.finalize().as_slice())
 }
 
 pub fn add_inline_files(files: &mut HashMap<String, Vec<u8>>, inline_files: &Option<Vec<InlineFile>>) {

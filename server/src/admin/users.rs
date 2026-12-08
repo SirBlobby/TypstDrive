@@ -10,7 +10,7 @@ use uuid::Uuid;
 use crate::{
     accounts::client_info::ClientInfo,
     admin::audit,
-    models::{AdminCreateUserRequest, AdminUserView, UpdateUserRequest},
+    admin::models::{AdminCreateUserRequest, AdminUserView, UpdateUserRequest},
     AppState,
 };
 use crate::db::sql;
@@ -24,7 +24,7 @@ pub(crate) async fn require_admin(state: &AppState, jar: &SignedCookieJar) -> Re
         .bind(&user_id)
         .fetch_optional(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     match is_admin {
         Some((v,)) if v != 0 => Ok(user_id),
@@ -96,13 +96,13 @@ pub async fn create_user(
         Err(sqlx::Error::Database(err)) if err.is_unique_violation() => {
             return Err((StatusCode::CONFLICT, "Username or email already exists".to_string()));
         }
-        Err(err) => return Err(crate::server_errors::hidden(err)),
+        Err(err) => return Err(crate::http::server_errors::hidden(err)),
     }
 
     let temporary = crate::accounts::passwords::temporary::assign(&state, &user_id).await?;
     let user = find_user(&state, &user_id)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
         .ok_or((StatusCode::NOT_FOUND, "User not found".to_string()))?;
 
     let details = format!("email {}, admin {}", user.email, yes_no(is_admin));
@@ -127,7 +127,7 @@ pub async fn list_users(
     )
     .fetch_all(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     Ok(Json(users))
 }
@@ -140,7 +140,7 @@ pub async fn update_user(
     Json(payload): Json<UpdateUserRequest>,
 ) -> Result<Json<AdminUserView>, (StatusCode, String)> {
     let requester_id = require_secure_admin(&state, &jar).await?;
-    let internal = |e: sqlx::Error| crate::server_errors::hidden(e);
+    let internal = |e: sqlx::Error| crate::http::server_errors::hidden(e);
 
     let existing = find_user(&state, &user_id)
         .await
@@ -198,7 +198,7 @@ pub async fn delete_user(
 
     let existing = find_user(&state, &user_id)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
         .ok_or((StatusCode::NOT_FOUND, "User not found".to_string()))?;
 
     crate::teams::handle_departing_user(&state, &user_id).await;
@@ -208,7 +208,7 @@ pub async fn delete_user(
         .bind(&user_id)
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     remove_unused(&state, file_keys);
     crate::trash::purge::remove_orphans(&state).await;
@@ -227,12 +227,12 @@ pub async fn revoke_user_sessions(
     let requester_id = require_admin(&state, &jar).await?;
     let existing = find_user(&state, &user_id)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
         .ok_or((StatusCode::NOT_FOUND, "User not found".to_string()))?;
 
     let revoked = crate::accounts::sessions::end_all_sessions(&state, &user_id, None).await?;
     crate::sharing::access::revoke_user_sessions(&state, &user_id).await;
-    crate::desktop::tokens::revoke_all_devices(&state, &user_id).await.map_err(crate::server_errors::hidden)?;
+    crate::desktop::tokens::revoke_all_devices(&state, &user_id).await.map_err(crate::http::server_errors::hidden)?;
     audit::record(&state, &requester_id, &client, "user.sign_out_everywhere", &existing.username, "").await;
 
     Ok(Json(serde_json::json!({ "revoked": revoked })))

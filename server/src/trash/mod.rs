@@ -10,7 +10,7 @@ pub use marking::move_to_trash;
 pub type ApiError = (StatusCode, String);
 
 fn internal_error(error: impl std::fmt::Display) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

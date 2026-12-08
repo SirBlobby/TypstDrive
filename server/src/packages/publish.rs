@@ -5,7 +5,7 @@ use crate::{
     accounts::sessions::CurrentSession,
     db::sql,
     drive::projects::decode_text_blob,
-    models::{Package, Project, PublishPackageRequest},
+    packages::models::{Package, PublishPackageRequest}, drive::models::Project,
     packages::handles,
     packages::manifest::Manifest,
     packages::policy::{is_admin, load_policy, PackagePolicy},
@@ -31,7 +31,7 @@ async fn check_new_version(state: &AppState, policy: &PackagePolicy, package_id:
         .bind(package_id)
         .fetch_all(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     if versions.iter().any(|(published,)| published == version) {
         return Err((StatusCode::CONFLICT, format!("Version {version} already published; versions are immutable")));
     }
@@ -80,7 +80,7 @@ pub async fn publish_project(state: &AppState, user_id: &str, payload: PublishPa
     .bind(&project.id)
     .fetch_all(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let mut snapshot: Vec<(String, Vec<u8>)> = Vec::new();
     let mut manifest_text: Option<String> = None;
@@ -127,7 +127,7 @@ pub async fn publish_project(state: &AppState, user_id: &str, payload: PublishPa
         check_new_version(state, &policy, &package.id, &version).await?;
     }
 
-    let mut transaction = state.db.begin().await.map_err(crate::server_errors::hidden)?;
+    let mut transaction = state.db.begin().await.map_err(crate::http::server_errors::hidden)?;
     let package_id = match existing {
         Some(package) => package.id,
         None => {
@@ -142,7 +142,7 @@ pub async fn publish_project(state: &AppState, user_id: &str, payload: PublishPa
                 .bind(package_visibility)
                 .execute(&mut *transaction)
                 .await
-                .map_err(crate::server_errors::hidden)?;
+                .map_err(crate::http::server_errors::hidden)?;
             package_id
         }
     };
@@ -156,7 +156,7 @@ pub async fn publish_project(state: &AppState, user_id: &str, payload: PublishPa
         .bind(manifest_text.into_bytes())
         .execute(&mut *transaction)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     for (path, data) in snapshot {
         sqlx::query(sql("INSERT INTO package_files (id, version_id, path, data) VALUES ($1, $2, $3, $4)"))
@@ -166,9 +166,9 @@ pub async fn publish_project(state: &AppState, user_id: &str, payload: PublishPa
             .bind(&data)
             .execute(&mut *transaction)
             .await
-            .map_err(crate::server_errors::hidden)?;
+            .map_err(crate::http::server_errors::hidden)?;
     }
-    transaction.commit().await.map_err(crate::server_errors::hidden)?;
+    transaction.commit().await.map_err(crate::http::server_errors::hidden)?;
 
     let mut package = visibility::find_by_id(state, &package_id)
         .await?

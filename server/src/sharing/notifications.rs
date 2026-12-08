@@ -55,7 +55,7 @@ pub fn item_shared(state: &AppState, kind: ShareKind, item_id: &str, inviter_id:
             return;
         };
         let inviter_name = account_name(&state, &inviter_id).await;
-        let link = crate::site_url::link(&item_path(kind, &item_id));
+        let link = crate::http::site_url::link(&item_path(kind, &item_id));
         let item = SharedItem { kind: kind.label(), name: &name, link: link.as_deref() };
         let message = messages::item_shared(&crate::email::brand::load(&state).await, &username, &inviter_name, item, &role);
         if let Err(error) = state.mailer.send(&email, message).await {
@@ -74,7 +74,7 @@ pub fn ownership_offered(state: &AppState, kind: ShareKind, item_id: &str, owner
             return;
         };
         let owner_name = account_name(&state, &owner_id).await;
-        let link = crate::site_url::link("/drive?view=shared");
+        let link = crate::http::site_url::link("/drive?view=shared");
         let item = SharedItem { kind: kind.label(), name: &name, link: link.as_deref() };
         let message = messages::ownership_offered(&crate::email::brand::load(&state).await, &username, &owner_name, item);
         if let Err(error) = state.mailer.send(&email, message).await {

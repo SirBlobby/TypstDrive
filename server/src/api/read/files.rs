@@ -52,5 +52,5 @@ pub async fn get_file(
     .ok_or_else(|| not_found("File"))?;
 
     let data = state.file_storage.load(data, storage_key).await.map_err(|_| not_found("File"))?;
-    Ok(crate::user_content::response(&mime_type, data))
+    Ok(crate::security::user_content::response(&mime_type, data))
 }

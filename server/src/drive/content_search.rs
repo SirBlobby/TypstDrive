@@ -92,14 +92,14 @@ pub async fn search_document_text(
     .bind(&user_id)
     .fetch_all(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
     .into_iter()
     .filter(|found| query.accepts(found, &user_id))
     .collect::<Vec<_>>();
 
     let results = tokio::task::spawn_blocking(move || find_matches(rows, &needle, &user_id))
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     Ok(Json(results))
 }

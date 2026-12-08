@@ -11,7 +11,7 @@ use crate::{
     compile::latex,
     drive::projects::{encode_text_blob, paths::clean_project_path, project_role},
     desktop::devices::{notify_devices, DeviceEvent},
-    models::{CreateProjectRequest, Project, UpdateProjectRequest},
+    drive::models::{CreateProjectRequest, Project, UpdateProjectRequest},
     AppState,
 };
 use crate::db::sql;
@@ -66,7 +66,7 @@ pub async fn list_projects(
         .fetch_all(&state.db)
         .await
     }
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     Ok(Json(projects))
 }
@@ -88,7 +88,7 @@ pub async fn list_shared_projects(
     .bind(&user_id)
     .fetch_all(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     Ok(Json(projects))
 }
@@ -114,13 +114,13 @@ pub async fn create_project(
     .bind(entrypoint)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let project = sqlx::query_as::<_, Project>(sql("SELECT id, owner_id, folder_id, name, entrypoint, thumbnail_svg, public_role, created_at, updated_at FROM projects WHERE id = $1"))
     .bind(&project_id)
     .fetch_one(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let seeds = if language == latex::LATEX_LANGUAGE {
         vec![(latex::LATEX_PROJECT_ENTRYPOINT, latex::LATEX_STARTER.to_string())]
@@ -176,7 +176,7 @@ pub async fn update_project(
     .bind(&user_id)
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
     .ok_or((StatusCode::NOT_FOUND, "Project not found".to_string()))?;
 
     if let Some(name) = payload.name {
@@ -203,14 +203,14 @@ pub async fn update_project(
     .bind(&user_id)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let project = sqlx::query_as::<_, Project>(sql("SELECT id, owner_id, folder_id, name, entrypoint, thumbnail_svg, public_role, created_at, updated_at FROM projects WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL"))
     .bind(&id)
     .bind(&user_id)
     .fetch_one(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     crate::sharing::access::revalidate_resource(&state, crate::sharing::access::Resource::Project(id.clone())).await;
     notify_devices(&state, &user_id, DeviceEvent::structure()).await;

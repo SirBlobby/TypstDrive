@@ -106,7 +106,7 @@ pub async fn update_policy(
         ],
     )
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
     reload(&state).await;
 
     let summary = format!(

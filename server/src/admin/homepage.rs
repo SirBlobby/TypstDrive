@@ -189,7 +189,7 @@ pub async fn update_settings(
         ],
     )
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
     let summary = format!("custom homepage {}, signed-in visitors go to the {}", if settings.enabled { "on" } else { "off" }, settings.signed_in);
     crate::admin::audit::record(&state, &admin_id, &client, "settings.homepage", "", &summary).await;
     Ok(Json(settings))

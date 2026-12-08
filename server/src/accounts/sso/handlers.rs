@@ -33,7 +33,7 @@ pub struct CallbackQuery {
 
 fn error_redirect(page: &str, message: &str) -> (AppendHeaders<[(HeaderName, String); 1]>, Redirect) {
     let shortened: String = message.chars().take(MAX_ERROR_LENGTH).collect();
-    let secure = if crate::site_url::uses_https() { "; Secure" } else { "" };
+    let secure = if crate::http::site_url::uses_https() { "; Secure" } else { "" };
     let cookie = format!("{ERROR_COOKIE}={}; Path=/; Max-Age={ERROR_COOKIE_SECONDS}; SameSite=Lax{secure}", encode_component(&shortened));
     (AppendHeaders([(header::SET_COOKIE, cookie)]), Redirect::to(page))
 }
@@ -64,7 +64,7 @@ pub async fn start(
 
     let redirect_to = query
         .redirect
-        .filter(|path| crate::site_url::is_safe_redirect(path))
+        .filter(|path| crate::http::site_url::is_safe_redirect(path))
         .unwrap_or_else(|| if linking_user_id.is_some() { ACCOUNT_PAGE.to_string() } else { "/drive".to_string() });
     let pending = PendingSignIn::new(&provider.id, redirect_to, linking_user_id);
 

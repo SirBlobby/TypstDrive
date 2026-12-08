@@ -51,7 +51,7 @@ async fn overview(state: &AppState) -> AuthenticationOverview {
         .collect();
 
     AuthenticationOverview {
-        public_url: crate::site_url::public_url(),
+        public_url: crate::http::site_url::public_url(),
         email: state.mailer.status(),
         verification_available: auth_settings::email_links_available(state),
         providers,

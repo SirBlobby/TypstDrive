@@ -100,7 +100,7 @@ pub async fn update_policy(
         (SPEAKER_ENABLED_KEY, payload.speaker_enabled.to_string()),
         (MAX_PER_USER_KEY, payload.max_links_per_user.to_string()),
     ];
-    save_settings(&state, &entries).await.map_err(crate::server_errors::hidden)?;
+    save_settings(&state, &entries).await.map_err(crate::http::server_errors::hidden)?;
 
     crate::admin::audit::record(
         &state,

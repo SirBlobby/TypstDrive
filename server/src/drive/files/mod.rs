@@ -12,7 +12,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::{
-    models::{File},
+    drive::models::File,
     AppState,
 };
 use crate::db::sql;
@@ -39,7 +39,7 @@ pub async fn list_files(
         .bind(&folder_id)
         .fetch_all(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
     } else {
         sqlx::query_as::<_, File>(
             sql("SELECT id, owner_id, document_id, folder_id, name, mime_type, created_at, size_bytes, updated_at FROM files WHERE owner_id = $1 AND folder_id IS NULL AND deleted_at IS NULL ORDER BY name ASC")
@@ -47,7 +47,7 @@ pub async fn list_files(
         .bind(&user_id)
         .fetch_all(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
     };
 
     Ok(Json(files))
@@ -76,7 +76,7 @@ pub async fn upload_file_global(
         let file_name = field.file_name().unwrap_or("unnamed").to_string();
         let content_type = field.content_type().unwrap_or("application/octet-stream").to_string();
         let data = field.bytes().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?.to_vec();
-        crate::virus_scan::check(&data, &file_name).await?;
+        crate::integrations::virus_scan::check(&data, &file_name).await?;
 
         if crate::fonts::is_font_name(&file_name) {
             if let Some(font) = crate::fonts::intake::read_font(&file_name, data.clone()) {
@@ -101,7 +101,7 @@ pub async fn upload_file_global(
             .bind(&stored.storage_key)
             .execute(&state.db)
             .await
-            .map_err(crate::server_errors::hidden)?;
+            .map_err(crate::http::server_errors::hidden)?;
 
         uploaded_files.push(file_name);
     }
@@ -133,7 +133,7 @@ pub async fn get_file_data(
     .bind(&id)
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
     .ok_or((StatusCode::NOT_FOUND, "File not found".to_string()))?;
 
     if owner_id != user_id && !can_read_shared_file(&state, &id, &owner_id, &document_id, &folder_id, &user_id).await {
@@ -141,7 +141,7 @@ pub async fn get_file_data(
     }
 
     let data = state.file_storage.load(data, storage_key).await?;
-    Ok(crate::user_content::response(&mime_type, data))
+    Ok(crate::security::user_content::response(&mime_type, data))
 }
 
 pub async fn can_read_shared_file(
@@ -219,7 +219,7 @@ pub async fn update_file(
     .bind(&user_id)
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
     .ok_or((StatusCode::NOT_FOUND, "File not found".to_string()))?;
 
     if let Some(new_name) = payload.name {
@@ -245,14 +245,14 @@ pub async fn update_file(
     .bind(&user_id)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let file = sqlx::query_as::<_, File>(sql("SELECT id, owner_id, document_id, folder_id, name, mime_type, created_at, size_bytes FROM files WHERE id = $1 AND owner_id = $2"))
     .bind(&id)
     .bind(&user_id)
     .fetch_one(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     Ok(Json(file))
 }

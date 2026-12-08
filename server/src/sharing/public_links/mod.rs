@@ -57,7 +57,7 @@ struct LinkRow {
 }
 
 pub fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

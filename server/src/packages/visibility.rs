@@ -1,13 +1,13 @@
 use axum::http::StatusCode;
 
 use crate::db::sql;
-use crate::models::Package;
+use crate::packages::models::Package;
 use crate::AppState;
 
 type ApiError = (StatusCode, String);
 
 fn internal_error(error: impl ToString) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 pub async fn find_by_id(state: &AppState, package_id: &str) -> Result<Option<Package>, ApiError> {

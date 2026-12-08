@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use crate::{
     accounts::{auth_settings, avatars, client_info::ClientInfo, login_guard::LockoutRules, lookup, passwords, sessions, sign_in, usernames, verification},
-    models::{User, UserProfile, RegisterRequest, LoginRequest, ChangePasswordRequest, UpdateProfileRequest},
+    accounts::models::{User, UserProfile, RegisterRequest, LoginRequest, ChangePasswordRequest, UpdateProfileRequest},
     AppState,
 };
 use crate::db::sql;
@@ -85,7 +85,7 @@ pub async fn register(
         Err(sqlx::Error::Database(err)) if err.is_unique_violation() => {
             return Err((StatusCode::CONFLICT, "Username or email already exists".to_string()));
         }
-        Err(err) => return Err(crate::server_errors::hidden(err)),
+        Err(err) => return Err(crate::http::server_errors::hidden(err)),
     }
 
     let user = current_user(&state, &user_id).await?;
@@ -217,7 +217,7 @@ pub async fn update_profile(
         Err(sqlx::Error::Database(err)) if err.is_unique_violation() => {
             Err((StatusCode::CONFLICT, "Username or email already exists".to_string()))
         }
-        Err(err) => Err(crate::server_errors::hidden(err)),
+        Err(err) => Err(crate::http::server_errors::hidden(err)),
     }
 }
 
@@ -263,9 +263,9 @@ pub async fn change_password(
         .bind(&session.user_id)
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     sessions::end_all_sessions(&state, &session.user_id, Some(&session.session_id)).await?;
-    crate::desktop::tokens::revoke_all_devices(&state, &session.user_id).await.map_err(crate::server_errors::hidden)?;
+    crate::desktop::tokens::revoke_all_devices(&state, &session.user_id).await.map_err(crate::http::server_errors::hidden)?;
     Ok(StatusCode::OK)
 }

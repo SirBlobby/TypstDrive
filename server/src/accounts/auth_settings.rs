@@ -161,11 +161,11 @@ pub async fn save(state: &AppState, settings: &AuthSettings) -> Result<(), ApiEr
     ];
     save_settings(state, &entries)
         .await
-        .map_err(crate::server_errors::hidden)
+        .map_err(crate::http::server_errors::hidden)
 }
 
 pub fn email_links_available(state: &AppState) -> bool {
-    state.mailer.is_configured() && crate::site_url::public_url().is_some()
+    state.mailer.is_configured() && crate::http::site_url::public_url().is_some()
 }
 
 pub fn email_code_login_available(state: &AppState, settings: &AuthSettings) -> bool {

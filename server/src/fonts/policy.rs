@@ -45,7 +45,7 @@ pub async fn update_policy(
     let admin_id = require_admin(&state, &jar).await?;
     save_settings(&state, &[(GOOGLE_ENABLED_KEY, payload.google_enabled.to_string())])
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     let summary = format!("Google Fonts import {}", if payload.google_enabled { "on" } else { "off" });
     crate::admin::audit::record(&state, &admin_id, &client, "settings.fonts", "", &summary).await;
     Ok(Json(payload))

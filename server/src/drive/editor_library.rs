@@ -32,7 +32,7 @@ pub struct DocumentText {
 }
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 pub async fn list_images(

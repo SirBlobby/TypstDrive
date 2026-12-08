@@ -10,7 +10,7 @@ type ApiError = (StatusCode, String);
 const MAX_CLAIM_ATTEMPTS: usize = 5;
 
 fn internal_error(error: impl ToString) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 async fn claimed_handle(state: &AppState, account_id: &str) -> Result<Option<String>, ApiError> {

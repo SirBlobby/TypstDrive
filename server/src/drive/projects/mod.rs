@@ -17,7 +17,7 @@ use yrs::Update;
 use crate::{
     sharing::access::{inherited_role, strongest_role, AccessRole},
     compile::compiler::ProjectInput,
-    models::Project,
+    drive::models::Project,
     AppState,
 };
 use crate::db::sql;

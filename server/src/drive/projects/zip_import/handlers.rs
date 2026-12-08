@@ -8,7 +8,7 @@ use super::policy::load_policy;
 use super::{archive, declared_entrypoint, entrypoint, project_name, stored_files, ApiError, StoredFile};
 use crate::db::sql;
 use crate::desktop::devices::{notify_devices, DeviceEvent};
-use crate::models::Project;
+use crate::drive::models::Project;
 use crate::sharing::access::require_owned_folder;
 use crate::AppState;
 
@@ -45,7 +45,7 @@ async fn read_upload(mut multipart: Multipart) -> Result<Upload, ApiError> {
 
 async fn insert_project(state: &AppState, owner_id: &str, upload: &Upload, entrypoint: &str, files: Vec<StoredFile>) -> Result<String, ApiError> {
     let project_id = Uuid::new_v4().to_string();
-    let mut transaction = state.db.begin().await.map_err(crate::server_errors::hidden)?;
+    let mut transaction = state.db.begin().await.map_err(crate::http::server_errors::hidden)?;
     sqlx::query(sql("INSERT INTO projects (id, owner_id, folder_id, name, entrypoint) VALUES ($1, $2, $3, $4, $5)"))
         .bind(&project_id)
         .bind(owner_id)
@@ -54,7 +54,7 @@ async fn insert_project(state: &AppState, owner_id: &str, upload: &Upload, entry
         .bind(entrypoint)
         .execute(&mut *transaction)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     for file in files {
         sqlx::query(sql("INSERT INTO project_files (id, project_id, path, kind, content, mime_type) VALUES ($1, $2, $3, $4, $5, $6)"))
             .bind(Uuid::new_v4().to_string())
@@ -65,9 +65,9 @@ async fn insert_project(state: &AppState, owner_id: &str, upload: &Upload, entry
             .bind(file.mime_type)
             .execute(&mut *transaction)
             .await
-            .map_err(crate::server_errors::hidden)?;
+            .map_err(crate::http::server_errors::hidden)?;
     }
-    transaction.commit().await.map_err(crate::server_errors::hidden)?;
+    transaction.commit().await.map_err(crate::http::server_errors::hidden)?;
     Ok(project_id)
 }
 
@@ -84,7 +84,7 @@ pub async fn import_zip(State(state): State<AppState>, jar: SignedCookieJar, mul
     require_owned_folder(&state, &upload.folder_id, &user_id).await?;
 
     let bytes = std::mem::take(&mut upload.bytes);
-    crate::virus_scan::check(&bytes, "The ZIP file").await?;
+    crate::integrations::virus_scan::check(&bytes, "The ZIP file").await?;
     let files = tokio::task::spawn_blocking(move || archive::unpack(bytes, &policy))
         .await
         .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "The archive could not be unpacked".to_string()))??;
@@ -103,7 +103,7 @@ pub async fn import_zip(State(state): State<AppState>, jar: SignedCookieJar, mul
         .bind(&project_id)
         .fetch_one(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     notify_devices(&state, &user_id, DeviceEvent::structure()).await;
     Ok(Json(project))
 }

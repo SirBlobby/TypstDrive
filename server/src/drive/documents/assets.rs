@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use crate::{
     sharing::access::{self, forbidden, AccessRole},
-    models::{Document, File},
+    drive::models::{Document, File},
     drive::documents::saved_text,
     AppState,
 };
@@ -37,7 +37,7 @@ type ReadableFile = (FileEntry, Option<Vec<u8>>);
 type FileEntryRow = (String, String, Option<String>, Option<String>, String, String, String, i64, i64);
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 fn not_found() -> ApiError {
@@ -233,7 +233,7 @@ pub async fn get_asset_data(
         Some(data) => data,
         None => file_data(&state, &entry.file.id).await?,
     };
-    Ok(crate::user_content::response(&entry.file.mime_type, data))
+    Ok(crate::security::user_content::response(&entry.file.mime_type, data))
 }
 
 async fn require_document_owner(state: &AppState, document_id: &str, jar: &SignedCookieJar) -> Result<Document, ApiError> {
@@ -321,7 +321,7 @@ pub async fn upload_asset(
         let file_name = field.file_name().unwrap_or("unnamed").to_string();
         let content_type = field.content_type().unwrap_or("application/octet-stream").to_string();
         let data = field.bytes().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?.to_vec();
-        crate::virus_scan::check(&data, &file_name).await?;
+        crate::integrations::virus_scan::check(&data, &file_name).await?;
 
         if crate::fonts::is_font_name(&file_name) {
             if let Some(font) = crate::fonts::intake::read_font(&file_name, data.clone()) {

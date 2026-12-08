@@ -35,7 +35,7 @@ pub async fn list_account_files(
         .fetch_all(&state.db)
         .await,
     }
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     Ok(Json(
         rows.into_iter()
@@ -85,7 +85,7 @@ pub async fn upload_account_file(
 
     let file_id = Uuid::new_v4().to_string();
     let name = payload.name.trim().to_string();
-    crate::virus_scan::check(&data, &name).await?;
+    crate::integrations::virus_scan::check(&data, &name).await?;
 
     let stored = state.file_storage.store(data).await?;
     sqlx::query(sql("INSERT INTO files (id, owner_id, folder_id, name, mime_type, data, size_bytes, storage_key) \
@@ -100,13 +100,13 @@ pub async fn upload_account_file(
     .bind(&stored.storage_key)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let row = sqlx::query_as::<_, (String,)>(sql("SELECT created_at FROM files WHERE id = $1"))
     .bind(&file_id)
     .fetch_one(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     notify_devices(&state, &user_id, DeviceEvent::structure()).await;
 
@@ -142,14 +142,14 @@ pub async fn rename_account_file(
     .bind(&user_id)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let row = sqlx::query_as::<_, (String, String, Option<String>, String)>(sql("SELECT name, mime_type, folder_id, created_at FROM files WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL"))
     .bind(&id)
     .bind(&user_id)
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
     .ok_or((StatusCode::NOT_FOUND, "File not found".to_string()))?;
 
     notify_devices(&state, &user_id, DeviceEvent::structure()).await;
@@ -186,14 +186,14 @@ pub async fn move_account_file(
     .bind(&user_id)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let row = sqlx::query_as::<_, (String, String, Option<String>, String)>(sql("SELECT name, mime_type, folder_id, created_at FROM files WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL"))
     .bind(&id)
     .bind(&user_id)
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
     .ok_or((StatusCode::NOT_FOUND, "File not found".to_string()))?;
 
     notify_devices(&state, &user_id, DeviceEvent::structure()).await;
@@ -229,7 +229,7 @@ pub async fn pull_account_file(
     .bind(&user_id)
     .fetch_optional(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?
+    .map_err(crate::http::server_errors::hidden)?
     .ok_or((StatusCode::NOT_FOUND, "File not found".to_string()))?;
 
     let (name, mime_type, inline_data, storage_key) = row;

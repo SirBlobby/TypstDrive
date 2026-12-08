@@ -45,7 +45,7 @@ pub fn store(jar: PrivateCookieJar, pending: &PendingSignIn) -> PrivateCookieJar
     cookie.set_http_only(true);
     cookie.set_same_site(SameSite::Lax);
     cookie.set_path(COOKIE_PATH);
-    cookie.set_secure(crate::site_url::uses_https());
+    cookie.set_secure(crate::http::site_url::uses_https());
     cookie.set_max_age(cookie::time::Duration::minutes(LIFETIME_MINUTES));
     jar.add(cookie)
 }

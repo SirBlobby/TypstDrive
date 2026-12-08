@@ -9,14 +9,14 @@ use crate::{
     db::sql,
     desktop::devices::{notify_devices, DeviceEvent},
     drive::{projects::paths::clean_project_path, projects::editable_project},
-    models::ProjectEntrypoint,
+    drive::models::ProjectEntrypoint,
     AppState,
 };
 
 type ApiError = (StatusCode, String);
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 pub async fn set_project_entrypoint(

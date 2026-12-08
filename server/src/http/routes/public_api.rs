@@ -1,0 +1,35 @@
+use axum::{routing::{get, post}, Router};
+
+use crate::{api, AppState};
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/render", post(api::render::render_handler))
+        .route("/typst/render", post(api::render::render_handler))
+        .route("/typst/math", post(api::typst::render_math))
+        .route("/typst/snippet", post(api::typst::render_snippet))
+        .route("/typst/check", post(api::typst::check_document))
+        .route("/latex/render", post(api::latex::render_document))
+        .route("/latex/math", post(api::latex::render_math))
+        .route("/latex/snippet", post(api::latex::render_snippet))
+        .route("/latex/check", post(api::latex::check_document))
+        .route("/me", get(api::read::account::get_account))
+        .route("/storage", get(api::read::account::get_storage))
+        .route("/usage", get(api::read::account::get_usage))
+        .route("/documents", get(api::read::documents::list_documents))
+        .route("/documents/{id}", get(api::read::documents::get_document))
+        .route("/documents/{id}/render", post(api::render::stored::render_document))
+        .route("/documents/{id}/versions", get(api::read::documents::get_document_versions))
+        .route("/documents/{id}/versions/{version_id}", get(api::read::documents::get_document_version))
+        .route("/documents/{id}/comments", get(api::read::documents::get_document_comments))
+        .route("/documents/{id}/suggestions", get(api::read::documents::get_document_suggestions))
+        .route("/projects", get(api::read::projects::list_projects))
+        .route("/projects/{id}", get(api::read::projects::get_project))
+        .route("/projects/{id}/render", post(api::render::stored::render_project))
+        .route("/projects/{id}/files/{file_id}", get(api::read::projects::get_project_file))
+        .route("/folders", get(api::read::folders::list_folders))
+        .route("/files", get(api::read::files::list_files))
+        .route("/files/{id}", get(api::read::files::get_file))
+        .route("/starred", get(api::read::starred::list_starred))
+        .route("/teams", get(api::read::teams::list_teams))
+}

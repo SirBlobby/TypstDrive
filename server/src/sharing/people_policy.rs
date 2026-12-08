@@ -34,7 +34,7 @@ pub async fn update_policy(
     let admin_id = require_admin(&state, &jar).await?;
     save_settings(&state, &[(SUGGESTIONS_ENABLED_KEY, payload.suggestions_enabled.to_string())])
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     let summary = format!("people suggestions {}", if payload.suggestions_enabled { "on" } else { "off" });
     crate::admin::audit::record(&state, &admin_id, &client, "settings.people", "", &summary).await;
     Ok(Json(payload))

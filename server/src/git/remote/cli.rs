@@ -11,7 +11,7 @@ use super::{Author, ChangeKind, FileChange, RemoteEntry, RemoteRepo};
 use crate::git::file_rules::MAX_FILE_BYTES;
 use crate::git::repo_settings::RepoUrl;
 use crate::git::ApiError;
-use crate::remote_hosts::resolve_remote_host;
+use crate::security::remote_hosts::resolve_remote_host;
 
 const INDEX_FILE_NAME: &str = "typserif-index";
 const FILE_MODE: &str = "100644";
@@ -34,11 +34,11 @@ fn repo_dir(repo: &RemoteRepo) -> PathBuf {
 
 fn create_cache_root() -> Result<(), ApiError> {
     let root = cache_root();
-    std::fs::create_dir_all(&root).map_err(crate::server_errors::hidden)?;
+    std::fs::create_dir_all(&root).map_err(crate::http::server_errors::hidden)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).map_err(crate::server_errors::hidden)?;
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).map_err(crate::http::server_errors::hidden)?;
     }
     Ok(())
 }
@@ -212,7 +212,7 @@ fn failure(stderr: &[u8], repo: &RemoteRepo) -> ApiError {
 fn spawn_error(error: std::io::Error) -> ApiError {
     match error.kind() {
         ErrorKind::NotFound => (StatusCode::INTERNAL_SERVER_ERROR, "Git is not installed on this server".to_string()),
-        _ => crate::server_errors::hidden(error),
+        _ => crate::http::server_errors::hidden(error),
     }
 }
 
@@ -228,7 +228,7 @@ fn run(repo: &RemoteRepo, mut command: Command) -> Result<String, ApiError> {
 fn run_with_input(repo: &RemoteRepo, mut command: Command, input: &[u8]) -> Result<String, ApiError> {
     let mut child = command.stdin(Stdio::piped()).spawn().map_err(spawn_error)?;
     if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(input).map_err(crate::server_errors::hidden)?;
+        stdin.write_all(input).map_err(crate::http::server_errors::hidden)?;
     }
     let output = child.wait_with_output().map_err(spawn_error)?;
     if output.status.success() {
@@ -335,7 +335,7 @@ pub fn read_blob(repo: &RemoteRepo, sha: &str) -> Result<Option<Vec<u8>>, ApiErr
         stdout
             .take(MAX_FILE_BYTES + 1)
             .read_to_end(&mut bytes)
-            .map_err(crate::server_errors::hidden)?;
+            .map_err(crate::http::server_errors::hidden)?;
     }
     if bytes.len() as u64 > MAX_FILE_BYTES {
         let _ = child.kill();

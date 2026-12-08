@@ -75,7 +75,7 @@ pub async fn update_policy(
         &[(PER_USER_KEY, payload.max_per_user.to_string()), (PER_ADDRESS_KEY, payload.max_per_address.to_string())],
     )
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
     reload(&state).await;
 
     let summary = format!("{} for each person, {} for each address", payload.max_per_user, payload.max_per_address);

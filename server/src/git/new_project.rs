@@ -16,7 +16,7 @@ use super::{internal_error, remote, ApiError};
 use crate::accounts::signed_in::SignedInUser;
 use crate::db::sql;
 use crate::desktop::devices::{notify_devices, DeviceEvent};
-use crate::models::Project;
+use crate::drive::models::Project;
 use crate::sharing::access::require_owned_folder;
 use crate::AppState;
 

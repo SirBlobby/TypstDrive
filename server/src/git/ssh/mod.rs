@@ -8,7 +8,7 @@ use ssh_key::{Algorithm, HashAlg, LineEnding, PrivateKey};
 
 use super::{internal_error, ApiError};
 use crate::db::sql;
-use crate::sealed_secrets;
+use crate::security::sealed_secrets;
 use crate::AppState;
 
 #[derive(Serialize)]
@@ -57,7 +57,7 @@ pub async fn username_of(state: &AppState, user_id: &str) -> Result<Option<Strin
 }
 
 fn site_host() -> Option<String> {
-    let url = crate::site_url::public_url()?;
+    let url = crate::http::site_url::public_url()?;
     let rest = url.split_once("://")?.1;
     let authority = rest.split(['/', '?', '#']).next()?;
     let host = authority.rsplit('@').next()?;

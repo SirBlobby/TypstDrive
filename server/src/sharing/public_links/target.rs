@@ -6,7 +6,7 @@ use crate::compile::compiler::ProjectInput;
 use crate::compile::latex;
 use crate::db::{sql, timestamp_now};
 use crate::drive::documents::versions::current_text;
-use crate::models::Project;
+use crate::drive::models::Project;
 use crate::sharing::access::{self, AccessRole};
 use crate::AppState;
 

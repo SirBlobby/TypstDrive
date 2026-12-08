@@ -11,7 +11,7 @@ use crate::accounts::{auth_settings, lookup};
 use crate::accounts::random_text::grouped;
 use crate::accounts::sessions::CurrentSession;
 use crate::db::sql;
-use crate::models::User;
+use crate::accounts::models::User;
 use crate::AppState;
 
 type ApiError = (StatusCode, String);
@@ -105,12 +105,12 @@ async fn enable(state: &AppState, user_id: &str, method: Method, last_step: i64)
     .bind(user_id)
     .execute(&state.db)
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
     if updated.rows_affected() == 0 {
         return Err((StatusCode::CONFLICT, "Two-factor authentication is already on".to_string()));
     }
     let backup_codes = backup_codes::replace(state, user_id).await?;
-    crate::desktop::tokens::revoke_all_devices(state, user_id).await.map_err(crate::server_errors::hidden)?;
+    crate::desktop::tokens::revoke_all_devices(state, user_id).await.map_err(crate::http::server_errors::hidden)?;
     Ok(Json(BackupCodes { backup_codes }))
 }
 
@@ -146,7 +146,7 @@ pub async fn start_authenticator(
         .bind(&user.id)
         .execute(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
 
     let site_name = crate::email::brand::load(&state).await.site_name;
     let uri = totp::setup_uri(&site_name, &user.email, &secret);
@@ -166,7 +166,7 @@ pub async fn confirm_authenticator(
         .bind(&session.user_id)
         .fetch_optional(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
         .and_then(|(sealed,)| sealed)
         .ok_or((StatusCode::BAD_REQUEST, "Start the authenticator setup again".to_string()))?;
     let secret = super::secrets::open_secret(&state, &session.user_id, &sealed).ok_or((StatusCode::BAD_REQUEST, "Start the authenticator setup again".to_string()))?;

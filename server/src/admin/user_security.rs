@@ -25,7 +25,7 @@ async fn other_username(state: &AppState, requester_id: &str, user_id: &str) -> 
         .bind(user_id)
         .fetch_optional(&state.db)
         .await
-        .map_err(crate::server_errors::hidden)?
+        .map_err(crate::http::server_errors::hidden)?
         .map(|(username,)| username)
         .ok_or((StatusCode::NOT_FOUND, "User not found".to_string()))
 }
@@ -42,7 +42,7 @@ pub async fn issue_temporary_password(
     let temporary = crate::accounts::passwords::temporary::assign(&state, &user_id).await?;
     crate::accounts::sessions::end_all_sessions(&state, &user_id, None).await?;
     crate::sharing::access::revoke_user_sessions(&state, &user_id).await;
-    crate::desktop::tokens::revoke_all_devices(&state, &user_id).await.map_err(crate::server_errors::hidden)?;
+    crate::desktop::tokens::revoke_all_devices(&state, &user_id).await.map_err(crate::http::server_errors::hidden)?;
     audit::record(&state, &requester_id, &client, "user.temporary_password", &username, "").await;
 
     Ok(Json(IssuedPassword { temporary_password: temporary.password, expires_at: temporary.expires_at }))

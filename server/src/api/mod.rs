@@ -3,6 +3,7 @@ pub mod errors;
 pub mod keys;
 pub mod latex;
 pub mod limits;
+pub mod models;
 pub mod options;
 pub mod read;
 pub mod render;

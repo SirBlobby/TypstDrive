@@ -18,17 +18,17 @@ fn normalize(code: &str) -> String {
 }
 
 fn hash_code(user_id: &str, normalized_code: &str) -> String {
-    crate::hashing::sha256_hex(format!("backup:{user_id}:{normalized_code}").as_bytes())
+    crate::security::hashing::sha256_hex(format!("backup:{user_id}:{normalized_code}").as_bytes())
 }
 
 pub async fn replace(state: &AppState, user_id: &str) -> Result<Vec<String>, ApiError> {
     let codes: Vec<String> = (0..CODE_COUNT).map(|_| random_text(CODE_LENGTH)).collect();
-    let mut transaction = state.db.begin().await.map_err(crate::server_errors::hidden)?;
+    let mut transaction = state.db.begin().await.map_err(crate::http::server_errors::hidden)?;
     sqlx::query(sql("DELETE FROM two_factor_backup_codes WHERE user_id = $1"))
         .bind(user_id)
         .execute(&mut *transaction)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     for code in &codes {
         sqlx::query(sql("INSERT INTO two_factor_backup_codes (id, user_id, code_hash) VALUES ($1, $2, $3)"))
             .bind(Uuid::new_v4().to_string())
@@ -36,9 +36,9 @@ pub async fn replace(state: &AppState, user_id: &str) -> Result<Vec<String>, Api
             .bind(hash_code(user_id, code))
             .execute(&mut *transaction)
             .await
-            .map_err(crate::server_errors::hidden)?;
+            .map_err(crate::http::server_errors::hidden)?;
     }
-    transaction.commit().await.map_err(crate::server_errors::hidden)?;
+    transaction.commit().await.map_err(crate::http::server_errors::hidden)?;
     Ok(codes.iter().map(|code| grouped(code, CODE_LENGTH / 2)).collect())
 }
 
@@ -70,7 +70,7 @@ pub async fn remove_all(state: &AppState, user_id: &str) -> Result<(), ApiError>
         .execute(&state.db)
         .await
         .map(|_| ())
-        .map_err(crate::server_errors::hidden)
+        .map_err(crate::http::server_errors::hidden)
 }
 
 #[cfg(test)]

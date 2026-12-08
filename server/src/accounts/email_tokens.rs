@@ -47,11 +47,11 @@ pub struct ConsumedToken {
 }
 
 fn hash_token(token: &str) -> String {
-    crate::hashing::sha256_hex(token.as_bytes())
+    crate::security::hashing::sha256_hex(token.as_bytes())
 }
 
 fn hash_code(user_id: &str, code: &str, purpose: TokenPurpose) -> String {
-    crate::hashing::sha256_hex(format!("{}:{user_id}:{code}", purpose.as_str()).as_bytes())
+    crate::security::hashing::sha256_hex(format!("{}:{user_id}:{code}", purpose.as_str()).as_bytes())
 }
 
 fn generate_code() -> String {

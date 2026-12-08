@@ -54,7 +54,7 @@ pub struct SessionView {
 }
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 pub fn format_time(time: DateTime<Utc>) -> String {
@@ -66,7 +66,7 @@ fn generate_token() -> String {
 }
 
 fn hash_token(token: &str) -> String {
-    crate::hashing::sha256_hex(token.as_bytes())
+    crate::security::hashing::sha256_hex(token.as_bytes())
 }
 
 fn session_cookie(token: String, session_days: i64) -> Cookie<'static> {
@@ -74,7 +74,7 @@ fn session_cookie(token: String, session_days: i64) -> Cookie<'static> {
     cookie.set_http_only(true);
     cookie.set_same_site(SameSite::Lax);
     cookie.set_path("/");
-    cookie.set_secure(crate::site_url::uses_https());
+    cookie.set_secure(crate::http::site_url::uses_https());
     cookie.set_max_age(cookie::time::Duration::days(session_days));
     cookie
 }

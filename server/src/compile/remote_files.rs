@@ -7,7 +7,7 @@ use typst::diag::{FileError, FileResult};
 use typst::foundations::Bytes;
 
 use crate::compile::compiler::env_usize;
-use crate::remote_hosts::resolve_remote_host;
+use crate::security::remote_hosts::resolve_remote_host;
 
 const FETCH_TIMEOUT: Duration = Duration::from_secs(15);
 const MAX_FILE_BYTES: u64 = 50 * 1024 * 1024;

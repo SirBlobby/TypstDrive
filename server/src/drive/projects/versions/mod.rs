@@ -14,7 +14,7 @@ use serde::Serialize;
 use crate::accounts::signed_in::SignedInUser;
 use crate::db::sql;
 use crate::drive::documents::versions::{clean_label, RenameVersionRequest, SaveVersionRequest, KIND_MANUAL};
-use crate::models::Project;
+use crate::drive::models::Project;
 use crate::sharing::access;
 use crate::AppState;
 use history::{NewProjectVersion, ProjectVersionView};
@@ -38,7 +38,7 @@ pub struct SnapshotFileView {
 }
 
 fn internal_error(error: sqlx::Error) -> ApiError {
-    crate::server_errors::hidden(error)
+    crate::http::server_errors::hidden(error)
 }
 
 fn version_not_found() -> ApiError {

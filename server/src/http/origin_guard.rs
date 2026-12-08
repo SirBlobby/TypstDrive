@@ -17,7 +17,7 @@ fn origin_matches(headers: &HeaderMap) -> bool {
         return false;
     };
     let host = headers.get(header::HOST).and_then(|value| value.to_str().ok());
-    let public = crate::site_url::public_url();
+    let public = crate::http::site_url::public_url();
     host.is_some_and(|host| host.eq_ignore_ascii_case(origin_authority))
         || public.as_deref().and_then(authority).is_some_and(|public| public.eq_ignore_ascii_case(origin_authority))
 }

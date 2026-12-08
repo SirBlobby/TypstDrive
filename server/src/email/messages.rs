@@ -24,7 +24,7 @@ fn rendered(template: &str, colors: &[(&'static str, String)], values: &[(&'stat
 }
 
 fn site_line(colors: &[(&'static str, String)]) -> String {
-    crate::site_url::public_url()
+    crate::http::site_url::public_url()
         .map(|url| rendered(templates::SITE_LINE, colors, &[("url", url)]))
         .unwrap_or_default()
 }

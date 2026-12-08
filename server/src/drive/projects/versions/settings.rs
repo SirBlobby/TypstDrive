@@ -73,7 +73,7 @@ pub async fn update_settings(
         ],
     )
     .await
-    .map_err(crate::server_errors::hidden)?;
+    .map_err(crate::http::server_errors::hidden)?;
 
     let summary = format!(
         "keep {}, automatic {}, largest file {} MB",
@@ -85,6 +85,6 @@ pub async fn update_settings(
 
     let removed_versions = super::retention::prune_all_projects(&state, payload.max_versions)
         .await
-        .map_err(crate::server_errors::hidden)?;
+        .map_err(crate::http::server_errors::hidden)?;
     Ok(Json(ProjectVersionSettingsResponse { settings: payload, removed_versions }))
 }
