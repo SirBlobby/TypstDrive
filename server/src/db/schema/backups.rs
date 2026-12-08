@@ -18,3 +18,16 @@ pub const TABLES: &[Table] = &[Table {
     ],
     constraints: &[],
 }];
+
+pub const APP_PASSWORDS: &[Table] = &[Table {
+    name: "app_passwords",
+    columns: &[
+        plain("id", "TEXT PRIMARY KEY"),
+        required_reference("user_id", "users", "TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE"),
+        plain("name", "TEXT NOT NULL"),
+        plain("password_hash", "TEXT NOT NULL"),
+        created_at("created_at"),
+        plain("last_used_at", "TEXT"),
+    ],
+    constraints: &[],
+}];

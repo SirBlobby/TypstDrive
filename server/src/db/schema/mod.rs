@@ -55,13 +55,14 @@ pub(super) const fn optional_reference(name: &'static str, parent: &'static str,
     Column { name, definition, copy: CopyRule::OptionalReference(parent) }
 }
 
-const TABLE_GROUPS: &[&[Table]] = &[accounts::TABLES, content::TABLES, project_versions::TABLES, sharing::TABLES, api::TABLES, citations::TABLES, appearance::TABLES, trash::TABLES, git::TABLES, fonts::TABLES, organize::TABLES, writing::TABLES, notifications::TABLES, webhooks::TABLES, backups::TABLES];
+const TABLE_GROUPS: &[&[Table]] = &[accounts::TABLES, content::TABLES, project_versions::TABLES, sharing::TABLES, api::TABLES, citations::TABLES, appearance::TABLES, trash::TABLES, git::TABLES, fonts::TABLES, organize::TABLES, writing::TABLES, notifications::TABLES, webhooks::TABLES, backups::TABLES, backups::APP_PASSWORDS];
 
 pub fn tables() -> impl Iterator<Item = &'static Table> {
     TABLE_GROUPS.iter().flat_map(|group| group.iter())
 }
 
 pub const INDEXES: &[&str] = &[
+    "CREATE INDEX IF NOT EXISTS idx_app_passwords_user ON app_passwords (user_id)",
     "CREATE INDEX IF NOT EXISTS idx_webhooks_account ON webhooks (account_id)",
     "CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_webhook ON webhook_deliveries (webhook_id, created_at)",
     "CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications (user_id, created_at)",

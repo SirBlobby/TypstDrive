@@ -62,6 +62,8 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/yjs", live::routes().layer(TraceLayer::new_for_http().make_span_with(request_span)))
         .route("/pdf/{slug}", get(crate::sharing::public_links::serve::serve_pdf).layer(TraceLayer::new_for_http().make_span_with(request_span)))
         .route("/image/{file}", get(crate::drive::drawing_images::serve_public_image).layer(TraceLayer::new_for_http().make_span_with(request_span)))
+        .route("/dav", axum::routing::any(crate::integrations::webdav::handle).layer(crate::http::upload_limits::file_uploads()))
+        .route("/dav/{*path}", axum::routing::any(crate::integrations::webdav::handle).layer(crate::http::upload_limits::file_uploads()))
         .route("/_app/immutable/{*asset}", static_files::hashed_assets(&static_dir))
         .fallback_service(static_files::web_app(&static_dir))
         .layer(axum::middleware::from_fn_with_state(state.clone(), request_context::attach_request_context))

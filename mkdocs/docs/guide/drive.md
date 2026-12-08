@@ -110,6 +110,26 @@ Tags are colored labels you put on documents, drawings, projects, folders and fi
 - Click a tag's color dot to change its color, or the bin to delete the tag from every item.
 - Tags show under the name of each item. Search for `tag:` and a tag's name to see everything with that tag.
 
+## Opening the drive as a network drive (WebDAV)
+
+You can open your drive in Windows Explorer, macOS Finder, Linux file managers and many apps, and drag files in and out without the website.
+
+1. In **Settings → Security → App passwords**, create an app password and copy it. WebDAV programs cannot do two-factor sign-in or single sign-on, so they use this instead of your normal password.
+2. Connect to `https://your-server/dav/` with your email or username and the app password:
+    - **Windows**: in File Explorer, right-click **This PC**, choose **Map network drive**, and paste the address.
+    - **macOS**: in Finder, choose **Go → Connect to Server**.
+    - **Linux**: in Files, choose **Other Locations** and enter `davs://your-server/dav/`.
+    - **Phones**: apps such as Documents by Readdle (iOS) or Solid Explorer (Android) can add a WebDAV server.
+
+What you can do:
+
+- Folders, documents (`.typ` and `.tex` files) and uploaded files can be opened, saved, created, renamed, moved and deleted. A new `.typ` or `.tex` file becomes a document; anything else becomes an uploaded file. Deleted items go to the trash.
+- Saving a document while someone has it open in the browser updates it for them, as with the desktop app.
+- Drawings (`.excalidraw` files) and projects (as folders) are read-only. Edit them in the browser or the desktop app.
+- WebDAV shows your own drive. Items others shared with you are not included.
+
+Revoke an app password in the same place when you no longer use it.
+
 ## Trash
 
 Deleting a document, project, folder or file moves it to the **Trash** in the sidebar instead of removing it straight away. A deleted folder takes everything inside it along.

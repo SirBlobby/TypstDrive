@@ -5,6 +5,7 @@
     import ActiveSessions from '#lib/components/settings/security/ActiveSessions.svelte';
     import ConnectedAccounts from '#lib/components/settings/security/ConnectedAccounts.svelte';
     import TwoFactorCard from '#lib/components/settings/security/TwoFactorCard.svelte';
+    import AppPasswordsCard from '#lib/components/settings/security/AppPasswordsCard.svelte';
 
     const signInError = takeSignInError();
 </script>
@@ -23,6 +24,7 @@
         </div>
     {/if}
     <TwoFactorCard />
+    <AppPasswordsCard />
     <ActiveSessions />
     <ConnectedAccounts />
 </div>

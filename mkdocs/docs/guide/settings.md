@@ -23,6 +23,8 @@ Changing your password signs you out of your other browsers.
 - **Active sessions** lists every browser signed in to your account. Sign out of one, or **Sign out everywhere else**. Documents open in those browsers are disconnected at once.
 - **Connected accounts** lets you link or unlink Google, GitHub or your organization's sign-in. You always need at least one way left to sign in.
 
+**App passwords** let programs that cannot use your normal sign-in, such as a [WebDAV drive](drive.md#opening-the-drive-as-a-network-drive-webdav), reach your files. Each password is shown once; revoke it when you stop using that program.
+
 ## Appearance
 
 Choose a color theme and switch between light and dark. The picker lists the built-in themes (Cerberus, Catppuccin, Arch Linux and Sandstone), any **Site themes** your administrator added, and **Your themes**. New browsers start with Cerberus in dark mode. For easier reading, change the text size or turn on high contrast.
