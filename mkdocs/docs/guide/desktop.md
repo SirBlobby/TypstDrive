@@ -20,6 +20,10 @@
 - Share cloud items, star them, restore them from the trash, and search inside cloud documents.
 - Use templates and packages published on your server, and publish a cloud project as a package.
 - Keep the app in the tray and start it when you sign in, in **Settings → System**.
+- Write a quick note from anywhere with `Ctrl+Alt+N` (`Cmd+Option+N` on a Mac) or **Quick note** in the tray menu. Notes are saved in a **Quick notes** folder in your workspace and, when you are signed in, can be added to your cloud drive too. Turn the shortcut off in **Settings → System**.
+- Move between pages and zoom the preview with **Fit width**, **Fit page** or a set size from the zoom menu above it.
+- Use Vim or Emacs keys, and turn off the `/` command list, in **Settings → Editor**.
+- Keep working offline: downloaded cloud documents and projects are saved on your computer and sync when you are back online, merging changes made elsewhere.
 - Use the custom themes you made in Typserif, in **Settings → Appearance**.
 - Folder colors you choose in Typserif show in the app, and the other way around.
 
