@@ -18,6 +18,7 @@ export interface EditorSettings {
     wordWrap: boolean;
     indentSize: number;
     autoCloseBrackets: boolean;
+    slashCommands: boolean;
     previewSync: boolean;
     typeInPreview: boolean;
     errorBar: ErrorBarMode;
@@ -73,6 +74,7 @@ export const defaultEditorSettings: EditorSettings = {
     wordWrap: true,
     indentSize: 2,
     autoCloseBrackets: true,
+    slashCommands: true,
     previewSync: true,
     typeInPreview: true,
     errorBar: 'compact',

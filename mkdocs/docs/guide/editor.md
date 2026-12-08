@@ -136,7 +136,7 @@ In a project, inserted image paths are relative to the open file. For example, i
 
 ![The slash command list](../assets/previews/slash_menu.png)
 
-Type `/` at the start of a line or after a space to open a list of commands, such as headings, lists, tables, math, page breaks and comments. It also has actions for the whole document: switching between editing and suggesting, changing the view, exporting, printing, presenting, sharing, saving a version, page settings and citations. Keep typing to filter the list: letters do not need to be next to each other, so `pgbrk` finds **Page break**. Use the arrow keys to choose, ++enter++ or ++tab++ to run, and ++escape++ to close the list and keep what you typed.
+Type `/` at the start of a line or after a space to open a list of commands, such as headings, lists, tables, math, page breaks and comments. It also has actions for the whole document: switching between editing and suggesting, changing the view, exporting, printing, presenting, sharing, saving a version, page settings and citations. Keep typing to filter the list: letters do not need to be next to each other, so `pgbrk` finds **Page break**. Use the arrow keys to choose, ++enter++ or ++tab++ to run, and ++escape++ to close the list and keep what you typed. To type `/` without the list opening, turn off **Slash commands** in [your settings](settings.md#editor).
 
 Select some text and press `/` to apply a command to it, for example to make it bold, turn it into a heading or a link, or comment on it. A search box opens so the selected text stays as it is.
 

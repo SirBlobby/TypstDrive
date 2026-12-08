@@ -63,6 +63,7 @@
 	let themeCompartment = new Compartment();
 	let lspCompartment = new Compartment();
 	let preferencesCompartment = new Compartment();
+	let slashCompartment = new Compartment();
 	let unsubscribeTheme: () => void;
 	let unsubscribeDark: () => void;
 	let unsubscribeCustomThemes: () => void;
@@ -214,7 +215,7 @@
 				languageExtension,
 				yCollab(activeText, activeProvider.awareness, undoManager ? { undoManager } : undefined),
 				...completionExtensions,
-				slashExtensions,
+				slashCompartment.of($editorSettingsStore.slashCommands ? slashExtensions : []),
 				themeCompartment.of(editorTheme(currentTheme as any, isDark)),
 				lspCompartment.of([]),
 				...extensions,
@@ -234,8 +235,14 @@
 		
 		editorViewStore.set(view);
 
+		let slashEnabled = $editorSettingsStore.slashCommands;
 		unsubscribePreferences = editorSettingsStore.subscribe((settings) => {
-			view?.dispatch({ effects: preferencesCompartment.reconfigure(editorPreferenceExtensions(settings)) });
+			const effects = [preferencesCompartment.reconfigure(editorPreferenceExtensions(settings))];
+			if (settings.slashCommands !== slashEnabled) {
+				slashEnabled = settings.slashCommands;
+				effects.push(slashCompartment.reconfigure(slashEnabled ? slashExtensions : []));
+			}
+			view?.dispatch({ effects });
 			loadEditorFont(settings.fontFamily).then(() => view?.requestMeasure());
 		});
 
