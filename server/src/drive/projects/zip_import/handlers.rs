@@ -84,6 +84,7 @@ pub async fn import_zip(State(state): State<AppState>, jar: SignedCookieJar, mul
     require_owned_folder(&state, &upload.folder_id, &user_id).await?;
 
     let bytes = std::mem::take(&mut upload.bytes);
+    crate::virus_scan::check(&bytes, "The ZIP file").await?;
     let files = tokio::task::spawn_blocking(move || archive::unpack(bytes, &policy))
         .await
         .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "The archive could not be unpacked".to_string()))??;

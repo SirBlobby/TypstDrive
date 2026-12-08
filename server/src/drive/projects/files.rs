@@ -241,6 +241,7 @@ pub async fn upload_project_file(
         let name = field.file_name().unwrap_or("unnamed").to_string();
         let mime_type = field.content_type().unwrap_or("application/octet-stream").to_string();
         let data = field.bytes().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?.to_vec();
+        crate::virus_scan::check(&data, &name).await?;
 
         if is_zip_name(&name) {
             if zip_policy.is_none() {

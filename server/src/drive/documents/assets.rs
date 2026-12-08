@@ -321,6 +321,7 @@ pub async fn upload_asset(
         let file_name = field.file_name().unwrap_or("unnamed").to_string();
         let content_type = field.content_type().unwrap_or("application/octet-stream").to_string();
         let data = field.bytes().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?.to_vec();
+        crate::virus_scan::check(&data, &file_name).await?;
 
         if crate::fonts::is_font_name(&file_name) {
             if let Some(font) = crate::fonts::intake::read_font(&file_name, data.clone()) {

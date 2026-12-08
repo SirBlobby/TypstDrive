@@ -85,6 +85,7 @@ pub async fn upload_account_file(
 
     let file_id = Uuid::new_v4().to_string();
     let name = payload.name.trim().to_string();
+    crate::virus_scan::check(&data, &name).await?;
 
     let stored = state.file_storage.store(data).await?;
     sqlx::query(sql("INSERT INTO files (id, owner_id, folder_id, name, mime_type, data, size_bytes, storage_key) \

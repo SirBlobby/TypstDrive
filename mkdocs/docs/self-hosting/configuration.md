@@ -80,6 +80,18 @@ See [Sign-in and single sign-on](sign-in.md).
 
 `<NAME>` is the provider name in capitals, with dashes turned into underscores: `my-sso` becomes `OIDC_MY_SSO_ISSUER`.
 
+| LDAP setting | Default | What it does |
+|---|---|---|
+| `LDAP_URL` | not set | Your directory server, such as `ldaps://ldap.example.com` or `ldap://ldap.example.com:389`. Turns on LDAP sign-in. |
+| `LDAP_BASE_DN` | not set | Where to look for people, such as `ou=people,dc=example,dc=com`. Required. |
+| `LDAP_BIND_DN`, `LDAP_BIND_PASSWORD` | not set | A service account that may search the directory. Leave out if anonymous search is allowed. |
+| `LDAP_USER_FILTER` | `(\|(uid={login})(mail={login}))` | How to find the person. `{login}` is what they typed. For Active Directory use `(\|(sAMAccountName={login})(mail={login}))`. Add a group, such as `(&(memberOf=cn=typserif,ou=groups,dc=example,dc=com)(uid={login}))`, to let only that group in. |
+| `LDAP_STARTTLS` | `false` | `true` to switch an `ldap://` connection to TLS. |
+| `LDAP_NAME` | `Directory` | Shown on the sign-in page, as in "Email or Company username". |
+| `LDAP_ID_ATTRIBUTE` | `entryUUID` | A value that never changes for a person. For Active Directory use `sAMAccountName` or `userPrincipalName`. When missing, the entry's DN is used. |
+| `LDAP_EMAIL_ATTRIBUTE`, `LDAP_USERNAME_ATTRIBUTE`, `LDAP_NAME_ATTRIBUTE` | `mail`, `uid`, `cn` | Where the email, username and full name are. |
+| `LDAP_TRUST_EMAIL` | `true` | The directory's email addresses are treated as confirmed and are matched to existing Typserif accounts. Set to `false` if people can change their own email in the directory. |
+
 ## Bigger installs
 
 See [Bigger installs](scaling.md).
@@ -101,6 +113,9 @@ See [Bigger installs](scaling.md).
 
 | Setting | Default | What it does |
 |---|---|---|
+| `LANGUAGETOOL_URL` | not set | A [LanguageTool](https://languagetool.org) server, such as `http://languagetool:8010`. People can then turn on **Check grammar and style** in their editor settings. Text goes from the browser through Typserif to this server, with code and math left out, and is not stored. |
+| `CLAMAV_ADDRESS` | not set | A ClamAV `clamd` server as `host:port`, such as `clamav:3310`. Every upload (drive files, document and project files, ZIP imports, fonts, pictures and imports) is scanned before it is saved, and files with a virus are refused. |
+| `CLAMAV_ALLOW_WHEN_UNAVAILABLE` | `false` | When `clamd` cannot be reached or the file is larger than its limit, uploads are refused. Set to `true` to let them through unscanned instead. Raise `StreamMaxLength` in `clamd.conf` to at least `UPLOAD_MAX_MB`. |
 | `REMOTE_URLS_ALLOW_PRIVATE` | `false` | Documents can load images and data from web addresses. By default addresses on private networks, such as `localhost`, `192.168.x.x` or cloud metadata services, are blocked. Set to `true` only if documents need to reach servers on your own network. |
 | `REMOTE_CACHE_MB` | `256` | Memory for files loaded from web addresses. Each one is kept for 10 minutes, so edits do not download it again. A document can load at most 50 web addresses and 150 MB in total. |
 

@@ -85,6 +85,7 @@ pub async fn replace_file_data(
     if data.is_empty() {
         return Err((StatusCode::BAD_REQUEST, "The replacement file is empty".to_string()));
     }
+    crate::virus_scan::check(&data, "The replacement file").await?;
 
     crate::accounts::storage::ensure_room(&state, &file.owner_id, data.len() as i64 - file.size_bytes).await?;
     let stored = state.file_storage.store(data).await?;

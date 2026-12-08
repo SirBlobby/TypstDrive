@@ -113,6 +113,7 @@ pub async fn upload_avatar(
         .await
         .map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?
         .to_vec();
+    crate::virus_scan::check(&source, "The picture").await?;
 
     let compressed = tokio::task::spawn_blocking(move || compress_image(&source, MAX_AVATAR_DIMENSION))
         .await

@@ -136,6 +136,9 @@ pub async fn pandoc_import_handler(jar: SignedCookieJar, mut multipart: Multipar
     if file_data.is_empty() {
         return (StatusCode::BAD_REQUEST, "No file uploaded").into_response();
     }
+    if let Err(error) = crate::virus_scan::check(&file_data, "The file").await {
+        return error.into_response();
+    }
 
     match run_pandoc(source_format, "typst", file_data).await {
         Ok(bytes) => (StatusCode::OK, [(header::CONTENT_TYPE, "text/plain; charset=utf-8")], bytes).into_response(),

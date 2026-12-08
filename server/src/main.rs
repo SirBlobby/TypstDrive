@@ -20,6 +20,7 @@ mod email;
 mod file_storage;
 mod fonts;
 mod git;
+mod grammar;
 mod hashing;
 mod metrics;
 mod models;
@@ -42,6 +43,7 @@ mod themes;
 mod trash;
 mod upload_limits;
 mod user_content;
+mod virus_scan;
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
