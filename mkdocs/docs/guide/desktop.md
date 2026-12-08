@@ -26,7 +26,7 @@
 - Paste an image into a Typst or LaTeX file: it is saved next to the file and inserted for you.
 - **Edit table** (in the insert menu or `/edit table`) opens the table at the cursor in a grid, as in the web editor.
 - Turn on **Word goals and focus mode**, **Format on save** and, when your server has a grammar checker, **Check grammar and style** in **Settings → Editor**.
-- When you are signed in: your snippets and your teams' snippets show in `/` and autocomplete, the bell in the top bar shows your notifications, and comments support `@` mentions, **Assign** and a **Mine** tab.
+- When you are signed in: your snippets and your teams' snippets show in `/` and autocomplete, the bell in the top bar shows your notifications, and comments support `@` mentions, **Assign** and a **Mine** tab. In the cloud view you can tag items (**Tags** in an item's menu, `tag:` in search), and **Continue where you left off** shows what you opened last here or in the browser.
 - Keep working offline: downloaded cloud documents and projects are saved on your computer and sync when you are back online, merging changes made elsewhere.
 - Use the custom themes you made in Typserif, in **Settings → Appearance**.
 - Folder colors you choose in Typserif show in the app, and the other way around.
