@@ -9,6 +9,7 @@
     import {
         defaultEditorSettings,
         editorSettingsStore,
+        keybindModeOptions,
         errorBarOptions,
         indentSizeOptions,
         MAX_FONT_SIZE,
@@ -16,6 +17,7 @@
         MIN_FONT_SIZE,
         spellCheckLanguages,
         updateEditorSettings,
+        type KeybindMode,
         type ErrorBarMode
     } from '#lib/ts/editor/settings';
     import { minimapSizeOptions, type MinimapSize } from '#lib/ts/editor/minimap/minimap-sizes';
@@ -104,6 +106,18 @@
         </SettingsRow>
         <SettingsRow label="Slash commands" description="Open the command list when you type / at the start of a line or after a space, or over selected text.">
             <ToggleSwitch label="Slash commands" checked={$editorSettingsStore.slashCommands} onchange={(checked) => updateEditorSettings({ slashCommands: checked })} />
+        </SettingsRow>
+        <SettingsRow label="Keybind mode" description="Special keybinding modes for advanced users.">
+            <select
+                id="keybind-mode"
+                value={$editorSettingsStore.keybindMode}
+                onchange={(event) => updateEditorSettings({ keybindMode: event.currentTarget.value as KeybindMode })}
+                class={inputClass}
+            >
+                {#each keybindModeOptions as option (option.value)}
+                    <option value={option.value}>{option.label}</option>
+                {/each}
+            </select>
         </SettingsRow>
     </SettingsCard>
 

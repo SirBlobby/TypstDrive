@@ -42,13 +42,13 @@ Also saved in your browser:
 - **Font** and **font size** for the text you type, with a preview.
 - **Spell checker** and its language.
 - **Line numbers**, and a **minimap** that shows the whole file on the right, in three sizes.
-- **Editing**: **word wrap**, the **indent size** used when you press ++tab++ (2 or 4 spaces), **close brackets and quotes**, which types the closing bracket or quote for you and wraps selected text, and **slash commands**. Turn slash commands off to type `/` without the [command list](editor.md#slash-commands) opening.
+- **Editing**: **word wrap**, the **indent size** used when you press ++tab++ (2 or 4 spaces), **close brackets and quotes**, which types the closing bracket or quote for you and wraps selected text, and **slash commands**. Turn slash commands off to type `/` without the [command list](editor.md#slash-commands) opening. **Keybind mode** selects other editor keybinds to mirror, such as Vim and Emacs.
 - **Tabs** in projects: turn **multiple tabs** off so opening a file replaces the current one, choose whether your tabs **reopen** when you come back to a project, and set the **most open tabs**. When you open one more, the oldest tab closes.
 - **Preview**: **sync editor and preview** (clicking in the editor scrolls the preview there, and clicking the preview jumps to the source), **type in the preview** (edit on the pages in [Preview only](editor.md#typing-in-the-preview)), and the **error bar**: one line, with details, or hidden.
 
 ### Keybinds
 
-Change the editor's keyboard shortcuts.
+Change the editor's keyboard shortcuts. Applies separately from the keybind mode specified above.
 
 1. Click the shortcut you want to change.
 2. Press the new key combination. Shortcuts need ++ctrl++, ++alt++ or ++cmd++, or a function key.

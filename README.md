@@ -42,7 +42,7 @@ Full documentation, including a user guide, self-hosting, administration and the
 - **Learn Typst and LaTeX**: Step-by-step guides for both languages in the documentation, with the rendered result under every example.
 - **Find and Replace**, line comments and a spell checker that skips code and math.
 - **Customizable Keybinds**: Change the editor shortcuts and spot conflicts at a glance.
-- **Editor Settings**: Font, font size, line numbers, a minimap, word wrap, indent size, auto-closing brackets, editor tabs (on or off, reopened on return, with a limit), preview sync, typing in the preview and the error bar.
+- **Editor Settings**: Font, font size, line numbers, a minimap, word wrap, indent size, auto-closing brackets, Vim and Emacs keybinding support, editor tabs (on or off, reopened on return, with a limit), preview sync, typing in the preview and the error bar.
 
 ### Working Together
 
