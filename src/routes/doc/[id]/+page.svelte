@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { brandingStore } from '#lib/ts/themes/branding';
+	import { recordOpened } from '#lib/ts/drive/recent';
 	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
 	import { confirmLeavingWithUnsavedEdits } from '#lib/ts/collab/sync-status';
@@ -213,6 +214,7 @@
 		loadLspPolicy();
 		const docId = page.params.id;
 		if (!docId) return;
+		recordOpened('document', docId);
 
 		startReviewSession({
 			scope: 'document',

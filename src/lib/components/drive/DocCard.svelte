@@ -1,5 +1,7 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import TagChips from './tags/TagChips.svelte';
+    import { tagPickerStore } from '#lib/ts/drive/tags';
     import { goto } from '$app/navigation';
     import StarButton from '#lib/components/drive/stars/StarButton.svelte';
     import SelectCheckbox from './SelectCheckbox.svelte';
@@ -93,6 +95,10 @@
                             <Icon icon="mdi:information-outline" class="text-lg text-blue-500" />
                             View Info
                         </button>
+                        <button onclick={(e) => { e.stopPropagation(); setActiveMenu(null); tagPickerStore.set({ kind: 'document', id: doc.id, name: doc.title }); }} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
+                            <Icon icon="mdi:tag-multiple-outline" class="text-lg text-pink-500" />
+                            Tags
+                        </button>
                         {#if doc.language !== 'drawing'}
                             <ExportMenuItems kind="document" id={doc.id} name={doc.title} isLatex={doc.language === 'latex'} onstart={() => setActiveMenu(null)} />
                         {/if}
@@ -125,6 +131,7 @@
                 {/if}
             </div>
         </div>
+        <div class="mt-2"><TagChips kind="document" id={doc.id} /></div>
         <p class="text-xs text-[var(--color-ink-muted)] flex items-center gap-1 mt-2 pointer-events-none">
             <Icon icon="mdi:clock-outline" class="text-sm" />
             Edited {new Date(doc.updated_at.endsWith('Z') ? doc.updated_at : doc.updated_at + 'Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}

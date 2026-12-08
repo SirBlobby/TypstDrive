@@ -1,5 +1,7 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import TagChips from './tags/TagChips.svelte';
+    import { tagPickerStore } from '#lib/ts/drive/tags';
     import { fileDataUrl } from '#lib/ts/drive/item-info';
     import ReplaceFileButton from './ReplaceFileButton.svelte';
     import SelectCheckbox from './SelectCheckbox.svelte';
@@ -81,6 +83,9 @@
                         <Icon icon="mdi:information-outline" class="text-lg" />
                     </button>
                 {/if}
+                <button aria-label="Tags" title="Tags" onclick={(e) => { e.stopPropagation(); tagPickerStore.set({ kind: 'file', id: file.id, name: file.name }); }} class={actionButtonClass}>
+                    <Icon icon="mdi:tag-multiple-outline" class="text-lg" />
+                </button>
                 {#if !readOnly && onReplaced}
                     <ReplaceFileButton {file} {onReplaced} buttonClass={actionButtonClass} iconClass="text-lg" />
                 {/if}
@@ -104,6 +109,7 @@
                 {/if}
             </div>
         </div>
+        <div class="mt-2"><TagChips kind="file" id={file.id} /></div>
         <p class="text-xs text-[var(--color-ink-muted)] flex items-center gap-1 mt-2 pointer-events-none">
             <Icon icon={isFont ? 'mdi:format-font' : isImage ? 'mdi:image-outline' : 'mdi:clock-outline'} class="text-sm" />
             {file.updated_at ? 'Replaced' : 'Uploaded'} {uploadedDate}

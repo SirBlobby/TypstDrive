@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { recordOpened } from '#lib/ts/drive/recent';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
@@ -88,6 +89,7 @@
 	onMount(() => {
 		const drawing = new DrawingSession(documentId);
 		session = drawing;
+		recordOpened('document', documentId);
 		let exportTimer: ReturnType<typeof setTimeout> | undefined;
 		const stopListening = drawing.onLocalChange(() => {
 			clearTimeout(exportTimer);

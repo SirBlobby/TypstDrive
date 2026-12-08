@@ -1,5 +1,7 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import TagChips from './tags/TagChips.svelte';
+    import { tagPickerStore } from '#lib/ts/drive/tags';
     import { goto } from '$app/navigation';
     import { fileType, formatSize, itemModified, itemName, type DriveEntry } from '#lib/ts/drive/filters';
     import { folderIconStyle } from '#lib/ts/drive/folder-colors';
@@ -147,6 +149,7 @@
                     <Icon icon={typeIcons[type].icon} class="text-xl flex-shrink-0 {typeIcons[type].color}" />
                 {/if}
                 <span class="truncate text-[var(--color-ink)] font-medium" title={itemName(entry.item)}>{itemName(entry.item)}</span>
+                <TagChips kind={entry.category} id={entry.item.id} compact />
                 {#if entry.category === 'document' || entry.category === 'project'}
                     <StarButton kind={entry.category} id={entry.item.id} name={itemName(entry.item)} sizeClass="text-sm" />
                 {/if}
@@ -165,6 +168,14 @@
                         <Icon icon="mdi:information-outline" class="text-base" />
                     </button>
                 {/if}
+                <button
+                    onclick={(e) => { e.stopPropagation(); tagPickerStore.set({ kind: entry.category, id: entry.item.id, name: itemName(entry.item) }); }}
+                    title="Tags"
+                    aria-label={`Tags for ${itemName(entry.item)}`}
+                    class={iconButtonClass}
+                >
+                    <Icon icon="mdi:tag-multiple-outline" class="text-base" />
+                </button>
                 {#if !readOnly && onReplaced && entry.category === 'file'}
                     <ReplaceFileButton file={entry.item} {onReplaced} buttonClass={iconButtonClass} />
                 {/if}

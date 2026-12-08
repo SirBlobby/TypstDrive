@@ -1,4 +1,4 @@
-export type SearchFilterKey = 'doc' | 'type' | 'ext' | 'is' | 'role' | 'modified' | 'on' | 'before' | 'after' | 'larger' | 'smaller';
+export type SearchFilterKey = 'doc' | 'type' | 'ext' | 'is' | 'tag' | 'role' | 'modified' | 'on' | 'before' | 'after' | 'larger' | 'smaller';
 
 export interface SearchFilterValue {
     value: string;
@@ -52,6 +52,7 @@ export const searchFilters: SearchFilterDefinition[] = [
             { value: 'public', description: 'Open to anyone with the link' }
         ]
     },
+    { key: 'tag', description: 'Tagged with one of your tags', icon: 'mdi:tag-multiple-outline', hint: 'Pick a tag', allowsSpaces: true },
     {
         key: 'role',
         description: 'What you may do with a shared item',

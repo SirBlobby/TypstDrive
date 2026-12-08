@@ -1,5 +1,7 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import TagChips from './tags/TagChips.svelte';
+    import { tagPickerStore } from '#lib/ts/drive/tags';
     import { goto } from '$app/navigation';
     import { downloadProject } from '#lib/ts/drive/downloads';
     import StarButton from '#lib/components/drive/stars/StarButton.svelte';
@@ -62,6 +64,7 @@
     </div>
     <div class="min-w-0 w-full pointer-events-none pr-14">
         <p class="font-medium text-[var(--color-ink)] text-sm truncate">{project.name}</p>
+        <TagChips kind="project" id={project.id} compact />
         <p class="text-xs text-[var(--color-ink-muted)] truncate">{readOnly && project.effective_role ? project.effective_role : 'Project'}</p>
     </div>
 
@@ -80,6 +83,10 @@
                 <button onclick={(e) => { e.stopPropagation(); openInfo(project, 'project'); }} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
                     <Icon icon="mdi:information-outline" class="text-lg text-blue-500" />
                     View Info
+                </button>
+                <button onclick={(e) => { e.stopPropagation(); setActiveMenu(null); tagPickerStore.set({ kind: 'project', id: project.id, name: project.name }); }} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
+                    <Icon icon="mdi:tag-multiple-outline" class="text-lg text-pink-500" />
+                    Tags
                 </button>
                 <button onclick={(e) => { e.stopPropagation(); setActiveMenu(null); downloadProject(project.id); }} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
                     <Icon icon="mdi:download" class="text-lg text-teal-500" />

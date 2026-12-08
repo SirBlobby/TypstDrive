@@ -29,6 +29,9 @@
     import DriveEmptyState from '#lib/components/drive/DriveEmptyState.svelte';
     import StarredView from '#lib/components/drive/stars/StarredView.svelte';
     import { fetchStarred, starredStore } from '#lib/ts/drive/stars';
+    import { loadTags, tagPickerStore, tagsByItem } from '#lib/ts/drive/tags';
+    import TagPickerModal from '#lib/components/drive/tags/TagPickerModal.svelte';
+    import RecentItems from '#lib/components/drive/RecentItems.svelte';
     import { saveFolderColor } from '#lib/ts/drive/folder-colors';
     import { activeTeamStore, refreshTeams } from '#lib/ts/account/workspace';
     import { teamIcon } from '#lib/ts/account/team-icons';
@@ -291,6 +294,7 @@
     }
 
     onMount(() => {
+        loadTags();
         loadLatexPolicy();
         loadZipImportPolicy();
         if (!$userStore) {
@@ -387,7 +391,7 @@
     });
 
     function visibleItems(items: any[], category: DriveCategory) {
-        return sortItems(items.filter((item) => matchesItem(search, item, category, $starredStore)), filters);
+        return sortItems(items.filter((item) => matchesItem(search, item, category, $starredStore, $tagsByItem)), filters);
     }
 
     function sortedEntries(groups: [any[], DriveCategory][]): DriveEntry[] {
@@ -635,6 +639,10 @@
 
             <IncomingTransfers onAccepted={() => (inSharedDrive ? loadSharedDocs() : loadDocs())} />
 
+            {#if currentFolderId === null && !inStarred && !inSharedDrive && !browsingSharedFolder && !search.text && search.tokens.length === 0}
+                <RecentItems />
+            {/if}
+
             {#if contentSearchText !== null}
                 <ContentSearchResults {search} text={contentSearchText} />
             {:else if inStarred}
@@ -774,6 +782,10 @@
         onconfirm={confirmDelete}
         onclose={() => showDeleteModal = false}
     />
+{/if}
+
+{#if $tagPickerStore}
+    <TagPickerModal target={$tagPickerStore} />
 {/if}
 
 {#if showInfoModal && selectedInfo}

@@ -9,6 +9,7 @@
     import DriveListView from '#lib/components/drive/DriveListView.svelte';
     import DriveEmptyState from '#lib/components/drive/DriveEmptyState.svelte';
     import DriveSectionTitle from '#lib/components/drive/DriveSectionTitle.svelte';
+    import { tagsByItem } from '#lib/ts/drive/tags';
 
     let { search, filters, viewMode, activeMenu, setActiveMenu, openInfo }: {
         search: DriveSearch;
@@ -28,7 +29,7 @@
     }
 
     function visibleItems(kind: StarKind, items: any[]) {
-        return sortItems(items.filter((item) => isStarred(kind, item) && matchesItem(search, item, kind, $starredStore)), filters);
+        return sortItems(items.filter((item) => isStarred(kind, item) && matchesItem(search, item, kind, $starredStore, $tagsByItem)), filters);
     }
 
     let visibleProjects = $derived(visibleItems('project', projects));

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { brandingStore } from '#lib/ts/themes/branding';
+	import { recordOpened } from '#lib/ts/drive/recent';
 	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
 	import { confirmLeavingWithUnsavedEdits } from '#lib/ts/collab/sync-status';
@@ -531,6 +532,7 @@
 	onMount(() => {
 		loadLspPolicy();
 		setProject(projectId);
+		recordOpened('project', projectId);
 		startProjectReview();
 		const stopFollowController = createFollowController({ sources: presenceSources, activeFileId: () => activeFileId, openFile: followIntoFile });
 

@@ -20,6 +20,7 @@ pub async fn hard_delete(state: &AppState, kind: TrashKind, item_id: &str) -> Re
         TrashKind::Folder => sql("DELETE FROM folders WHERE id = $1"),
     };
     sqlx::query(query).bind(item_id).execute(&state.db).await.map_err(internal_error)?;
+    crate::drive::organize::item_kind::forget_item(state, kind.as_str(), item_id).await;
     Ok(file_keys)
 }
 

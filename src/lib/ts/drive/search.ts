@@ -2,6 +2,12 @@ import { fileType, itemName, type DriveCategory } from './filters';
 import { periodStart, shiftDay } from './search-dates';
 import { searchFilters, type SearchFilterDefinition, type SearchFilterKey } from './search-filters';
 import { starKey } from './stars';
+import { itemKey, type Tag } from './tags';
+
+function hasTag(tagsForItem: Map<string, Tag[]>, category: DriveCategory, id: string, name: string) {
+    const wanted = name.trim().toLowerCase();
+    return (tagsForItem.get(itemKey(category, id)) ?? []).some((tag) => tag.name.toLowerCase() === wanted);
+}
 
 export const MINIMUM_CONTENT_QUERY_LENGTH = 2;
 
@@ -114,7 +120,7 @@ function matchesState(state: string, item: any, category: DriveCategory, starred
     return state === 'shared' ? isShared : !isShared;
 }
 
-export function matchesItem(search: DriveSearch, item: any, category: DriveCategory, starredKeys: Set<string>) {
+export function matchesItem(search: DriveSearch, item: any, category: DriveCategory, starredKeys: Set<string>, tagsForItem: Map<string, Tag[]> = new Map()) {
     const text = nameText(search);
     if (text && !(item.title ?? item.name ?? '').toLowerCase().includes(text)) return false;
 
@@ -122,6 +128,7 @@ export function matchesItem(search: DriveSearch, item: any, category: DriveCateg
         if (token.key === 'type' && !matchesType(token.value, item, category)) return false;
         if (token.key === 'is' && !matchesState(token.value, item, category, starredKeys)) return false;
         if (token.key === 'ext' && !matchesExtension(plainExtension(token.value), item, category)) return false;
+        if (token.key === 'tag' && !hasTag(tagsForItem, category, item.id, token.value)) return false;
         if (token.key === 'role' && item.effective_role !== token.value) return false;
         if (token.key === 'larger' && !matchesSize(item, (bytes) => bytes > sizeInBytes(token.value))) return false;
         if (token.key === 'smaller' && !matchesSize(item, (bytes) => bytes < sizeInBytes(token.value))) return false;

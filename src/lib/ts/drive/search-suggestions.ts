@@ -1,5 +1,7 @@
 import { isValidTokenValue, parseTokenDraft, type SearchToken } from './search';
+import { get } from 'svelte/store';
 import { searchFilters } from './search-filters';
+import { tagsStore } from './tags';
 
 export type SuggestionAction =
     | { kind: 'draft'; text: string }
@@ -39,6 +41,18 @@ export function searchSuggestions(text: string): SearchSuggestion[] {
 
     const { filter, value } = draft;
     const hint: SearchSuggestion = { label: `${filter.key}: ${filter.hint}`, description: filter.description, icon: filter.icon, action: { kind: 'hint' } };
+
+    if (filter.key === 'tag') {
+        const typed = value.toLowerCase();
+        const matching = get(tagsStore).filter((tag) => tag.name.toLowerCase().includes(typed));
+        if (matching.length === 0) return [{ ...hint, label: 'tag: You have no tags with this name' }];
+        return matching.map((tag) => ({
+            label: `tag: ${tag.name}`,
+            description: filter.description,
+            icon: filter.icon,
+            action: { kind: 'token', token: { key: filter.key, value: tag.name } }
+        }));
+    }
 
     if (filter.values) {
         const matching = filter.values.filter((option) => option.value.startsWith(value));

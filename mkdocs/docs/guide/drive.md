@@ -8,6 +8,7 @@ The drive is the first thing you see after signing in. It holds everything you o
 
 - **Sidebar** on the left: **Home** (your own files), **New** (start from a [template](templates.md)), **Shared** (things other people shared with you), **Starred**, **Trash**, your [team spaces](teams.md), **Packages**, and a link to Typst Universe. At the bottom you can see how much storage you use and which version of Typserif is running. Collapse the sidebar with the button at the bottom.
 - **Search bar** in the top bar. See [Searching](#searching).
+- **Continue where you left off** at the top of **Home**: the last six documents, drawings and projects you opened, newest first, on any device. Items you can no longer open are left out.
 - **Header** under it: where you are, then on the same row the sort controls, **Upload**, and **New**. Sort by name, date or size, flip the order, and switch between a grid of cards and a compact list. **New** opens a small panel. Under **Create**, choose a document, a LaTeX document, a project, a [drawing](drawings.md), something [from a template](templates.md) or a folder. Under **Import**, bring in a file, a ZIP archive or a Git repository.
 
 Typserif remembers your view, sort order and sidebar choice in your browser.
@@ -22,6 +23,7 @@ Type in the search bar to filter what you are looking at by name. Add filters to
 | `type:` | `document`, `typst`, `latex`, `project`, `folder`, `file`, `image`, `pdf`, `font`, `other` | Items of that kind. `other` is any uploaded file that is not an image, PDF or font. |
 | `ext:` | An extension such as `csv` | Uploaded files with that extension. `typ` and `tex` find Typst and LaTeX documents. |
 | `is:` | `starred`, `shared`, `owned`, `public` | Starred documents and projects, items shared with you, your own items, or documents and projects anyone with the link can open. |
+| `tag:` | One of your tags | Items you gave that tag. |
 | `role:` | `editor`, `suggester`, `viewer` | Items shared with you in that role. |
 | `modified:` | `today`, `week`, `month`, `year` | Items changed today, or in the last 7, 30 or 365 days. |
 | `on:` | A date such as `2026-01-31` | Items last changed on that day. |
@@ -99,6 +101,14 @@ Selecting works in your own drive and in team spaces where you can make changes.
 ## Stars
 
 Click the star on any document or project to add it to **Starred** in the sidebar. Stars are personal: nobody else sees them.
+
+## Tags
+
+Tags are colored labels you put on documents, drawings, projects, folders and files to group them across folders, such as `thesis` or `to review`. Only you see your tags, also on items others shared with you.
+
+- Choose **Tags** in an item's menu, or the tag button on a file or a row in the list, then tick tags or type a new one and press ++enter++.
+- Click a tag's color dot to change its color, or the bin to delete the tag from every item.
+- Tags show under the name of each item. Search for `tag:` and a tag's name to see everything with that tag.
 
 ## Trash
 

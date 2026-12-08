@@ -1,5 +1,7 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
+    import TagChips from './tags/TagChips.svelte';
+    import { tagPickerStore } from '#lib/ts/drive/tags';
     import { downloadFolder } from '#lib/ts/drive/downloads';
     import { folderIconStyle, folderTileStyle } from '#lib/ts/drive/folder-colors';
     import FolderColorPicker from './FolderColorPicker.svelte';
@@ -71,6 +73,7 @@
     </div>
     <div class="min-w-0 w-full pointer-events-none pr-6">
         <p class="font-medium text-[var(--color-ink)] text-sm truncate">{folder.name}</p>
+        <TagChips kind="folder" id={folder.id} compact />
         {#if folder.effective_role}
             <p class="text-xs text-[var(--color-ink-muted)] truncate capitalize">{folder.effective_role}</p>
         {/if}
@@ -93,6 +96,10 @@
                         View Info
                     </button>
                 {/if}
+                <button role="menuitem" onclick={(e) => runAction(e, () => tagPickerStore.set({ kind: 'folder', id: folder.id, name: folder.name }))} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
+                    <Icon icon="mdi:tag-multiple-outline" class="text-lg text-pink-500" />
+                    Tags
+                </button>
                 {#if canShare && shareFolder}
                     <button role="menuitem" onclick={(e) => runAction(e, () => shareFolder(folder))} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
                         <Icon icon="mdi:share-variant-outline" class="text-lg text-[var(--color-accent)]" />
