@@ -1,5 +1,6 @@
 pub mod handlers;
 mod github;
+pub mod ldap;
 mod http;
 mod identities;
 mod linking;
@@ -16,6 +17,7 @@ pub use identities::{list_identities, unlink_identity};
 pub enum ProviderKind {
     Oidc { issuer: String },
     GitHub,
+    Ldap,
 }
 
 impl ProviderKind {
@@ -23,6 +25,7 @@ impl ProviderKind {
         match self {
             Self::Oidc { .. } => "oidc",
             Self::GitHub => "github",
+            Self::Ldap => "ldap",
         }
     }
 }

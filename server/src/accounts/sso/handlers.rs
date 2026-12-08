@@ -77,6 +77,7 @@ pub async fn start(
                 return error_redirect(LOGIN_PAGE, &format!("{} is not reachable right now", provider.name)).into_response();
             }
         },
+        ProviderKind::Ldap => return error_redirect(LOGIN_PAGE, "Sign in with your directory password on the sign-in page").into_response(),
     };
 
     (state_cookie::store(jar, &pending), Redirect::to(&authorization_url)).into_response()
@@ -90,6 +91,7 @@ async fn fetch_profile(state: &AppState, provider: &ProviderConfig, pending: &Pe
             let endpoints = state.sso.endpoints(issuer).await?;
             oidc::exchange_code(&endpoints, provider, &redirect_uri, code, &pending.code_verifier, &pending.nonce).await
         }
+        ProviderKind::Ldap => Err("LDAP accounts sign in with a password".to_string()),
     }
 }
 

@@ -137,7 +137,7 @@
         {:else if passwordAvailable}
             <form class="space-y-6" onsubmit={login}>
                 <div class="space-y-5">
-                    <AuthField id="email" label="Email address" icon="mdi:email" type="email" autocomplete="email" placeholder="user@example.com" bind:value={email} />
+                    <AuthField id="email" label={options?.directory_name ? `Email or ${options.directory_name} username` : 'Email address'} icon="mdi:email" type={options?.directory_name ? 'text' : 'email'} autocomplete="username" placeholder={options?.directory_name ? 'user@example.com or username' : 'user@example.com'} bind:value={email} />
                     <AuthField id="password" label="Password" icon="mdi:lock" type="password" autocomplete="current-password" placeholder="Your password" bind:value={password} />
                 </div>
 

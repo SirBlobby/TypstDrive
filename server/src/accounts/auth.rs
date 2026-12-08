@@ -104,15 +104,18 @@ pub async fn login(
 
     let user = lookup::user_by_email(&state, &payload.email).await?;
     let verified = passwords::verify_login(&payload.password, user.as_ref().map(|user| user.password_hash.as_str())).await;
-    let user = match user {
-        Some(user) if verified => user,
-        _ => {
-            state.login_guard.record_failure(LOGIN_SCOPE, &payload.email, &client.ip_address, settings.lockout_rules());
-            return Err((StatusCode::UNAUTHORIZED, "Invalid email or password".to_string()));
-        }
+    let (user, from_directory) = match user {
+        Some(user) if verified => (user, false),
+        _ => match directory_user(&state, &settings, &payload.email, &payload.password).await? {
+            Some(user) => (user, true),
+            None => {
+                state.login_guard.record_failure(LOGIN_SCOPE, &payload.email, &client.ip_address, settings.lockout_rules());
+                return Err((StatusCode::UNAUTHORIZED, "Invalid email or password".to_string()));
+            }
+        },
     };
 
-    if !settings.password_login_enabled && user.is_admin == 0 {
+    if !from_directory && !settings.password_login_enabled && user.is_admin == 0 {
         return Err((StatusCode::FORBIDDEN, "Password sign-in is disabled. Use single sign-on instead.".to_string()));
     }
     if auth_settings::verification_required(&state, &settings) && user.email_verified == 0 {
@@ -128,6 +131,14 @@ pub async fn login(
         passwords::temporary::redeem(&state, &user).await?;
     }
     sign_in::complete(&state, jar, &user, sign_in::FirstStep::Password, change_password, &client).await
+}
+
+async fn directory_user(state: &AppState, settings: &auth_settings::AuthSettings, login: &str, password: &str) -> Result<Option<User>, ApiError> {
+    match crate::accounts::sso::ldap::sign_in(state, settings, login, password).await {
+        Ok(Some(user_id)) => lookup::user_by_id(state, &user_id).await,
+        Ok(None) => Ok(None),
+        Err(message) => Err((StatusCode::FORBIDDEN, message)),
+    }
 }
 
 async fn check_current_password(state: &AppState, user: &User, password: &str, client: &ClientInfo) -> Result<(), ApiError> {

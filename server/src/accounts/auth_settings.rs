@@ -193,6 +193,7 @@ pub struct AuthOptions {
     pub verification_required: bool,
     pub min_password_length: i64,
     pub providers: Vec<ProviderButton>,
+    pub directory_name: Option<&'static str>,
 }
 
 pub async fn auth_options(State(state): State<AppState>) -> Json<AuthOptions> {
@@ -210,7 +211,7 @@ pub async fn auth_options(State(state): State<AppState>) -> Json<AuthOptions> {
         .collect();
 
     Json(AuthOptions {
-        password_login_enabled: settings.password_login_enabled,
+        password_login_enabled: settings.password_login_enabled || crate::accounts::sso::ldap::directory_name().is_some(),
         registration_enabled: policy.registration_enabled && settings.password_login_enabled,
         password_reset_available: settings.password_login_enabled && email_links_available(&state),
         email_code_login_available: email_code_login_available(&state, &settings),
@@ -218,5 +219,6 @@ pub async fn auth_options(State(state): State<AppState>) -> Json<AuthOptions> {
         verification_required: verification_required(&state, &settings),
         min_password_length: settings.min_password_length,
         providers,
+        directory_name: crate::accounts::sso::ldap::directory_name(),
     })
 }
