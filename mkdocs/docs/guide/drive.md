@@ -146,4 +146,10 @@ To keep a `.tex` file as LaTeX instead of converting it, use **Upload**.
 
 Choose **New → From ZIP** to create a project from a `.zip` archive. See [Projects](projects.md#importing-a-project-from-a-zip-archive).
 
+Choose **New → Word, Google Docs or Notion** to import into a project instead, keeping the pictures:
+
+- **Word** (`.docx`): converted to Typst or LaTeX, your choice, with every picture in a `media` folder. For a Google Docs document, choose **File → Download → Microsoft Word** in Google Docs first.
+- **Notion**: in Notion, choose **Export**, **Markdown & CSV**, and import the `.zip`. Each page becomes a Typst file next to its pictures, and the top page is the main file.
+- **Overleaf**: download the project from Overleaf (**Menu → Download → Source**) and use **From ZIP**. The `.tex` file with `\documentclass` becomes the main file.
+
 Choose **New → From Git** to create a project from a folder in a Git repository and keep it in sync. See [Git sync](git.md).

@@ -29,6 +29,7 @@
         onImport,
         onImportGit,
         onImportZip,
+        onImportDocument,
         controls = undefined
     }: {
         title: string;
@@ -52,6 +53,7 @@
         onImport: () => void;
         onImportGit: () => void;
         onImportZip: () => void;
+        onImportDocument: () => void;
         controls?: Snippet;
     } = $props();
 
@@ -68,6 +70,7 @@
 
     let importItems = $derived<NewItem[]>([
         { label: 'File', description: '.docx, .tex, .md, .html', icon: 'mdi:file-import', color: 'text-purple-500', busy: isImporting, action: () => onImport() },
+        { label: 'Word, Google Docs or Notion', description: 'as a project with pictures', icon: 'mdi:file-word-outline', color: 'text-blue-500', action: () => onImportDocument() },
         ...($zipImportEnabledStore ? [{ label: 'ZIP archive', description: 'as a project', icon: 'mdi:folder-zip-outline', color: 'text-amber-500', action: () => onImportZip() }] : []),
         { label: 'Git repository', description: 'GitHub, GitLab, Git', icon: 'mdi:git', color: 'text-orange-500', action: () => onImportGit() }
     ]);

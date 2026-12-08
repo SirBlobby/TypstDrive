@@ -44,13 +44,17 @@ async fn read_upload(mut multipart: Multipart) -> Result<Upload, ApiError> {
 }
 
 async fn insert_project(state: &AppState, owner_id: &str, upload: &Upload, entrypoint: &str, files: Vec<StoredFile>) -> Result<String, ApiError> {
+    create_project(state, owner_id, &upload.folder_id, &upload.name, entrypoint, files).await
+}
+
+pub async fn create_project(state: &AppState, owner_id: &str, folder_id: &Option<String>, name: &str, entrypoint: &str, files: Vec<StoredFile>) -> Result<String, ApiError> {
     let project_id = Uuid::new_v4().to_string();
     let mut transaction = state.db.begin().await.map_err(crate::http::server_errors::hidden)?;
     sqlx::query(sql("INSERT INTO projects (id, owner_id, folder_id, name, entrypoint) VALUES ($1, $2, $3, $4, $5)"))
         .bind(&project_id)
         .bind(owner_id)
-        .bind(&upload.folder_id)
-        .bind(&upload.name)
+        .bind(folder_id)
+        .bind(name)
         .bind(entrypoint)
         .execute(&mut *transaction)
         .await
@@ -88,7 +92,7 @@ pub async fn import_zip(State(state): State<AppState>, jar: SignedCookieJar, mul
     let files = tokio::task::spawn_blocking(move || archive::unpack(bytes, &policy))
         .await
         .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "The archive could not be unpacked".to_string()))??;
-    let declared = declared_entrypoint(&files);
+    let declared = declared_entrypoint(&files).or_else(|| crate::drive::imports::latex_entrypoint(&files));
     let stored = stored_files(files);
     if stored.is_empty() {
         return Err(bad_request("The archive has no files that can be imported"));

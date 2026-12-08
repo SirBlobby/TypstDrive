@@ -10,6 +10,7 @@ pub mod duplicates;
 pub mod editor_library;
 pub mod files;
 pub mod folders;
+pub mod imports;
 pub mod item_info;
 pub mod models;
 pub mod organize;

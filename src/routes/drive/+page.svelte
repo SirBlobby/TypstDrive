@@ -33,6 +33,7 @@
     import TagPickerModal from '#lib/components/drive/tags/TagPickerModal.svelte';
     import RecentItems from '#lib/components/drive/RecentItems.svelte';
     import NewDrawingModal from '#lib/components/drive/NewDrawingModal.svelte';
+    import DocumentImportModal from '#lib/components/drive/DocumentImportModal.svelte';
     import { templateParameter, type TemplateChoice } from '#lib/ts/drawing/templates';
     import { saveFolderColor } from '#lib/ts/drive/folder-colors';
     import { activeTeamStore, refreshTeams } from '#lib/ts/account/workspace';
@@ -74,6 +75,7 @@
     let dragOverBreadcrumbIndex = $state<number | null>(null);
     let fileInput = $state<HTMLInputElement | null>(null);
     let importFileInput = $state<HTMLInputElement | null>(null);
+    let showDocumentImport = $state(false);
     let isImporting = $state(false);
     
     let showDeleteModal = $state(false);
@@ -632,6 +634,7 @@
                 onImport={() => importFileInput?.click()}
                 onImportGit={() => (showGitImport = true)}
                 onImportZip={() => (showZipImport = true)}
+                onImportDocument={() => (showDocumentImport = true)}
                 controls={contentSearchText === null ? driveControls : undefined}
             />
 
@@ -784,6 +787,10 @@
         onconfirm={confirmDelete}
         onclose={() => showDeleteModal = false}
     />
+{/if}
+
+{#if showDocumentImport}
+    <DocumentImportModal folderId={currentFolderId} onClose={() => (showDocumentImport = false)} />
 {/if}
 
 {#if $tagPickerStore}

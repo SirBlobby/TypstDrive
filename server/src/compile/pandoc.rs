@@ -60,8 +60,8 @@ pub async fn may_convert(state: &AppState, payload: &CompileRequest, user_id: &O
     false
 }
 
-async fn run_pandoc(from: &str, to: &str, input: Vec<u8>) -> Result<Vec<u8>, Response> {
-    let busy = || (StatusCode::SERVICE_UNAVAILABLE, "The server is busy converting documents. Try again in a moment.").into_response();
+pub async fn convert(from: &str, to: &str, input: Vec<u8>) -> Result<Vec<u8>, (StatusCode, String)> {
+    let busy = || (StatusCode::SERVICE_UNAVAILABLE, "The server is busy converting documents. Try again in a moment.".to_string());
     let _permit = tokio::time::timeout(PANDOC_TIMEOUT, PANDOC_PERMITS.acquire()).await.map_err(|_| busy())?.map_err(|_| busy())?;
     let mut child = Command::new("pandoc")
         .arg("--sandbox")
@@ -74,7 +74,7 @@ async fn run_pandoc(from: &str, to: &str, input: Vec<u8>) -> Result<Vec<u8>, Res
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
-        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to start pandoc: {error}")).into_response())?;
+        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to start pandoc: {error}")))?;
 
     if let Some(mut stdin) = child.stdin.take() {
         tokio::spawn(async move {
@@ -84,14 +84,18 @@ async fn run_pandoc(from: &str, to: &str, input: Vec<u8>) -> Result<Vec<u8>, Res
 
     let output = tokio::time::timeout(PANDOC_TIMEOUT, child.wait_with_output())
         .await
-        .map_err(|_| (StatusCode::UNPROCESSABLE_ENTITY, "Converting took too long and was stopped").into_response())?
-        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, format!("Pandoc failed: {error}")).into_response())?;
+        .map_err(|_| (StatusCode::UNPROCESSABLE_ENTITY, "Converting took too long and was stopped".to_string()))?
+        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, format!("Pandoc failed: {error}")))?;
 
     if !output.status.success() {
         let message = String::from_utf8_lossy(&output.stderr);
-        return Err((StatusCode::BAD_REQUEST, format!("Pandoc error: {message}")).into_response());
+        return Err((StatusCode::BAD_REQUEST, format!("Pandoc error: {message}")));
     }
     Ok(output.stdout)
+}
+
+async fn run_pandoc(from: &str, to: &str, input: Vec<u8>) -> Result<Vec<u8>, Response> {
+    convert(from, to, input).await.map_err(IntoResponse::into_response)
 }
 
 pub async fn pandoc_export_handler(
