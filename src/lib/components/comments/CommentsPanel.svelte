@@ -58,13 +58,13 @@
     let threads = $derived(buildThreads($commentsStore).filter((thread) => inScope(thread.root)));
     let openCount = $derived(threads.filter((thread) => !thread.root.resolved).length);
     let pendingSuggestionCount = $derived($suggestionsStore.filter((suggestion) => suggestion.status === 'pending' && inScope(suggestion)).length);
+    let assignedCount = $derived(threads.filter((thread) => !thread.root.resolved && thread.root.assigned_to === $userStore?.id).length);
     let tabs = $derived<{ value: PanelTab; label: string; count: number }[]>([
         { value: 'open', label: 'Open', count: openCount },
         { value: 'mine', label: 'Assigned to me', count: assignedCount },
         { value: 'resolved', label: 'Resolved', count: 0 },
         { value: 'suggestions', label: 'Suggestions', count: pendingSuggestionCount }
     ]);
-    let assignedCount = $derived(threads.filter((thread) => !thread.root.resolved && thread.root.assigned_to === $userStore?.id).length);
     let visibleThreads = $derived(
         threads.filter((thread) => {
             if (filter === 'mine') return !thread.root.resolved && thread.root.assigned_to === $userStore?.id;

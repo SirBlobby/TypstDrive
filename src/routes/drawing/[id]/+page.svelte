@@ -79,7 +79,7 @@
 						if (response.ok) target.importScene(await response.text());
 					}
 				}
-				goto(`/drawing/${documentId}`, { replaceState: true, noScroll: true, keepFocus: true });
+				goto(`/drawing/${documentId}`, { replaceState: true });
 			}, TEMPLATE_DELAY_MS)
 		);
 	}

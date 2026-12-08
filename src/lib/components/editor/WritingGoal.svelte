@@ -9,6 +9,7 @@
     let { goalKey }: { goalKey: string } = $props();
 
     let editing = $state(false);
+    let container = $state<HTMLDivElement | null>(null);
     let goalInput = $state('');
 
     let goal = $derived($writingGoalsStore[goalKey] ?? 0);
@@ -44,7 +45,7 @@
 
 <svelte:window onkeydown={toggleFocusShortcut} />
 
-<div class="relative flex items-center gap-2">
+<div bind:this={container} class="relative flex items-center gap-2">
     <button onclick={openEditor} class="flex items-center gap-1.5 rounded px-2 py-0.5 transition-colors hover:bg-[var(--color-surface-sunken)]" title={goal ? 'Change the word goal' : 'Set a word goal'}>
         <Icon icon={reached ? 'mdi:flag-checkered' : 'mdi:flag-outline'} class="text-sm {reached ? 'text-[var(--color-success)]' : 'opacity-70'}" />
         {#if goal}
@@ -67,8 +68,7 @@
     </button>
 
     {#if editing}
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <form onsubmit={saveGoal} onclick={(event) => event.stopPropagation()} class="absolute bottom-full left-0 mb-2 flex w-60 flex-col gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] p-3 shadow-xl">
+        <form onsubmit={saveGoal} class="absolute bottom-full left-0 mb-2 flex w-60 flex-col gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] p-3 shadow-xl">
             <label for="writing-goal" class="text-xs font-semibold text-[var(--color-ink)]">Word goal for this document</label>
             <input id="writing-goal" type="number" min="1" max={MAX_GOAL_WORDS} bind:value={goalInput} placeholder="2000" class="rounded border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-2 py-1 text-sm text-[var(--color-ink)] focus:border-[var(--color-accent)] focus:outline-none" />
             <div class="flex justify-end gap-2">
@@ -81,4 +81,4 @@
     {/if}
 </div>
 
-<svelte:document onclick={() => (editing = false)} />
+<svelte:document onclick={(event) => { if (!container?.contains(event.target as Node)) editing = false; }} />
